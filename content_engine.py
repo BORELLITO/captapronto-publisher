@@ -71,7 +71,12 @@ def load_assets() -> list[dict[str, Any]]:
     assets = load_json(ROOT / "content/assets.json", DEFAULT_ASSETS)
     if not isinstance(assets, list) or not assets:
         raise EngineError("A biblioteca de artes está vazia.")
-    valid = [asset for asset in assets if str(asset.get("image_url", "")).startswith("https://")]
+    valid = [
+        asset for asset in assets
+        if asset.get("approved", True) is True
+        and float(asset.get("quality_score", 9)) >= 8
+        and str(asset.get("image_url", "")).startswith("https://")
+    ]
     if not valid:
         raise EngineError("A biblioteca de artes não possui URLs HTTPS válidas.")
     return valid
@@ -123,21 +128,32 @@ def choose_blueprint(history: list[dict[str, Any]], sequence: int) -> dict[str, 
 
 def choose_asset(assets: list[dict[str, Any]], blueprint: dict[str, Any], history: list[dict[str, Any]], sequence: int) -> dict[str, Any]:
     recent_assets = [item.get("asset_id") for item in history[-3:]]
+    recent_families = [item.get("visual_family") for item in history[-2:]]
     compatible = [asset for asset in assets if blueprint["id"] in asset.get("allowed_blueprints", [])]
     pool = compatible or assets
     fresh = [asset for asset in pool if asset.get("id") not in recent_assets]
-    if fresh:
+    varied = [asset for asset in fresh if asset.get("visual_family") not in recent_families]
+    if varied:
+        pool = varied
+    elif fresh:
         pool = fresh
     return pool[sequence % len(pool)]
 
 def image_prompt(config: dict[str, Any], blueprint: dict[str, Any]) -> str:
     family = next((item for item in config.get("visual_families", []) if item.get("id") == blueprint.get("visual_family")), {})
     rules = config.get("visual_rules", {})
-    return ("Crie uma arte editorial premium para Instagram do CAPTAPRONTO, formato vertical 4:5, 1080x1350. "
+    gate = config.get("senior_design_gate", {})
+    quality_bar = "; ".join(gate.get("quality_bar", []))
+    rejects = "; ".join(gate.get("reject", []))
+    return ("Atue como diretor de arte e designer gráfico sênior. Crie uma peça autoral de marca para o Instagram do CAPTAPRONTO, "
+        "com acabamento humano, editorial e profissional — nunca como um template, stock genérico ou imagem de IA. "
+        "Formato vertical 4:5, 1080x1350, respeitando área segura. "
         f"Tema: {blueprint['headline']}. Ideia: {blueprint['body']} {blueprint['turn']} "
         f"Família visual: {family.get('label', blueprint.get('visual_family'))}. Direção: {family.get('direction', '')}. "
-        f"Paleta: {', '.join(rules.get('palette', []))}. Pouquíssimo texto legível, apenas headline curta. "
-        "Visual humano, sofisticado, prático e imobiliário; sem aparência de Canva, sem HUD, sem skyline clichê, sem pessoas olhando para a cidade, sem software, sem CRM, sem marca d'água e sem texto pequeno ilegível.")
+        f"Paleta: {', '.join(rules.get('palette', []))}. Use somente a headline exata, com ortografia perfeita. "
+        f"Régua de qualidade: {quality_bar}. Rejeite: {rejects}. "
+        "Faça escolhas intencionais de grid, kerning, escala, contraste, luz, textura e espaço negativo. "
+        "Não adicionar logo, selo, rodapé, ícones ou frases extras sem função.")
 
 def api_request(method: str, url: str, *, headers: dict[str, str] | None = None, body: bytes | None = None) -> dict[str, Any]:
     request = Request(url, data=body, headers=headers or {}, method=method.upper())
@@ -200,7 +216,7 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
         raise EngineError("Nenhum CTA configurado.")
     cta = ctas[int(state.get("sequence", 0)) % len(ctas)]
     post_id = f"captapronto-{target.strftime('%Y-%m-%d')}-{slot_index + 1:03d}"
-    editorial = {"brand":"CAPTAPRONTO","account":"@metodocaptapronto","blueprint_id":blueprint["id"],"pillar":blueprint["pillar"],"format":blueprint["format"],"stage":blueprint["stage"],"visual_family":blueprint["visual_family"],"asset_id":asset_id,"cta":cta,"generated_by":generated_by,"image_prompt":image_prompt(config, blueprint) if ENGINE_MODE == "api" else None}
+    editorial = {"brand":"CAPTAPRONTO","account":"@metodocaptapronto","blueprint_id":blueprint["id"],"pillar":blueprint["pillar"],"format":blueprint["format"],"stage":blueprint["stage"],"visual_family":asset.get("visual_family", blueprint["visual_family"]),"quality_score":asset.get("quality_score", 9),"asset_id":asset_id,"cta":cta,"generated_by":generated_by,"image_prompt":image_prompt(config, blueprint) if ENGINE_MODE == "api" else None}
     return {"id":post_id,"enabled":True,"publish_at":target.isoformat(),"image_url":image_url,"caption":build_caption(blueprint, cta),"editorial":editorial}
 
 def main() -> int:

@@ -1,0 +1,165 @@
+from __future__ import annotations
+
+import io
+import json
+import os
+import tempfile
+import uuid
+from pathlib import Path
+from typing import Any
+from urllib import request
+
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+WIDTH = 2160
+HEIGHT = 2700
+PETROL = '#123B43'
+INK = '#101214'
+OFFWHITE = '#F4F0E8'
+WHITE = '#FFFFFF'
+ORANGE = '#E56A35'
+CLOUDINARY_UPLOAD = 'https://api.cloudinary.com/v1_1/{cloud_name}/image/upload'
+
+
+def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
+    candidates = [
+        '/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf' if bold else '/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf',
+        '/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf' if bold else '/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf',
+    ]
+    for candidate in candidates:
+        if Path(candidate).exists():
+            return ImageFont.truetype(candidate, size)
+    return ImageFont.load_default()
+
+
+def _wrap(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: int) -> list[str]:
+    words = text.split()
+    lines: list[str] = []
+    current = ''
+    for word in words:
+        candidate = f'{current} {word}'.strip()
+        if draw.textlength(candidate, font=font) <= max_width or not current:
+            current = candidate
+        else:
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return lines
+
+
+def _draw_wrapped(draw: ImageDraw.ImageDraw, text: str, xy: tuple[int, int], font: ImageFont.FreeTypeFont, fill: str, max_width: int, spacing: int = 18) -> int:
+    x, y = xy
+    lines = _wrap(draw, text, font, max_width)
+    for line in lines:
+        draw.text((x, y), line, font=font, fill=fill)
+        y += font.size + spacing
+    return y
+
+
+def _footer(draw: ImageDraw.ImageDraw, number: int, total: int, fill: str = OFFWHITE) -> None:
+    draw.line((150, 2505, 2010, 2505), fill=ORANGE, width=6)
+    draw.text((150, 2550), 'CAPTAPRONTO', font=_font(42, True), fill=fill)
+    draw.text((150, 2610), 'E-BOOK PARA CAPTADORES IMOBILIÁRIOS', font=_font(26), fill=fill)
+    draw.text((1950, 2560), f'{number:02d}/{total:02d}', font=_font(34, True), fill=fill, anchor='ra')
+
+
+def _cover(asset_url: str) -> Image.Image:
+    with request.urlopen(asset_url, timeout=45) as response:
+        data = response.read()
+    image = Image.open(io.BytesIO(data)).convert('RGB')
+    return ImageOps.fit(image, (WIDTH, HEIGHT), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+
+
+def _slide_base(index: int) -> tuple[Image.Image, ImageDraw.ImageDraw, str]:
+    if index % 3 == 0:
+        background, foreground = PETROL, OFFWHITE
+    elif index % 3 == 1:
+        background, foreground = OFFWHITE, INK
+    else:
+        background, foreground = INK, OFFWHITE
+    canvas = Image.new('RGB', (WIDTH, HEIGHT), background)
+    return canvas, ImageDraw.Draw(canvas), foreground
+
+
+def _render_slide(index: int, total: int, blueprint: dict[str, Any], cta: str) -> Image.Image:
+    canvas, draw, foreground = _slide_base(index)
+    headline = str(blueprint.get('headline', '')).strip()
+    body = str(blueprint.get('body', '')).strip()
+    turn = str(blueprint.get('turn', '')).strip()
+    if index == 1:
+        draw.text((150, 160), 'CONTEXTO', font=_font(34, True), fill=ORANGE)
+        _draw_wrapped(draw, 'ANTES DO CONTATO, EXISTE UMA LEITURA.', (150, 420), _font(108, True), foreground, 1650, 24)
+        _draw_wrapped(draw, body, (150, 1250), _font(60), foreground, 1420, 20)
+        draw.line((150, 1730, 980, 1730), fill=ORANGE, width=10)
+        _draw_wrapped(draw, 'A cena muda quando você percebe o que veio antes dela.', (150, 1810), _font(46), foreground, 1350, 16)
+    elif index == 2:
+        draw.text((150, 160), 'O DETALHE QUE PASSA', font=_font(34, True), fill=ORANGE)
+        draw.ellipse((1470, 260, 1900, 690), outline=ORANGE, width=8)
+        draw.line((1600, 475, 1950, 475), fill=ORANGE, width=8)
+        _draw_wrapped(draw, headline, (150, 640), _font(126, True), foreground, 1560, 26)
+        _draw_wrapped(draw, 'A pressa transforma sinal em ruído.', (150, 1750), _font(54), foreground, 1380, 18)
+    elif index == 3:
+        draw.text((150, 160), 'INTERPRETAÇÃO', font=_font(34, True), fill=ORANGE)
+        draw.rectangle((150, 420, 2010, 930), outline=ORANGE, width=6)
+        draw.text((210, 510), 'OLHAR APRESSADO', font=_font(36, True), fill=ORANGE)
+        _draw_wrapped(draw, 'vê apenas o imóvel', (210, 620), _font(86, True), foreground, 1350, 18)
+        draw.text((210, 1100), 'OLHAR PROFISSIONAL', font=_font(36, True), fill=ORANGE)
+        _draw_wrapped(draw, 'lê o momento que o imóvel revela', (210, 1210), _font(86, True), foreground, 1650, 18)
+        _draw_wrapped(draw, turn, (210, 1860), _font(48), foreground, 1500, 16)
+    elif index == 4:
+        draw.text((150, 160), 'A VIRADA', font=_font(34, True), fill=ORANGE)
+        draw.text((150, 470), 'MUDAR O OLHAR', font=_font(138, True), fill=foreground)
+        draw.text((150, 720), 'MUDA A CONVERSA.', font=_font(138, True), fill=ORANGE)
+        _draw_wrapped(draw, 'Captação não começa na oferta. Começa na presença, na escuta e no preparo.', (150, 1250), _font(60), foreground, 1500, 20)
+        draw.line((150, 2050, 1780, 2050), fill=ORANGE, width=10)
+    else:
+        draw.text((150, 160), 'PRÓXIMO PASSO', font=_font(34, True), fill=ORANGE)
+        _draw_wrapped(draw, 'CHEGUE MELHOR AO PRÓXIMO CONTATO.', (150, 530), _font(105, True), foreground, 1700, 22)
+        _draw_wrapped(draw, cta.replace(' ✅', ''), (150, 1510), _font(62, True), foreground, 1450, 20)
+        draw.text((150, 2070), 'CAPTAPRONTO', font=_font(48, True), fill=ORANGE)
+    _footer(draw, index + 1, total, foreground)
+    return canvas
+
+
+def _multipart(fields: dict[str, str], file_field: str, filename: str, payload: bytes, mime: str = 'image/png') -> tuple[bytes, str]:
+    boundary = f'----captapronto{uuid.uuid4().hex}'
+    chunks: list[bytes] = []
+    for key, value in fields.items():
+        chunks.extend([f'--{boundary}\r\n'.encode(), f'Content-Disposition: form-data; name="{key}"\r\n\r\n'.encode(), str(value).encode(), b'\r\n'])
+    chunks.extend([f'--{boundary}\r\n'.encode(), f'Content-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'.encode(), f'Content-Type: {mime}\r\n\r\n'.encode(), payload, b'\r\n', f'--{boundary}--\r\n'.encode()])
+    return b''.join(chunks), f'multipart/form-data; boundary={boundary}'
+
+
+def _upload(path: Path, folder: str) -> str:
+    cloud_name = os.getenv('CLOUDINARY_CLOUD_NAME', '').strip()
+    preset = os.getenv('CLOUDINARY_UPLOAD_PRESET', '').strip()
+    if not cloud_name or not preset:
+        raise RuntimeError('Cloudinary não configurado para renderização de carrossel.')
+    payload, content_type = _multipart({'upload_preset': preset, 'folder': folder}, 'file', path.name, path.read_bytes())
+    endpoint = CLOUDINARY_UPLOAD.format(cloud_name=cloud_name)
+    req = request.Request(endpoint, data=payload, headers={'Content-Type': content_type}, method='POST')
+    with request.urlopen(req, timeout=90) as response:
+        result = json.loads(response.read().decode('utf-8'))
+    url = str(result.get('secure_url', '')).strip()
+    if not url:
+        raise RuntimeError(f'Cloudinary não retornou secure_url para {path.name}.')
+    return url
+
+
+def render_carousel(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any], cta: str, dry_run: bool = False) -> tuple[list[str], list[dict[str, Any]]]:
+    total = 6
+    if dry_run:
+        placeholder = [str(asset['image_url'])] + [f'dry-run://{post_id}/slide-{index}.png' for index in range(2, total + 1)]
+        return placeholder, [{'id': f'{post_id}-slide-{index}', 'image_url': url, 'width': WIDTH, 'height': HEIGHT, 'approved': True, 'media_type': 'carousel_slide'} for index, url in enumerate(placeholder[1:], 2)]
+    urls = [str(asset['image_url'])]
+    registry: list[dict[str, Any]] = []
+    with tempfile.TemporaryDirectory(prefix='captapronto-carousel-') as workdir:
+        for index in range(1, total):
+            slide = _render_slide(index, total, blueprint, cta)
+            path = Path(workdir) / f'{post_id}-slide-{index + 1}.png'
+            slide.save(path, format='PNG', optimize=True)
+            url = _upload(path, f'captapronto/carousels/{post_id}')
+            urls.append(url)
+            registry.append({'id': f'{post_id}-slide-{index + 1}', 'image_url': url, 'width': WIDTH, 'height': HEIGHT, 'approved': True, 'quality_score': 9, 'media_type': 'carousel_slide', 'post_id': post_id})
+    return urls, registry

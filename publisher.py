@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import sys
@@ -12,145 +13,249 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
-QUEUE_PATH = ROOT / os.getenv("QUEUE_PATH", "content/queue.json")
-STATE_PATH = ROOT / os.getenv("STATE_PATH", "state/published.json")
-GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v24.0")
-GRAPH_BASE = f"https://graph.facebook.com/{GRAPH_VERSION}"
-TOKEN = os.getenv("META_ACCESS_TOKEN", "").strip()
-PAGE_NAME = os.getenv("META_PAGE_NAME", "Método CaptaPronto").strip()
-EXPLICIT_IG_ID = os.getenv("INSTAGRAM_USER_ID", "").strip()
-EXPECTED_IG_USERNAME = os.getenv("EXPECTED_INSTAGRAM_USERNAME", "metodocaptapronto").strip().lower()
-DRY_RUN = os.getenv("DRY_RUN", "false").lower() in {"1", "true", "yes"}
+QUEUE_PATH = ROOT / os.getenv('QUEUE_PATH', 'content/queue.json')
+STATE_PATH = ROOT / os.getenv('STATE_PATH', 'state/published.json')
+INFLIGHT_PATH = ROOT / os.getenv('INFLIGHT_PATH', 'state/publishing.json')
+ASSETS_PATH = ROOT / 'content/assets.json'
+CONFIG_PATH = ROOT / 'content/editorial_config.json'
+LOCK_PATH = Path('/tmp/captapronto-publisher.lock')
+GRAPH_VERSION = os.getenv('META_GRAPH_VERSION', 'v24.0')
+GRAPH_BASE = f'https://graph.facebook.com/{GRAPH_VERSION}'
+TOKEN = os.getenv('META_ACCESS_TOKEN', '').strip()
+PAGE_NAME = os.getenv('META_PAGE_NAME', 'Método CaptaPronto').strip()
+EXPLICIT_IG_ID = os.getenv('INSTAGRAM_USER_ID', '').strip()
+EXPECTED_IG_USERNAME = os.getenv('EXPECTED_INSTAGRAM_USERNAME', 'metodocaptapronto').strip().lower()
+DRY_RUN = os.getenv('DRY_RUN', 'false').lower() in {'1', 'true', 'yes'}
 TIMEOUT = 30
+
 
 class PublisherError(RuntimeError):
     pass
 
-def api(method: str, path: str, **kwargs: Any) -> dict[str, Any]:
-    if not TOKEN:
-        raise PublisherError("META_ACCESS_TOKEN não configurado.")
-    params = dict(kwargs.pop("params", {}))
-    params["access_token"] = TOKEN
-    url = f"{GRAPH_BASE}/{path.lstrip('/')}"
-    method = method.upper()
-    request_url = f"{url}?{urlencode(params)}" if method == "GET" else url
-    request = Request(request_url, data=None if method == "GET" else urlencode(params).encode("utf-8"), headers={"Content-Type":"application/x-www-form-urlencoded"}, method=method)
-    try:
-        with urlopen(request, timeout=TIMEOUT) as response:
-            body = json.loads(response.read().decode("utf-8"))
-        status_code = 200
-    except HTTPError as exc:
-        try:
-            body = json.loads(exc.read().decode("utf-8"))
-        except (ValueError, UnicodeDecodeError):
-            body = {}
-        status_code = exc.code
-    except (URLError, TimeoutError, OSError) as exc:
-        raise PublisherError(f"Falha de rede na Meta: {exc.__class__.__name__}") from exc
-    except (ValueError, UnicodeDecodeError) as exc:
-        raise PublisherError("Resposta inválida da Meta.") from exc
-    if status_code >= 400 or "error" in body:
-        error = body.get("error", {})
-        message = error.get("message", "erro não identificado")
-        code = error.get("code", "?")
-        raise PublisherError(f"Meta API HTTP {status_code}, código {code}: {message}")
-    return body
 
 def load_json(path: Path, default: Any) -> Any:
     if not path.exists():
         return default
-    with path.open("r", encoding="utf-8") as file:
-        return json.load(file)
+    try:
+        with path.open('r', encoding='utf-8') as file:
+            return json.load(file)
+    except (OSError, ValueError) as exc:
+        raise PublisherError(f'Não consegui ler {path}: {exc}') from exc
+
 
 def save_json(path: Path, value: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(path.suffix + ".tmp")
-    with temp.open("w", encoding="utf-8") as file:
+    temp = path.with_suffix(path.suffix + '.tmp')
+    with temp.open('w', encoding='utf-8') as file:
         json.dump(value, file, ensure_ascii=False, indent=2)
         file.write(chr(10))
     temp.replace(path)
 
+
+def api(method: str, path: str, **kwargs: Any) -> dict[str, Any]:
+    if not TOKEN:
+        raise PublisherError('META_ACCESS_TOKEN não configurado.')
+    params = dict(kwargs.pop('params', {}))
+    params['access_token'] = TOKEN
+    url = f'{GRAPH_BASE}/{path.lstrip("/")}'
+    method = method.upper()
+    for attempt in range(4):
+        request_url = f'{url}?{urlencode(params)}' if method == 'GET' else url
+        request = Request(request_url, data=None if method == 'GET' else urlencode(params).encode('utf-8'), headers={'Content-Type': 'application/x-www-form-urlencoded'}, method=method)
+        try:
+            with urlopen(request, timeout=TIMEOUT) as response:
+                body = json.loads(response.read().decode('utf-8'))
+            if 'error' in body:
+                error = body.get('error', {})
+                raise PublisherError(f"Meta API código {error.get('code', '?')}: {error.get('message', 'erro não identificado')}")
+            return body
+        except HTTPError as exc:
+            try:
+                body = json.loads(exc.read().decode('utf-8'))
+            except (ValueError, UnicodeDecodeError):
+                body = {}
+            if exc.code in {408, 425, 429, 500, 502, 503, 504} and attempt < 3:
+                time.sleep(2 ** attempt)
+                continue
+            error = body.get('error', {})
+            raise PublisherError(f"Meta API HTTP {exc.code}, código {error.get('code', '?')}: {error.get('message', 'erro não identificado')}") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            if attempt < 3:
+                time.sleep(2 ** attempt)
+                continue
+            raise PublisherError(f'Falha de rede na Meta: {exc.__class__.__name__}') from exc
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise PublisherError('Resposta inválida da Meta.') from exc
+    raise PublisherError('Meta não respondeu após as tentativas de retry.')
+
+
 def parse_time(value: str | None) -> datetime | None:
     if not value:
         return None
-    parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace('Z', '+00:00'))
+    except ValueError as exc:
+        raise PublisherError(f'publish_at inválido: {value}') from exc
     if parsed.tzinfo is None:
-        raise PublisherError(f"publish_at precisa conter fuso horário: {value}")
+        raise PublisherError(f'publish_at precisa conter fuso horário: {value}')
     return parsed.astimezone(timezone.utc)
+
+
+def approved_assets() -> dict[str, dict[str, Any]]:
+    assets = load_json(ASSETS_PATH, [])
+    if not isinstance(assets, list) or not assets:
+        raise PublisherError('Biblioteca de artes ausente ou vazia.')
+    result = {}
+    for asset in assets:
+        try:
+            valid = asset.get('approved') is True and float(asset.get('quality_score', 0)) >= 8 and int(asset.get('width', 0)) >= 2160 and int(asset.get('height', 0)) >= 2700 and str(asset.get('image_url', '')).startswith('https://')
+        except (TypeError, ValueError):
+            valid = False
+        if valid:
+            result[str(asset['image_url'])] = asset
+    if not result:
+        raise PublisherError('Nenhuma arte aprovada em 4K disponível.')
+    return result
+
+
+def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]]) -> None:
+    config = load_json(CONFIG_PATH, {})
+    max_paragraphs = int(config.get('caption_rules', {}).get('max_paragraphs', 5))
+    max_hashtags = int(config.get('caption_rules', {}).get('max_hashtags', 6))
+    seen = set()
+    for post in queue.get('posts', []):
+        if not post.get('enabled', True):
+            continue
+        post_id = str(post.get('id', '')).strip()
+        if not post_id:
+            raise PublisherError('Fila contém post sem id.')
+        if post_id in seen:
+            raise PublisherError(f'{post_id}: id duplicado na fila.')
+        seen.add(post_id)
+        parse_time(post.get('publish_at'))
+        image_url = str(post.get('image_url', '')).strip()
+        asset = assets.get(image_url)
+        if not asset:
+            raise PublisherError(f'{post_id}: arte fora da biblioteca aprovada em 4K.')
+        if int(asset.get('width', 0)) < 2160 or int(asset.get('height', 0)) < 2700:
+            raise PublisherError(f'{post_id}: arte abaixo de 2160x2700.')
+        caption = str(post.get('caption', '')).strip()
+        if not caption:
+            raise PublisherError(f'{post_id}: caption vazia.')
+        paragraphs = [part for part in caption.split('\n\n') if part.strip()]
+        if len(paragraphs) > max_paragraphs:
+            raise PublisherError(f'{post_id}: caption com {len(paragraphs)} blocos; limite {max_paragraphs}.')
+        if caption.count('#') > max_hashtags:
+            raise PublisherError(f'{post_id}: caption acima do limite de hashtags.')
+
 
 def resolve_instagram_user() -> tuple[str, str]:
     if EXPLICIT_IG_ID:
-        data = api("GET", f"/{EXPLICIT_IG_ID}", params={"fields":"id,username"})
-        return data["id"], data.get("username", "")
-    accounts = api("GET", "/me/accounts", params={"fields":"id,name,instagram_business_account{id,username}", "limit":"100"}).get("data", [])
-    matching = [item for item in accounts if item.get("name") == PAGE_NAME]
+        data = api('GET', f'/{EXPLICIT_IG_ID}', params={'fields': 'id,username'})
+        return data['id'], data.get('username', '')
+    accounts = api('GET', '/me/accounts', params={'fields': 'id,name,instagram_business_account{id,username}', 'limit': '100'}).get('data', [])
+    matching = [item for item in accounts if item.get('name') == PAGE_NAME]
     for page in matching + [item for item in accounts if item not in matching]:
-        instagram = page.get("instagram_business_account") or {}
-        if instagram.get("id"):
-            return instagram["id"], instagram.get("username", "")
-    raise PublisherError("Não encontrei o Instagram vinculado à Página Método CaptaPronto. Configure INSTAGRAM_USER_ID se necessário.")
+        instagram = page.get('instagram_business_account') or {}
+        if instagram.get('id'):
+            return instagram['id'], instagram.get('username', '')
+    raise PublisherError('Não encontrei o Instagram vinculado à Página Método CaptaPronto.')
+
 
 def wait_until_ready(container_id: str) -> None:
-    for _ in range(12):
-        data = api("GET", f"/{container_id}", params={"fields":"status_code,status"})
-        status = data.get("status_code") or data.get("status") or ""
-        if status in {"FINISHED", "PUBLISHED"}:
+    for _ in range(18):
+        data = api('GET', f'/{container_id}', params={'fields': 'status_code,status'})
+        status = data.get('status_code') or data.get('status') or ''
+        if status in {'FINISHED', 'PUBLISHED'}:
             return
-        if status in {"ERROR", "EXPIRED"}:
-            raise PublisherError(f"Container rejeitado pela Meta: {status}")
+        if status in {'ERROR', 'EXPIRED'}:
+            raise PublisherError(f'Container rejeitado pela Meta: {status}')
         time.sleep(5)
-    raise PublisherError("Container não ficou pronto dentro do tempo esperado.")
+    raise PublisherError('Container não ficou pronto dentro de 90 segundos.')
 
-def publish_post(ig_id: str, post: dict[str, Any]) -> str:
-    post_id = post.get("id")
-    image_url = str(post.get("image_url", "")).strip()
-    caption = str(post.get("caption", "")).strip()
-    if not image_url.startswith("https://"):
-        raise PublisherError(f"{post_id}: image_url precisa ser HTTPS e publicamente acessível.")
-    if not caption:
-        raise PublisherError(f"{post_id}: caption vazia.")
+
+def publish_post(ig_id: str, post: dict[str, Any], inflight: dict[str, Any]) -> str:
+    post_id = str(post.get('id'))
     if DRY_RUN:
-        print(f"DRY-RUN: pronto para publicar {post_id}")
-        return "dry-run"
-    container = api("POST", f"/{ig_id}/media", params={"image_url":image_url, "caption":caption})
-    container_id = container.get("id")
+        print(f'DRY-RUN: fila validada para {post_id}')
+        return 'dry-run'
+    current = inflight.get(post_id) or {}
+    if current.get('status') == 'publishing':
+        raise PublisherError(f'{post_id}: publicação interrompida no ponto crítico; reconciliação manual necessária para evitar duplicidade.')
+    container_id = current.get('container_id')
     if not container_id:
-        raise PublisherError(f"{post_id}: Meta não retornou container de mídia.")
-    wait_until_ready(container_id)
-    published = api("POST", f"/{ig_id}/media_publish", params={"creation_id":container_id})
-    return str(published.get("id", container_id))
+        container = api('POST', f'/{ig_id}/media', params={'image_url': post['image_url'], 'caption': post['caption']})
+        container_id = container.get('id')
+        if not container_id:
+            raise PublisherError(f'{post_id}: Meta não retornou container de mídia.')
+        inflight[post_id] = {'status': 'container_created', 'container_id': str(container_id), 'updated_at': datetime.now(timezone.utc).isoformat()}
+        save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
+    wait_until_ready(str(container_id))
+    inflight[post_id] = {'status': 'publishing', 'container_id': str(container_id), 'updated_at': datetime.now(timezone.utc).isoformat()}
+    save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
+    published = api('POST', f'/{ig_id}/media_publish', params={'creation_id': container_id})
+    return str(published.get('id', container_id))
+
+
+def acquire_lock():
+    try:
+        handle = os.open(LOCK_PATH, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError as exc:
+        raise PublisherError('Já existe outra execução do publicador; esta execução foi bloqueada.') from exc
+    os.write(handle, str(os.getpid()).encode('ascii'))
+    return handle
+
+
+def release_lock(handle: int) -> None:
+    os.close(handle)
+    try:
+        LOCK_PATH.unlink()
+    except FileNotFoundError:
+        pass
+
 
 def main() -> int:
-    queue = load_json(QUEUE_PATH, {"posts":[]})
-    state = load_json(STATE_PATH, {"published":{}})
-    now = datetime.now(timezone.utc)
-    due = []
-    for post in queue.get("posts", []):
-        post_id = str(post.get("id", "")).strip()
-        if not post_id or not post.get("enabled", True) or post_id in state["published"]:
-            continue
-        scheduled = parse_time(post.get("publish_at"))
-        if scheduled is None or scheduled <= now:
-            due.append(post)
-    if not due:
-        print("Nenhum post pendente para publicar.")
-        return 0
-    ig_id, username = resolve_instagram_user()
-    normalized_username = username.lstrip("@").strip().lower()
-    if normalized_username != EXPECTED_IG_USERNAME:
-        raise PublisherError(f"Conta bloqueada: a Meta retornou @{normalized_username or 'sem-username'}, esperado @{EXPECTED_IG_USERNAME}.")
-    print(f"Conta selecionada: @{normalized_username}")
-    for post in sorted(due, key=lambda item: item.get("publish_at") or ""):
-        post_id = str(post["id"])
-        try:
-            remote_id = publish_post(ig_id, post)
-            state["published"][post_id] = {"remote_id":remote_id, "published_at":datetime.now(timezone.utc).isoformat(), "instagram_username":normalized_username}
+    lock = None
+    try:
+        lock = acquire_lock()
+        queue = load_json(QUEUE_PATH, {'posts': []})
+        state = load_json(STATE_PATH, {'published': {}})
+        state.setdefault('published', {})
+        inflight_state = load_json(INFLIGHT_PATH, {'inflight': {}})
+        inflight = inflight_state.setdefault('inflight', {})
+        assets = approved_assets()
+        validate_queue(queue, assets)
+        now = datetime.now(timezone.utc)
+        due = [post for post in queue.get('posts', []) if post.get('enabled', True) and str(post.get('id')) not in state['published'] and (parse_time(post.get('publish_at')) is not None and parse_time(post.get('publish_at')) <= now)]
+        if not due:
+            print('Nenhum post pendente para publicar.')
+            return 0
+        if DRY_RUN:
+            for post in sorted(due, key=lambda item: item.get('publish_at') or ''):
+                publish_post('', post, inflight)
+            return 0
+        ig_id, username = resolve_instagram_user()
+        normalized_username = username.lstrip('@').strip().lower()
+        if normalized_username != EXPECTED_IG_USERNAME:
+            raise PublisherError(f'Conta bloqueada: a Meta retornou @{normalized_username or "sem-username"}, esperado @{EXPECTED_IG_USERNAME}.')
+        print(f'Conta selecionada: @{normalized_username}')
+        for post in sorted(due, key=lambda item: item.get('publish_at') or ''):
+            post_id = str(post['id'])
+            started = time.monotonic()
+            remote_id = publish_post(ig_id, post, inflight)
+            state['published'][post_id] = {'remote_id': remote_id, 'published_at': datetime.now(timezone.utc).isoformat(), 'instagram_username': normalized_username, 'latency_seconds': round(time.monotonic() - started, 2), 'asset_id': post.get('editorial', {}).get('asset_id')}
             save_json(STATE_PATH, state)
-            print(f"Publicado: {post_id}")
-        except PublisherError as exc:
-            print(f"BLOQUEADO {post_id}: {exc}", file=sys.stderr)
-            return 1
-    return 0
+            inflight.pop(post_id, None)
+            save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
+            print(f'Publicado: {post_id}')
+        return 0
+    except PublisherError as exc:
+        print(f'BLOQUEADO: {exc}', file=sys.stderr)
+        return 1
+    finally:
+        if lock is not None:
+            release_lock(lock)
 
-if __name__ == "__main__":
+
+if __name__ == '__main__':
     raise SystemExit(main())

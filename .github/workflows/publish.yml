@@ -26,6 +26,11 @@ jobs:
       META_PAGE_NAME: "Método CaptaPronto"
       META_GRAPH_VERSION: "v24.0"
       DRY_RUN: "${{ inputs.dry_run || 'false' }}"
+      CONTENT_ENGINE_MODE: "${{ vars.CAPTAPRONTO_CONTENT_ENGINE_MODE || 'library' }}"
+      CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
+      OPENAI_API_KEY: "${{ secrets.OPENAI_API_KEY }}"
+      CLOUDINARY_CLOUD_NAME: "ka94rkzi"
+      CLOUDINARY_UPLOAD_PRESET: "captapronto_auto"
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
@@ -35,13 +40,15 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependências
         run: python -m pip install -r requirements.txt
+      - name: Planejar próximo post
+        run: python content_engine.py
       - name: Executar publisher
         run: python publisher.py
-      - name: Salvar estado de publicação
-        if: success() && env.DRY_RUN != 'true'
+      - name: Salvar fila e estados
+        if: always() && env.DRY_RUN != 'true'
         run: |
           git config user.name "captapronto-publisher[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state/published.json
-          git diff --cached --quiet || git commit -m "chore: registrar publicações do CAPTAPRONTO"
+          git add state/ content/
+          git diff --cached --quiet || git commit -m "chore: registrar ciclo editorial do CAPTAPRONTO"
           git push

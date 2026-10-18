@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "brand": "CAPTAPRONTO",
+  "account": "@metodocaptapronto",
+  "timezone": "America/Sao_Paulo",
+  "cadence": {
+    "posts_per_day": 2,
+    "slots": ["12:15", "19:30"]
+  },
+  "conversion": {
+    "primary_goal": "vender o e-book CAPTAPRONTO",
+    "path": ["atenção", "identificação", "clareza", "desejo", "ação"],
+    "rule": "ensinar o suficiente para gerar clareza, sem entregar o conteúdo interno do e-book"
+  },
+  "pillars": [
+    {"id":"metodo","label":"Método e disciplina","intent":"mostrar que captação consistente depende de método, não de improviso","formats":["impacto","contraste","reflexao"]},
+    {"id":"pratica","label":"Dica prática","intent":"entregar uma percepção imediatamente aplicável sem virar tutorial completo","formats":["cena","pergunta","observacao"]},
+    {"id":"erros","label":"Erros e oportunidades","intent":"evidenciar perdas silenciosas e oportunidades que passam despercebidas","formats":["contraste","impacto","pergunta"]},
+    {"id":"comportamento","label":"Observação e comportamento","intent":"fazer o captador ler melhor pessoas, contexto e momento","formats":["cena","observacao","reflexao"]},
+    {"id":"posicionamento","label":"Posicionamento profissional","intent":"associar captação a confiança, preparo e presença profissional","formats":["impacto","contraste","reflexao"]},
+    {"id":"rua","label":"Bastidores e rua","intent":"trazer a realidade da captação para perto, com textura humana e operacional","formats":["cena","observacao","pergunta"]},
+    {"id":"preparacao","label":"Reflexão e preparação","intent":"criar desejo de evolução antes do próximo contato com o proprietário","formats":["reflexao","impacto","pergunta"]}
+  ],
+  "visual_families": [
+    {"id":"editorial","label":"Editorial Premium","direction":"arquitetura, papel, luz lateral, composição limpa, sensação de revista"},
+    {"id":"documental","label":"Documental Operacional","direction":"rua, portão, telefone, caderno, mãos e detalhes reais, luz natural"},
+    {"id":"objeto","label":"Objeto e Detalhe","direction":"um objeto cotidiano de captação em close, textura, sombra e profundidade"},
+    {"id":"tipografico","label":"Tipográfico Minimalista","direction":"fundo sóbrio, headline curta, hierarquia forte, muito respiro"}
+  ],
+  "cta_variants": [
+    "Conheça o CAPTAPRONTO. Link na bio ✅",
+    "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
+    "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
+    "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅",
+    "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅"
+  ],
+  "formats": {
+    "impacto":{"label":"Frase de impacto","caption_shape":"headline curta, tensão, consequência, CTA"},
+    "cena":{"label":"Cena real","caption_shape":"microcena humana, leitura do contexto, virada, CTA"},
+    "contraste":{"label":"Contraste","caption_shape":"antes/depois ou improviso/método, conclusão, CTA"},
+    "pergunta":{"label":"Pergunta e provocação","caption_shape":"pergunta incômoda, reflexão curta, CTA"},
+    "observacao":{"label":"Observação","caption_shape":"detalhe cotidiano, significado profissional, CTA"},
+    "reflexao":{"label":"Reflexão e preparação","caption_shape":"verdade simples, mudança de perspectiva, CTA"}
+  },
+  "caption_rules": {
+    "max_paragraphs": 5,
+    "max_hashtags": 6,
+    "emoji_limit": 2,
+    "forbidden": ["promessa de resultado garantido","renda fácil","segredo","método completo na legenda","lista de passos do e-book","spoiler do e-book"],
+    "must_include": ["uma ideia central clara","uma consequência ou desejo","CTA separado"]
+  },
+  "visual_rules": {
+    "size": "1080x1350",
+    "ratio": "4:5",
+    "palette": ["azul-petróleo","preto","off-white","branco","laranja controlado"],
+    "must_vary": ["família visual","composição","materialidade","ambiente","protagonista","luz","posição do texto"],
+    "reject": ["texto excessivo","cara de template","HUD","gradiente genérico","skyline clichê","pessoa olhando para a cidade","visual de software ou CRM","marca d'água de IA"]
+  }
+}

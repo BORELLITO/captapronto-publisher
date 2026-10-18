@@ -1,41 +1,42 @@
 # CAPTAPRONTO Publisher
 
-Publicador oficial do Instagram **@metodocaptapronto**, separado do projeto Corte Fino.
+Publicador oficial do Instagram **@metodocaptapronto**, separado do projeto Corte Fino. O objetivo do motor é transformar atenção em compreensão e compreensão em desejo pelo e-book CAPTAPRONTO.
 
-## Operação
+## Operação automática
 
-- Publicação de imagens pela Instagram Graph API oficial.
-- Fila explícita em content/queue.json.
-- Controle contra duplicidade e registro em state/published.json.
-- Duas janelas diárias de execução: **12h15** e **19h30** no horário de Brasília.
-- O campo publish_at da fila define qual janela será usada; o workflow não publica posts fora do horário previsto.
-- Modo manual de validação sem publicar disponível pelo GitHub Actions.
-- A imagem precisa estar em HTTPS e publicamente acessível pela Meta.
-- O token fica somente nos Secrets do GitHub.
+- Dois ciclos diários no horário de Brasília: **12h15** e **19h30**.
+- O GitHub Actions executa primeiro o arquivo content_engine.py e depois o publisher.py.
+- O motor cria no máximo um post por janela, usando um ID determinístico para impedir duplicidade.
+- A Meta só recebe o post depois que o planejador editorial termina.
+- O workflow grava a fila e a memória editorial no próprio repositório.
+
+## Cérebro editorial
+
+- content/editorial_config.json: pilares, formatos, famílias visuais, CTAs, paleta e regras de conversão.
+- content_engine.py: escolhe o próximo tema, estágio de conversão, formato, CTA e arte; registra o histórico e monta a legenda arejada.
+- content/editorial_state.json: memória dos últimos posts, pilares, formatos, artes e CTAs usados.
+- content/queue.json: fila operacional consumida pelo publicador.
+- state/published.json: registro idempotente do que já foi publicado.
+
+A rotação trabalha com sete pilares: método, dica prática, erros/oportunidades, comportamento, posicionamento, rua e preparação. A identidade fica fixa, mas a composição, a materialidade, a luz, o ambiente, o protagonista, o formato da legenda e a chamada variam.
+
+## Artes
+
+O modo padrão é library: utiliza um banco de artes aprovadas, hospedadas em HTTPS no Cloudinary, sem custo de geração a cada execução. O manifesto está em content/assets.json; novas artes entram ali com uma família visual e os blueprints compatíveis.
+
+Existe também o modo api, preparado para gerar uma peça nova por ciclo e subir a arte ao Cloudinary. Ele só é ativado quando a variável de repositório CAPTAPRONTO_CONTENT_ENGINE_MODE estiver como api e o Secret OPENAI_API_KEY existir. Essa opção pode gerar custo separado da assinatura do ChatGPT; sem a chave, o motor falha fechado e não publica.
+
+## Proteções
+
+- Conta esperada fixada em @metodocaptapronto.
+- Se a Meta retornar outro username, o publicador bloqueia o ciclo.
+- Não há publicação duplicada.
+- Legendas não revelam checklist, scripts, modelos ou passo a passo interno do e-book.
+- O modo manual do workflow usa dry_run=true por padrão e não publica.
+- Falha de geração, arte inválida ou erro da Meta interrompe o ciclo sem marcar publicação como concluída.
 
 ## Direção editorial
 
-A identidade do CAPTAPRONTO é fixa; a fórmula do post não é.
+Feed vertical 4:5, visual premium/minimalista/editorial, azul-petróleo e preto com branco/off-white e laranja controlado. Headlines curtas, humanas e legíveis no celular. O conteúdo deve mostrar por que um captador precisa de método, sem publicidade vazia e sem entregar o produto por inteiro na legenda.
 
-### O que permanece
-
-- Estética premium, editorial, prática e imobiliária.
-- Feed 4:5.
-- Headline curta, forte e legível no celular.
-- Azul-petróleo/preto, branco e laranja como microacento.
-- Curiosidade e necessidade sem revelar o conteúdo do e-book.
-- CTA com respiro e hashtags enxutas.
-
-### O que deve variar
-
-Alternar formatos para evitar posts com aparência de série engessada:
-
-1. Frase de impacto: uma tese visual forte, com legenda curta.
-2. Cena real: uma situação cotidiana do captador e sua consequência.
-3. Contraste: improviso versus método, sem transformar o post em tutorial.
-4. Pergunta/provocação: uma tensão que convida à reflexão.
-5. Produto/editorial: e-book ou elemento visual como protagonista, sem spoiler.
-
-A sequência gancho → contexto → virada → CTA é uma régua de qualidade, não um molde obrigatório. Cada post pode usar ritmo, quantidade de blocos, CTA e composição diferentes, desde que mantenha clareza, respiro e função para cada elemento.
-
-Nunca repetir automaticamente a mesma abertura, a mesma frase de virada, o mesmo CTA ou a mesma composição visual em posts consecutivos.
+A régua gancho → contexto → virada → CTA orienta o raciocínio, mas não é um molde obrigatório. O motor evita repetir automaticamente a mesma abertura, virada, CTA, família visual ou composição em sequência.

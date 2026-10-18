@@ -17,6 +17,7 @@ QUEUE_PATH = ROOT / os.getenv('QUEUE_PATH', 'content/queue.json')
 STATE_PATH = ROOT / os.getenv('STATE_PATH', 'state/published.json')
 INFLIGHT_PATH = ROOT / os.getenv('INFLIGHT_PATH', 'state/publishing.json')
 ASSETS_PATH = ROOT / 'content/assets.json'
+MEDIA_REGISTRY_PATH = ROOT / 'content/media_registry.json'
 CONFIG_PATH = ROOT / 'content/editorial_config.json'
 LOCK_PATH = Path('/tmp/captapronto-publisher.lock')
 GRAPH_VERSION = os.getenv('META_GRAPH_VERSION', 'v24.0')
@@ -118,7 +119,20 @@ def approved_assets() -> dict[str, dict[str, Any]]:
     return result
 
 
-def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]]) -> None:
+def approved_media_registry() -> dict[str, dict[str, Any]]:
+    registry = load_json(MEDIA_REGISTRY_PATH, {'items': []})
+    result: dict[str, dict[str, Any]] = {}
+    for item in registry.get('items', []):
+        try:
+            valid = item.get('approved') is True and int(item.get('width', 0)) >= 2160 and int(item.get('height', 0)) >= 2700 and str(item.get('image_url', '')).startswith('https://')
+        except (TypeError, ValueError):
+            valid = False
+        if valid:
+            result[str(item['image_url'])] = item
+    return result
+
+
+def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], media_registry: dict[str, dict[str, Any]]) -> None:
     config = load_json(CONFIG_PATH, {})
     max_paragraphs = int(config.get('caption_rules', {}).get('max_paragraphs', 5))
     max_hashtags = int(config.get('caption_rules', {}).get('max_hashtags', 6))
@@ -136,9 +150,24 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]]) -> 
         image_url = str(post.get('image_url', '')).strip()
         asset = assets.get(image_url)
         if not asset:
-            raise PublisherError(f'{post_id}: arte fora da biblioteca aprovada em 4K.')
+            raise PublisherError(f'{post_id}: arte de capa fora da biblioteca aprovada em 4K.')
         if int(asset.get('width', 0)) < 2160 or int(asset.get('height', 0)) < 2700:
             raise PublisherError(f'{post_id}: arte abaixo de 2160x2700.')
+        media_type = str(post.get('media_type') or ('CAROUSEL' if post.get('media_items') else 'IMAGE')).upper()
+        if media_type == 'CAROUSEL':
+            items = [str(item).strip() for item in (post.get('media_items') or []) if str(item).strip()]
+            if len(items) < 2 or items[0] != image_url:
+                raise PublisherError(f'{post_id}: carrossel precisa ter capa e pelo menos um slide adicional.')
+            for slide_url in items[1:]:
+                if DRY_RUN and slide_url.startswith('dry-run://'):
+                    continue
+                slide = media_registry.get(slide_url)
+                if not slide or slide.get('approved') is not True:
+                    raise PublisherError(f'{post_id}: slide fora do registro aprovado.')
+                if int(slide.get('width', 0)) < 2160 or int(slide.get('height', 0)) < 2700:
+                    raise PublisherError(f'{post_id}: slide abaixo de 2160x2700.')
+        elif media_type != 'IMAGE':
+            raise PublisherError(f'{post_id}: media_type inválido: {media_type}.')
         caption = str(post.get('caption', '')).strip()
         if not caption:
             raise PublisherError(f'{post_id}: caption vazia.')
@@ -174,11 +203,49 @@ def wait_until_ready(container_id: str) -> None:
     raise PublisherError('Container não ficou pronto dentro de 90 segundos.')
 
 
+def publish_carousel(ig_id: str, post: dict[str, Any], inflight: dict[str, Any]) -> str:
+    post_id = str(post.get('id'))
+    current = inflight.get(post_id) or {}
+    if current.get('status') == 'publishing':
+        raise PublisherError(f'{post_id}: publicação interrompida no ponto crítico; reconciliação manual necessária para evitar duplicidade.')
+    media_items = [str(item).strip() for item in post.get('media_items', []) if str(item).strip()]
+    child_ids = [str(item) for item in current.get('child_ids', [])]
+    if len(child_ids) > len(media_items):
+        raise PublisherError(f'{post_id}: estado inflight contém mais filhos do que o carrossel atual.')
+    for index, image_url in enumerate(media_items[len(child_ids):], start=len(child_ids)):
+        child = api('POST', f'/{ig_id}/media', params={'image_url': image_url, 'is_carousel_item': 'true'})
+        child_id = child.get('id')
+        if not child_id:
+            raise PublisherError(f'{post_id}: Meta não retornou container do slide {index + 1}.')
+        child_ids.append(str(child_id))
+        inflight[post_id] = {'status': 'children_created', 'child_ids': child_ids, 'updated_at': datetime.now(timezone.utc).isoformat()}
+        save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
+    for child_id in child_ids:
+        wait_until_ready(child_id)
+    parent_id = current.get('parent_container_id')
+    if not parent_id:
+        parent = api('POST', f'/{ig_id}/media', params={'media_type': 'CAROUSEL', 'children': ','.join(child_ids), 'caption': post['caption']})
+        parent_id = parent.get('id')
+        if not parent_id:
+            raise PublisherError(f'{post_id}: Meta não retornou container pai do carrossel.')
+        inflight[post_id] = {'status': 'parent_created', 'child_ids': child_ids, 'parent_container_id': str(parent_id), 'updated_at': datetime.now(timezone.utc).isoformat()}
+        save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
+    wait_until_ready(str(parent_id))
+    inflight[post_id] = {'status': 'publishing', 'child_ids': child_ids, 'parent_container_id': str(parent_id), 'updated_at': datetime.now(timezone.utc).isoformat()}
+    save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
+    published = api('POST', f'/{ig_id}/media_publish', params={'creation_id': parent_id})
+    return str(published.get('id', parent_id))
+
+
 def publish_post(ig_id: str, post: dict[str, Any], inflight: dict[str, Any]) -> str:
     post_id = str(post.get('id'))
     if DRY_RUN:
-        print(f'DRY-RUN: fila validada para {post_id}')
+        media_type = str(post.get('media_type') or 'IMAGE').upper()
+        print(f'DRY-RUN: fila validada para {post_id} ({media_type})')
         return 'dry-run'
+    media_type = str(post.get('media_type') or ('CAROUSEL' if post.get('media_items') else 'IMAGE')).upper()
+    if media_type == 'CAROUSEL':
+        return publish_carousel(ig_id, post, inflight)
     current = inflight.get(post_id) or {}
     if current.get('status') == 'publishing':
         raise PublisherError(f'{post_id}: publicação interrompida no ponto crítico; reconciliação manual necessária para evitar duplicidade.')
@@ -224,7 +291,8 @@ def main() -> int:
         inflight_state = load_json(INFLIGHT_PATH, {'inflight': {}})
         inflight = inflight_state.setdefault('inflight', {})
         assets = approved_assets()
-        validate_queue(queue, assets)
+        media_registry = approved_media_registry()
+        validate_queue(queue, assets, media_registry)
         now = datetime.now(timezone.utc)
         due = [post for post in queue.get('posts', []) if post.get('enabled', True) and str(post.get('id')) not in state['published'] and (parse_time(post.get('publish_at')) is not None and parse_time(post.get('publish_at')) <= now)]
         if not due:

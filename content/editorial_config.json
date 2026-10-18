@@ -231,5 +231,117 @@
       "same_fingerprint_gap": 10,
       "same_asset_gap": 3
     }
+  },
+  "content_objectives": [
+    {
+      "id": "interrupt",
+      "label": "Parar o scroll",
+      "role": "criar tensão e identificação em poucos segundos"
+    },
+    {
+      "id": "save",
+      "label": "Gerar salvamento",
+      "role": "entregar uma lente útil para revisitar"
+    },
+    {
+      "id": "share",
+      "label": "Gerar compartilhamento",
+      "role": "nomear uma situação que o captador reconhece"
+    },
+    {
+      "id": "conversion",
+      "label": "Conduzir ao e-book",
+      "role": "conectar a dor ao próximo passo sem revelar o conteúdo interno"
+    }
+  ],
+  "series": [
+    {
+      "id": "antes-da-placa",
+      "label": "Antes da placa",
+      "preferred_formats": [
+        "carousel",
+        "image"
+      ],
+      "mechanism": "ler o contexto antes do anúncio"
+    },
+    {
+      "id": "caderno-de-campo",
+      "label": "Caderno de campo",
+      "preferred_formats": [
+        "carousel",
+        "image"
+      ],
+      "mechanism": "registrar sinais e decisões da rotina"
+    },
+    {
+      "id": "erro-que-parece-detalhe",
+      "label": "O erro que parece detalhe",
+      "preferred_formats": [
+        "carousel",
+        "image"
+      ],
+      "mechanism": "mostrar a perda silenciosa por trás de um gesto comum"
+    },
+    {
+      "id": "duas-leituras",
+      "label": "Duas leituras da mesma cena",
+      "preferred_formats": [
+        "carousel",
+        "image"
+      ],
+      "mechanism": "contrastar olhar apressado e olhar profissional"
+    },
+    {
+      "id": "o-proprietario-percebe",
+      "label": "O proprietário percebe",
+      "preferred_formats": [
+        "image",
+        "carousel"
+      ],
+      "mechanism": "traduzir confiança em sinais observáveis"
+    },
+    {
+      "id": "captacao-sem-pressa",
+      "label": "Captação sem pressa",
+      "preferred_formats": [
+        "image",
+        "carousel"
+      ],
+      "mechanism": "valorizar preparo, escuta e timing"
+    },
+    {
+      "id": "sinais-da-rua",
+      "label": "Sinais que a rua entrega",
+      "preferred_formats": [
+        "image",
+        "carousel"
+      ],
+      "mechanism": "transformar textura urbana em oportunidade de conversa"
+    }
+  ],
+  "format_policy": {
+    "single_image_share": 0.6,
+    "carousel_share": 0.4,
+    "evening_carousel_preference": true,
+    "carousel_every_n_posts": 3
+  },
+  "carousel_rules": {
+    "min_slides": 5,
+    "max_slides": 6,
+    "roles": [
+      "cover",
+      "context",
+      "tension",
+      "interpretation",
+      "turn",
+      "cta"
+    ],
+    "cover_uses_approved_asset": true,
+    "generated_slides_are_4k": true
+  },
+  "feed_rhythm": {
+    "twelve_fifteen": "interruptor: peça única, hook e identificação",
+    "nineteen_thirty": "profundidade: carrossel narrativo ou peça de salvamento",
+    "sequence": "pessoa → objeto → tipografia → rua → carrossel"
   }
 }

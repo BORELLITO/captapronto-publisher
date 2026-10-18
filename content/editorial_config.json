@@ -5,27 +5,115 @@
   "timezone": "America/Sao_Paulo",
   "cadence": {
     "posts_per_day": 2,
-    "slots": ["12:15", "19:30"]
+    "slots": [
+      "12:15",
+      "19:30"
+    ]
   },
   "conversion": {
     "primary_goal": "vender o e-book CAPTAPRONTO",
-    "path": ["atenção", "identificação", "clareza", "desejo", "ação"],
+    "path": [
+      "atenção",
+      "identificação",
+      "clareza",
+      "desejo",
+      "ação"
+    ],
     "rule": "ensinar o suficiente para gerar clareza, sem entregar o conteúdo interno do e-book"
   },
   "pillars": [
-    {"id":"metodo","label":"Método e disciplina","intent":"mostrar que captação consistente depende de método, não de improviso","formats":["impacto","contraste","reflexao"]},
-    {"id":"pratica","label":"Dica prática","intent":"entregar uma percepção imediatamente aplicável sem virar tutorial completo","formats":["cena","pergunta","observacao"]},
-    {"id":"erros","label":"Erros e oportunidades","intent":"evidenciar perdas silenciosas e oportunidades que passam despercebidas","formats":["contraste","impacto","pergunta"]},
-    {"id":"comportamento","label":"Observação e comportamento","intent":"fazer o captador ler melhor pessoas, contexto e momento","formats":["cena","observacao","reflexao"]},
-    {"id":"posicionamento","label":"Posicionamento profissional","intent":"associar captação a confiança, preparo e presença profissional","formats":["impacto","contraste","reflexao"]},
-    {"id":"rua","label":"Bastidores e rua","intent":"trazer a realidade da captação para perto, com textura humana e operacional","formats":["cena","observacao","pergunta"]},
-    {"id":"preparacao","label":"Reflexão e preparação","intent":"criar desejo de evolução antes do próximo contato com o proprietário","formats":["reflexao","impacto","pergunta"]}
+    {
+      "id": "metodo",
+      "label": "Método e disciplina",
+      "intent": "mostrar que captação consistente depende de método, não de improviso",
+      "formats": [
+        "impacto",
+        "contraste",
+        "reflexao"
+      ]
+    },
+    {
+      "id": "pratica",
+      "label": "Dica prática",
+      "intent": "entregar uma percepção imediatamente aplicável sem virar tutorial completo",
+      "formats": [
+        "cena",
+        "pergunta",
+        "observacao"
+      ]
+    },
+    {
+      "id": "erros",
+      "label": "Erros e oportunidades",
+      "intent": "evidenciar perdas silenciosas e oportunidades que passam despercebidas",
+      "formats": [
+        "contraste",
+        "impacto",
+        "pergunta"
+      ]
+    },
+    {
+      "id": "comportamento",
+      "label": "Observação e comportamento",
+      "intent": "fazer o captador ler melhor pessoas, contexto e momento",
+      "formats": [
+        "cena",
+        "observacao",
+        "reflexao"
+      ]
+    },
+    {
+      "id": "posicionamento",
+      "label": "Posicionamento profissional",
+      "intent": "associar captação a confiança, preparo e presença profissional",
+      "formats": [
+        "impacto",
+        "contraste",
+        "reflexao"
+      ]
+    },
+    {
+      "id": "rua",
+      "label": "Bastidores e rua",
+      "intent": "trazer a realidade da captação para perto, com textura humana e operacional",
+      "formats": [
+        "cena",
+        "observacao",
+        "pergunta"
+      ]
+    },
+    {
+      "id": "preparacao",
+      "label": "Reflexão e preparação",
+      "intent": "criar desejo de evolução antes do próximo contato com o proprietário",
+      "formats": [
+        "reflexao",
+        "impacto",
+        "pergunta"
+      ]
+    }
   ],
   "visual_families": [
-    {"id":"editorial","label":"Editorial Premium","direction":"arquitetura, papel, luz lateral, composição limpa, sensação de revista"},
-    {"id":"documental","label":"Documental Operacional","direction":"rua, portão, telefone, caderno, mãos e detalhes reais, luz natural"},
-    {"id":"objeto","label":"Objeto e Detalhe","direction":"um objeto cotidiano de captação em close, textura, sombra e profundidade"},
-    {"id":"tipografico","label":"Tipográfico Minimalista","direction":"fundo sóbrio, headline curta, hierarquia forte, muito respiro"}
+    {
+      "id": "editorial",
+      "label": "Editorial Premium",
+      "direction": "arquitetura, papel, luz lateral, composição limpa, sensação de revista"
+    },
+    {
+      "id": "documental",
+      "label": "Documental Operacional",
+      "direction": "rua, portão, telefone, caderno, mãos e detalhes reais, luz natural"
+    },
+    {
+      "id": "objeto",
+      "label": "Objeto e Detalhe",
+      "direction": "um objeto cotidiano de captação em close, textura, sombra e profundidade"
+    },
+    {
+      "id": "tipografico",
+      "label": "Tipográfico Minimalista",
+      "direction": "fundo sóbrio, headline curta, hierarquia forte, muito respiro"
+    }
   ],
   "cta_variants": [
     "Conheça o CAPTAPRONTO. Link na bio ✅",
@@ -35,53 +123,113 @@
     "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅"
   ],
   "formats": {
-    "impacto":{"label":"Frase de impacto","caption_shape":"headline curta, tensão, consequência, CTA"},
-    "cena":{"label":"Cena real","caption_shape":"microcena humana, leitura do contexto, virada, CTA"},
-    "contraste":{"label":"Contraste","caption_shape":"antes/depois ou improviso/método, conclusão, CTA"},
-    "pergunta":{"label":"Pergunta e provocação","caption_shape":"pergunta incômoda, reflexão curta, CTA"},
-    "observacao":{"label":"Observação","caption_shape":"detalhe cotidiano, significado profissional, CTA"},
-    "reflexao":{"label":"Reflexão e preparação","caption_shape":"verdade simples, mudança de perspectiva, CTA"}
+    "impacto": {
+      "label": "Frase de impacto",
+      "caption_shape": "headline curta, tensão, consequência, CTA"
+    },
+    "cena": {
+      "label": "Cena real",
+      "caption_shape": "microcena humana, leitura do contexto, virada, CTA"
+    },
+    "contraste": {
+      "label": "Contraste",
+      "caption_shape": "antes/depois ou improviso/método, conclusão, CTA"
+    },
+    "pergunta": {
+      "label": "Pergunta e provocação",
+      "caption_shape": "pergunta incômoda, reflexão curta, CTA"
+    },
+    "observacao": {
+      "label": "Observação",
+      "caption_shape": "detalhe cotidiano, significado profissional, CTA"
+    },
+    "reflexao": {
+      "label": "Reflexão e preparação",
+      "caption_shape": "verdade simples, mudança de perspectiva, CTA"
+    }
   },
   "caption_rules": {
     "max_paragraphs": 5,
     "max_hashtags": 6,
     "emoji_limit": 2,
-    "forbidden": ["promessa de resultado garantido","renda fácil","segredo","método completo na legenda","lista de passos do e-book","spoiler do e-book"],
-    "must_include": ["uma ideia central clara","uma consequência ou desejo","CTA separado"]
+    "forbidden": [
+      "promessa de resultado garantido",
+      "renda fácil",
+      "segredo",
+      "método completo na legenda",
+      "lista de passos do e-book",
+      "spoiler do e-book"
+    ],
+    "must_include": [
+      "uma ideia central clara",
+      "uma consequência ou desejo",
+      "CTA separado"
+    ]
   },
   "visual_rules": {
-    "size": "1080x1350",
+    "size": "2160x2700",
+    "master_size": "2160x2700",
     "ratio": "4:5",
+    "publish_ratio": "4:5",
+    "minimum_width": 2160,
+    "minimum_height": 2700,
     "safe_margin": "manter headline e marca dentro de área segura, sem encostar nas bordas",
-    "palette": ["azul-petróleo","preto","off-white","branco","laranja controlado"],
-    "must_vary": ["família visual","composição","materialidade","ambiente","protagonista","luz","posição do texto","ritmo tipográfico"],
-    "reject": ["texto excessivo","cara de template","HUD","gradiente genérico","skyline clichê","pessoa olhando para a cidade","visual de software ou CRM","marca d'água de IA","mesma arte com outra frase"]
+    "palette": [
+      "azul-petróleo",
+      "preto",
+      "off-white",
+      "branco",
+      "laranja controlado"
+    ],
+    "must_vary": [
+      "família visual",
+      "composição",
+      "materialidade",
+      "ambiente",
+      "protagonista",
+      "luz",
+      "posição do texto",
+      "ritmo tipográfico"
+    ],
+    "reject": [
+      "texto excessivo",
+      "cara de template",
+      "HUD",
+      "gradiente genérico",
+      "skyline clichê",
+      "pessoa olhando para a cidade",
+      "visual de software ou CRM",
+      "marca d'água de IA",
+      "mesma arte com outra frase"
+    ]
   },
   "senior_design_gate": {
     "positioning": "cada arte deve parecer uma peça autoral de direção de arte e design gráfico sênior, criada para uma marca séria e não um conteúdo descartável",
     "quality_bar": [
-      "hierarquia tipográfica intencional, com kerning, alinhamento e escala coerentes",
-      "composição baseada em grid e espaço negativo, sem elementos decorativos gratuitos",
-      "fotografia ou cena com textura, luz e materialidade naturais",
-      "paleta controlada e contraste suficiente para leitura mobile",
-      "headline curta, ortografia perfeita e nenhum texto aleatório",
-      "variação real entre layout, âncora visual, ambiente, objeto, luz e ritmo"
+      "hierarquia tipográfica impecável",
+      "kerning e alinhamento consistentes",
+      "grid editorial e respiro generoso",
+      "materialidade e luz naturais",
+      "paleta controlada",
+      "headline perfeitamente legível",
+      "variação real de composição"
     ],
     "reject": [
-      "qualquer sinal evidente de imagem gerada por IA",
-      "mãos, dedos, objetos, arquitetura ou perspectiva deformados",
-      "tipografia ilegível, letras inventadas ou palavras erradas",
-      "stock genérico, estética de banco de imagens ou template de Canva",
-      "excesso de efeitos, brilho, 3D gratuito, sombra artificial ou saturação",
-      "composição centralizada sem intenção ou excesso de informação",
-      "logo, selo, rodapé ou ícone inserido sem função",
-      "repetição estrutural que pareça a mesma arte com outra frase"
+      "IA evidente",
+      "deformidades",
+      "texto errado",
+      "stock genérico",
+      "Canva/template",
+      "efeitos decorativos sem função",
+      "composição sem intenção",
+      "logo ou rodapé sem função",
+      "repetição estrutural"
     ],
     "anti_similarity": {
-      "human_protagonist_max": "3 em 7 posts",
-      "skyline_max": "1 em 4 posts",
-      "same_visual_fingerprint_min_gap": 10,
-      "same_asset_min_gap": 3
+      "human_max": 3,
+      "skyline_max": 1,
+      "same_fingerprint_gap": 10,
+      "same_asset_gap": 3
     }
   }
 }

@@ -25,18 +25,8 @@ class EngineError(RuntimeError):
     pass
 
 DEFAULT_ASSETS = [
-    {
-        "id": "enquanto-voce-pensa-v2",
-        "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792347682/nesvwyu6sg33ifzxfuky.png",
-        "visual_family": "tipografico",
-        "allowed_blueprints": ["method-01", "method-02", "errors-01", "positioning-01", "preparation-01"],
-    },
-    {
-        "id": "antes-do-imovel-v1",
-        "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792348257/g3mm56wfq4zikiw35mpv.png",
-        "visual_family": "documental",
-        "allowed_blueprints": ["behavior-01", "behavior-02", "practice-01", "street-01", "street-02"],
-    },
+    {"id":"enquanto-voce-pensa-v2","image_url":"https://res.cloudinary.com/ka94rkzi/image/upload/v1792347682/nesvwyu6sg33ifzxfuky.png","visual_family":"tipografico","allowed_blueprints":["method-01","method-02","errors-01","positioning-01","preparation-01"]},
+    {"id":"antes-do-imovel-v1","image_url":"https://res.cloudinary.com/ka94rkzi/image/upload/v1792348257/g3mm56wfq4zikiw35mpv.png","visual_family":"documental","allowed_blueprints":["behavior-01","behavior-02","practice-01","street-01","street-02"]},
 ]
 
 BLUEPRINTS = [
@@ -66,8 +56,7 @@ def save_json(path: Path, value: Any) -> None:
     temp = path.with_suffix(path.suffix + ".tmp")
     with temp.open("w", encoding="utf-8") as file:
         json.dump(value, file, ensure_ascii=False, indent=2)
-        file.write("
-")
+        file.write(chr(10))
     temp.replace(path)
 
 def load_config() -> dict[str, Any]:
@@ -79,8 +68,7 @@ def load_config() -> dict[str, Any]:
     return config
 
 def load_assets() -> list[dict[str, Any]]:
-    path = ROOT / "content/assets.json"
-    assets = load_json(path, DEFAULT_ASSETS)
+    assets = load_json(ROOT / "content/assets.json", DEFAULT_ASSETS)
     if not isinstance(assets, list) or not assets:
         raise EngineError("A biblioteca de artes está vazia.")
     valid = [asset for asset in assets if str(asset.get("image_url", "")).startswith("https://")]
@@ -110,16 +98,8 @@ def slot_target(now_local: datetime, slots: list[str], requested: str | None = N
     return now_local.replace(hour=slot_time.hour, minute=slot_time.minute, second=0, microsecond=0), index
 
 def build_caption(blueprint: dict[str, Any], cta: str) -> str:
-    hashtags = " ".join(blueprint["hashtags"])
-    return f"{blueprint['headline']} {blueprint['emoji']}
-
-{blueprint['body']}
-
-{blueprint['turn']}
-
-{cta}
-
-{hashtags}"
+    separator = chr(10) * 2
+    return separator.join([f"{blueprint['headline']} {blueprint['emoji']}", blueprint["body"], blueprint["turn"], cta, " ".join(blueprint["hashtags"])])
 
 def load_history(state: dict[str, Any], queue: dict[str, Any]) -> list[dict[str, Any]]:
     history = list(state.get("history", []))
@@ -157,8 +137,7 @@ def image_prompt(config: dict[str, Any], blueprint: dict[str, Any]) -> str:
         f"Tema: {blueprint['headline']}. Ideia: {blueprint['body']} {blueprint['turn']} "
         f"Família visual: {family.get('label', blueprint.get('visual_family'))}. Direção: {family.get('direction', '')}. "
         f"Paleta: {', '.join(rules.get('palette', []))}. Pouquíssimo texto legível, apenas headline curta. "
-        "Visual humano, sofisticado, prático e imobiliário; sem aparência de Canva, sem HUD, sem skyline clichê, "
-        "sem pessoas olhando para a cidade, sem software, sem CRM, sem marca d'água e sem texto pequeno ilegível.")
+        "Visual humano, sofisticado, prático e imobiliário; sem aparência de Canva, sem HUD, sem skyline clichê, sem pessoas olhando para a cidade, sem software, sem CRM, sem marca d'água e sem texto pequeno ilegível.")
 
 def api_request(method: str, url: str, *, headers: dict[str, str] | None = None, body: bytes | None = None) -> dict[str, Any]:
     request = Request(url, data=body, headers=headers or {}, method=method.upper())
@@ -173,20 +152,11 @@ def api_request(method: str, url: str, *, headers: dict[str, str] | None = None,
 
 def make_multipart(fields: dict[str, str], filename: str, content: bytes, content_type: str) -> tuple[bytes, str]:
     boundary = "----CaptaprontoBoundary" + hashlib.sha256(content[:64]).hexdigest()[:16]
+    crlf = bytes((13, 10))
     chunks: list[bytes] = []
     for key, value in fields.items():
-        chunks.extend([f"--{boundary}
-".encode(), f'Content-Disposition: form-data; name="{key}"
-
-'.encode(), value.encode(), b"
-"])
-    chunks.extend([f"--{boundary}
-".encode(), f'Content-Disposition: form-data; name="file"; filename="{filename}"
-'.encode(), f"Content-Type: {content_type}
-
-".encode(), content, b"
-", f"--{boundary}--
-".encode()])
+        chunks.extend([f"--{boundary}".encode(), crlf, f'Content-Disposition: form-data; name="{key}"'.encode(), crlf, crlf, value.encode(), crlf])
+    chunks.extend([f"--{boundary}".encode(), crlf, f'Content-Disposition: form-data; name="file"; filename="{filename}"'.encode(), crlf, f"Content-Type: {content_type}".encode(), crlf, crlf, content, crlf, f"--{boundary}--".encode(), crlf])
     return b"".join(chunks), boundary
 
 def generate_api_asset(config: dict[str, Any], blueprint: dict[str, Any]) -> str:
@@ -197,14 +167,13 @@ def generate_api_asset(config: dict[str, Any], blueprint: dict[str, Any]) -> str
     upload_preset = os.getenv("CLOUDINARY_UPLOAD_PRESET", "captapronto_auto").strip()
     if not cloud_name or not upload_preset:
         raise EngineError("Modo api exige CLOUDINARY_CLOUD_NAME e CLOUDINARY_UPLOAD_PRESET.")
-    payload = json.dumps({"model": os.getenv("OPENAI_IMAGE_MODEL", "gpt-image-1"), "prompt": image_prompt(config, blueprint), "size": "1024x1536", "quality": os.getenv("OPENAI_IMAGE_QUALITY", "medium"), "output_format": "png"}).encode("utf-8")
-    response = api_request("POST", "https://api.openai.com/v1/images/generations", headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, body=payload)
+    payload = json.dumps({"model":os.getenv("OPENAI_IMAGE_MODEL", "gpt-image-1"), "prompt":image_prompt(config, blueprint), "size":"1024x1536", "quality":os.getenv("OPENAI_IMAGE_QUALITY", "medium"), "output_format":"png"}).encode("utf-8")
+    response = api_request("POST", "https://api.openai.com/v1/images/generations", headers={"Authorization":f"Bearer {api_key}", "Content-Type":"application/json"}, body=payload)
     item = (response.get("data") or [{}])[0]
     if item.get("b64_json"):
         image_bytes = base64.b64decode(item["b64_json"])
-        fields = {"upload_preset": upload_preset, "folder": "captapronto"}
-        body, boundary = make_multipart(fields, "captapronto.png", image_bytes, "image/png")
-        upload = api_request("POST", f"https://api.cloudinary.com/v1_1/{cloud_name}/image/upload", headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}, body=body)
+        body, boundary = make_multipart({"upload_preset":upload_preset, "folder":"captapronto"}, "captapronto.png", image_bytes, "image/png")
+        upload = api_request("POST", f"https://api.cloudinary.com/v1_1/{cloud_name}/image/upload", headers={"Content-Type":f"multipart/form-data; boundary={boundary}"}, body=body)
         url = str(upload.get("secure_url", ""))
     else:
         url = str(item.get("url", ""))
@@ -215,8 +184,7 @@ def generate_api_asset(config: dict[str, Any], blueprint: dict[str, Any]) -> str
 def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, Any], target: datetime, slot_index: int) -> dict[str, Any]:
     history = load_history(state, queue)
     blueprint = choose_blueprint(history, int(state.get("sequence", 0)))
-    assets = load_assets()
-    asset = choose_asset(assets, blueprint, history, int(state.get("sequence", 0)))
+    asset = choose_asset(load_assets(), blueprint, history, int(state.get("sequence", 0)))
     if ENGINE_MODE == "api":
         image_url = generate_api_asset(config, blueprint)
         asset_id = f"generated-{blueprint['id']}-{target.strftime('%Y%m%d%H%M')}"
@@ -232,32 +200,30 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
         raise EngineError("Nenhum CTA configurado.")
     cta = ctas[int(state.get("sequence", 0)) % len(ctas)]
     post_id = f"captapronto-{target.strftime('%Y-%m-%d')}-{slot_index + 1:03d}"
-    return {"id": post_id, "enabled": True, "publish_at": target.isoformat(), "image_url": image_url, "caption": build_caption(blueprint, cta), "editorial": {"brand":"CAPTAPRONTO","account":"@metodocaptapronto","blueprint_id":blueprint["id"],"pillar":blueprint["pillar"],"format":blueprint["format"],"stage":blueprint["stage"],"visual_family":blueprint["visual_family"],"asset_id":asset_id,"cta":cta,"generated_by":generated_by,"image_prompt":image_prompt(config, blueprint) if ENGINE_MODE == "api" else None}}
+    editorial = {"brand":"CAPTAPRONTO","account":"@metodocaptapronto","blueprint_id":blueprint["id"],"pillar":blueprint["pillar"],"format":blueprint["format"],"stage":blueprint["stage"],"visual_family":blueprint["visual_family"],"asset_id":asset_id,"cta":cta,"generated_by":generated_by,"image_prompt":image_prompt(config, blueprint) if ENGINE_MODE == "api" else None}
+    return {"id":post_id,"enabled":True,"publish_at":target.isoformat(),"image_url":image_url,"caption":build_caption(blueprint, cta),"editorial":editorial}
 
 def main() -> int:
     try:
         config = load_config()
-        queue = load_json(QUEUE_PATH, {"posts": []})
-        state = load_json(EDITORIAL_STATE_PATH, {"sequence": 0, "history": []})
-        published = load_json(PUBLISHED_STATE_PATH, {"published": {}})
-        tz = ZoneInfo(config["timezone"])
-        now_local = datetime.now(timezone.utc).astimezone(tz)
-        requested_slot = os.getenv("EDITORIAL_SLOT") or None
-        target, slot_index = slot_target(now_local, config["cadence"]["slots"], requested_slot)
+        queue = load_json(QUEUE_PATH, {"posts":[]})
+        state = load_json(EDITORIAL_STATE_PATH, {"sequence":0,"history":[]})
+        published = load_json(PUBLISHED_STATE_PATH, {"published":{}})
+        now_local = datetime.now(timezone.utc).astimezone(ZoneInfo(config["timezone"]))
+        target, slot_index = slot_target(now_local, config["cadence"]["slots"], os.getenv("EDITORIAL_SLOT") or None)
         post_id = f"captapronto-{target.strftime('%Y-%m-%d')}-{slot_index + 1:03d}"
         existing_ids = {str(post.get("id")) for post in queue.get("posts", [])}
         if post_id in existing_ids or post_id in published.get("published", {}):
             print(f"Já existe conteúdo para {post_id}; nada novo foi criado.")
             return 0
         if DRY_RUN:
-            post = make_post(config, queue, dict(state), target, slot_index)
-            print(json.dumps(post, ensure_ascii=False, indent=2))
+            print(json.dumps(make_post(config, queue, dict(state), target, slot_index), ensure_ascii=False, indent=2))
             return 0
         post = make_post(config, queue, state, target, slot_index)
         queue.setdefault("posts", []).append(post)
         queue["posts"] = sorted(queue["posts"], key=lambda item: str(item.get("publish_at", "")))
         history = load_history(state, queue)
-        history.append({"id": post["id"], **post["editorial"]})
+        history.append({"id":post["id"], **post["editorial"]})
         state["sequence"] = int(state.get("sequence", 0)) + 1
         state["history"] = history[-20:]
         save_json(QUEUE_PATH, queue)

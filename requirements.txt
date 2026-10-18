@@ -1,1 +1,2 @@
-# O publisher usa apenas a biblioteca padrão do Python.
+# Renderizacao deterministica de carrosseis 4K
+Pillow>=10,<12

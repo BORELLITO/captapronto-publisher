@@ -25,10 +25,10 @@ jobs:
       META_ACCESS_TOKEN: "${{ secrets.META_ACCESS_TOKEN }}"
       META_PAGE_NAME: "Método CaptaPronto"
       META_GRAPH_VERSION: "v24.0"
+      EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
       DRY_RUN: "${{ inputs.dry_run || 'false' }}"
-      CONTENT_ENGINE_MODE: "${{ vars.CAPTAPRONTO_CONTENT_ENGINE_MODE || 'library' }}"
+      CONTENT_ENGINE_MODE: "library"
       CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
-      OPENAI_API_KEY: "${{ secrets.OPENAI_API_KEY }}"
       CLOUDINARY_CLOUD_NAME: "ka94rkzi"
       CLOUDINARY_UPLOAD_PRESET: "captapronto_auto"
     steps:

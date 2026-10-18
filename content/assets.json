@@ -3,36 +3,54 @@
     "id": "enquanto-voce-pensa-v2",
     "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792347682/nesvwyu6sg33ifzxfuky.png",
     "visual_family": "tipografico",
+    "approved": true,
+    "quality_score": 9,
+    "design_role": "tipográfico de impacto",
     "allowed_blueprints": ["method-01", "method-02", "errors-01", "positioning-01", "preparation-01"]
   },
   {
     "id": "antes-do-imovel-v1",
     "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792348257/g3mm56wfq4zikiw35mpv.png",
     "visual_family": "documental",
+    "approved": true,
+    "quality_score": 9,
+    "design_role": "cena humana e contexto",
     "allowed_blueprints": ["behavior-01", "behavior-02", "practice-01", "street-01", "street-02"]
   },
   {
     "id": "organizacao-aparece-v1",
     "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792349350/captapronto/cw2dbttkjm5ownwocoss.png",
     "visual_family": "editorial",
+    "approved": true,
+    "quality_score": 9,
+    "design_role": "objeto de rotina com acabamento editorial",
     "allowed_blueprints": ["method-01", "method-02", "practice-01", "positioning-01", "preparation-01"]
   },
   {
     "id": "conversa-comeca-antes-v1",
     "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792349347/captapronto/q3ufrntcqu29siyoesuk.png",
     "visual_family": "documental",
+    "approved": true,
+    "quality_score": 9,
+    "design_role": "abordagem na rua",
     "allowed_blueprints": ["behavior-01", "behavior-02", "practice-01", "street-01", "street-02"]
   },
   {
     "id": "nao-e-so-um-imovel-v1",
     "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792349347/captapronto/v6xl59p8rhifurnot6t0.png",
     "visual_family": "objeto",
+    "approved": true,
+    "quality_score": 9,
+    "design_role": "objeto-símbolo e narrativa",
     "allowed_blueprints": ["behavior-02", "errors-01", "positioning-01", "preparation-01"]
   },
   {
     "id": "chegar-preparado-muda-tudo-v1",
     "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792349347/captapronto/tduguqgdklkudskr2eiq.png",
     "visual_family": "tipografico",
+    "approved": true,
+    "quality_score": 9,
+    "design_role": "tipográfico de preparação",
     "allowed_blueprints": ["method-01", "method-02", "errors-01", "positioning-01", "preparation-01"]
   }
 ]

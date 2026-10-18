@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "brand": "CAPTAPRONTO",
   "account": "@metodocaptapronto",
   "timezone": "America/Sao_Paulo",
@@ -52,8 +52,36 @@
   "visual_rules": {
     "size": "1080x1350",
     "ratio": "4:5",
+    "safe_margin": "manter headline e marca dentro de área segura, sem encostar nas bordas",
     "palette": ["azul-petróleo","preto","off-white","branco","laranja controlado"],
-    "must_vary": ["família visual","composição","materialidade","ambiente","protagonista","luz","posição do texto"],
-    "reject": ["texto excessivo","cara de template","HUD","gradiente genérico","skyline clichê","pessoa olhando para a cidade","visual de software ou CRM","marca d'água de IA"]
+    "must_vary": ["família visual","composição","materialidade","ambiente","protagonista","luz","posição do texto","ritmo tipográfico"],
+    "reject": ["texto excessivo","cara de template","HUD","gradiente genérico","skyline clichê","pessoa olhando para a cidade","visual de software ou CRM","marca d'água de IA","mesma arte com outra frase"]
+  },
+  "senior_design_gate": {
+    "positioning": "cada arte deve parecer uma peça autoral de direção de arte e design gráfico sênior, criada para uma marca séria e não um conteúdo descartável",
+    "quality_bar": [
+      "hierarquia tipográfica intencional, com kerning, alinhamento e escala coerentes",
+      "composição baseada em grid e espaço negativo, sem elementos decorativos gratuitos",
+      "fotografia ou cena com textura, luz e materialidade naturais",
+      "paleta controlada e contraste suficiente para leitura mobile",
+      "headline curta, ortografia perfeita e nenhum texto aleatório",
+      "variação real entre layout, âncora visual, ambiente, objeto, luz e ritmo"
+    ],
+    "reject": [
+      "qualquer sinal evidente de imagem gerada por IA",
+      "mãos, dedos, objetos, arquitetura ou perspectiva deformados",
+      "tipografia ilegível, letras inventadas ou palavras erradas",
+      "stock genérico, estética de banco de imagens ou template de Canva",
+      "excesso de efeitos, brilho, 3D gratuito, sombra artificial ou saturação",
+      "composição centralizada sem intenção ou excesso de informação",
+      "logo, selo, rodapé ou ícone inserido sem função",
+      "repetição estrutural que pareça a mesma arte com outra frase"
+    ],
+    "anti_similarity": {
+      "human_protagonist_max": "3 em 7 posts",
+      "skyline_max": "1 em 4 posts",
+      "same_visual_fingerprint_min_gap": 10,
+      "same_asset_min_gap": 3
+    }
   }
 }

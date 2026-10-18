@@ -1,3 +1,11 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "id": "captapronto-2026-10-19-001",
+      "publish_at": "2026-10-19T07:00:00-03:00",
+      "enabled": true,
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792344786/captapronto/aiowkjwxle9f7a36a5yd.png",
+      "caption": "Enquanto você pensa em anunciar, outro captador já está chegando primeiro.\n\nO proprietário não espera o profissional perfeito. Ele lembra de quem apareceu, ouviu e mostrou segurança.\n\nCaptação não é só encontrar imóvel. É estar presente antes da concorrência.\n\nQuer captar com mais método? Acompanha o CAPTAPRONTO."
+    }
+  ]
 }

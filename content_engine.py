@@ -71,14 +71,24 @@ def load_assets() -> list[dict[str, Any]]:
     assets = load_json(ROOT / "content/assets.json", DEFAULT_ASSETS)
     if not isinstance(assets, list) or not assets:
         raise EngineError("A biblioteca de artes está vazia.")
-    valid = [
-        asset for asset in assets
-        if asset.get("approved", True) is True
-        and float(asset.get("quality_score", 9)) >= 8
-        and str(asset.get("image_url", "")).startswith("https://")
-    ]
+    valid = []
+    for asset in assets:
+        try:
+            width = int(asset.get("width", 0))
+            height = int(asset.get("height", 0))
+            quality = float(asset.get("quality_score", 0))
+        except (TypeError, ValueError):
+            continue
+        if (
+            asset.get("approved", True) is True
+            and quality >= 8
+            and width >= 2160
+            and height >= 2700
+            and str(asset.get("image_url", "")).startswith("https://")
+        ):
+            valid.append(asset)
     if not valid:
-        raise EngineError("A biblioteca de artes não possui URLs HTTPS válidas.")
+        raise EngineError("A biblioteca de artes não possui peças aprovadas em 4K (mínimo 2160x2700).")
     return valid
 
 def parse_slot(value: str) -> time:
@@ -147,7 +157,7 @@ def image_prompt(config: dict[str, Any], blueprint: dict[str, Any]) -> str:
     rejects = "; ".join(gate.get("reject", []))
     return ("Atue como diretor de arte e designer gráfico sênior. Crie uma peça autoral de marca para o Instagram do CAPTAPRONTO, "
         "com acabamento humano, editorial e profissional — nunca como um template, stock genérico ou imagem de IA. "
-        "Formato vertical 4:5, 1080x1350, respeitando área segura. "
+        "Formato vertical 4:5, master 4K 2160x2700, respeitando área segura. "
         f"Tema: {blueprint['headline']}. Ideia: {blueprint['body']} {blueprint['turn']} "
         f"Família visual: {family.get('label', blueprint.get('visual_family'))}. Direção: {family.get('direction', '')}. "
         f"Paleta: {', '.join(rules.get('palette', []))}. Use somente a headline exata, com ortografia perfeita. "

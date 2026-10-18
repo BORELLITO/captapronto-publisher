@@ -4,6 +4,8 @@ Publicador oficial do Instagram **@metodocaptapronto**, separado do projeto Cort
 
 ## Operação automática
 
+A operação ativa foi deliberadamente fixada no modo gratuito: não usa API de geração de imagem, não usa ferramenta de agendamento paga e não exige chave de IA para funcionar. Ela utiliza apenas o banco visual aprovado, o GitHub Actions, o Cloudinary e a Meta Graph API oficial, respeitando os limites gratuitos de cada serviço.
+
 - Dois ciclos diários no horário de Brasília: **12h15** e **19h30**.
 - O GitHub Actions executa primeiro o arquivo content_engine.py e depois o publisher.py.
 - O motor cria no máximo um post por janela, usando um ID determinístico para impedir duplicidade.
@@ -22,9 +24,9 @@ A rotação trabalha com sete pilares: método, dica prática, erros/oportunidad
 
 ## Artes
 
-O modo padrão é library: utiliza um banco de artes aprovadas, hospedadas em HTTPS no Cloudinary, sem custo de geração a cada execução. O manifesto está em content/assets.json; novas artes entram ali com uma família visual e os blueprints compatíveis.
+O modo padrão é library: utiliza um banco de artes aprovadas, hospedadas em HTTPS no Cloudinary, sem custo de geração a cada execução. O master de cada peça é 4K em 2160x2700 px, mantendo a proporção 4:5; o Instagram pode recomprimir a entrega, mas o motor sempre parte do arquivo-mestre em alta. O manifesto está em content/assets.json; novas artes entram ali com uma família visual e os blueprints compatíveis.
 
-Existe também o modo api, preparado para gerar uma peça nova por ciclo e subir a arte ao Cloudinary. Ele só é ativado quando a variável de repositório CAPTAPRONTO_CONTENT_ENGINE_MODE estiver como api e o Secret OPENAI_API_KEY existir. Essa opção pode gerar custo separado da assinatura do ChatGPT; sem a chave, o motor falha fechado e não publica.
+A geração de novas artes não acontece dentro do ciclo automático. Isso é intencional: cada peça nova deve ser revisada e aprovada antes de entrar no banco, preservando a credibilidade de direção de arte. O motor alterna sozinho as peças aprovadas e não tenta gerar custo ou dependência nova.
 
 ## Proteções
 
@@ -37,6 +39,6 @@ Existe também o modo api, preparado para gerar uma peça nova por ciclo e subir
 
 ## Direção editorial
 
-Feed vertical 4:5, visual premium/minimalista/editorial, azul-petróleo e preto com branco/off-white e laranja controlado. Headlines curtas, humanas e legíveis no celular. O conteúdo deve mostrar por que um captador precisa de método, sem publicidade vazia e sem entregar o produto por inteiro na legenda.
+Master visual 4K em 2160x2700 px, publicado em 4:5, com visual premium/minimalista/editorial, azul-petróleo e preto com branco/off-white e laranja controlado. Headlines curtas, humanas e legíveis no celular. O conteúdo deve mostrar por que um captador precisa de método, sem publicidade vazia e sem entregar o produto por inteiro na legenda.
 
 A régua gancho → contexto → virada → CTA orienta o raciocínio, mas não é um molde obrigatório. O motor evita repetir automaticamente a mesma abertura, virada, CTA, família visual ou composição em sequência.

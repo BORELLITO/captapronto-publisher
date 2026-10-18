@@ -15,6 +15,10 @@ on:
           - "true"
           - "false"
 
+concurrency:
+  group: captapronto-publisher-main
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -27,10 +31,8 @@ jobs:
       META_GRAPH_VERSION: "v24.0"
       EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
       DRY_RUN: "${{ inputs.dry_run || 'false' }}"
-      CONTENT_ENGINE_MODE: "library"
       CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
-      CLOUDINARY_CLOUD_NAME: "ka94rkzi"
-      CLOUDINARY_UPLOAD_PRESET: "captapronto_auto"
+      PYTHONUNBUFFERED: "1"
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
@@ -40,6 +42,8 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependências
         run: python -m pip install -r requirements.txt
+      - name: Validar sintaxe
+        run: python -m py_compile content_engine.py publisher.py
       - name: Planejar próximo post
         run: python content_engine.py
       - name: Executar publisher

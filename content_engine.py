@@ -13,6 +13,7 @@ CONFIG_PATH = ROOT / os.getenv('EDITORIAL_CONFIG_PATH', 'content/editorial_confi
 QUEUE_PATH = ROOT / os.getenv('QUEUE_PATH', 'content/queue.json')
 EDITORIAL_STATE_PATH = ROOT / os.getenv('EDITORIAL_STATE_PATH', 'content/editorial_state.json')
 PUBLISHED_STATE_PATH = ROOT / os.getenv('PUBLISHED_STATE_PATH', 'state/published.json')
+MEDIA_REGISTRY_PATH = ROOT / os.getenv('MEDIA_REGISTRY_PATH', 'content/media_registry.json')
 DRY_RUN = os.getenv('CONTENT_ENGINE_DRY_RUN', 'false').lower() in {'1', 'true', 'yes'}
 TIMEZONE = ZoneInfo('America/Sao_Paulo')
 
@@ -157,17 +158,66 @@ def choose_asset(assets: list[dict[str, Any]], blueprint: dict[str, Any], histor
     return candidates[sequence % len(candidates)]
 
 
-def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]], config: dict[str, Any]) -> None:
+def choose_objective(config: dict[str, Any], history: list[dict[str, Any]], sequence: int) -> dict[str, Any]:
+    objectives = config.get('content_objectives') or [
+        {'id': 'interrupt', 'label': 'Parar o scroll', 'role': 'criar tensão e identificação'},
+        {'id': 'save', 'label': 'Gerar salvamento', 'role': 'entregar uma lente útil'},
+        {'id': 'share', 'label': 'Gerar compartilhamento', 'role': 'nomear uma situação reconhecível'},
+        {'id': 'conversion', 'label': 'Conduzir ao e-book', 'role': 'conectar a dor ao próximo passo'},
+    ]
+    recent = {item.get('objective') for item in history[-5:]}
+    ordered = objectives[sequence % len(objectives):] + objectives[:sequence % len(objectives)]
+    return next((item for item in ordered if item.get('id') not in recent), ordered[0])
+
+
+def choose_series(config: dict[str, Any], history: list[dict[str, Any]], sequence: int, media_type: str) -> dict[str, Any]:
+    series = config.get('series') or [{'id': 'editorial-livre', 'label': 'Editorial livre', 'mechanism': 'uma leitura prática da captação'}]
+    recent = {item.get('series_id') for item in history[-6:]}
+    ordered = series[sequence % len(series):] + series[:sequence % len(series)]
+    compatible = [item for item in ordered if media_type.lower() in item.get('preferred_formats', [media_type.lower()])]
+    pool = compatible or ordered
+    return next((item for item in pool if item.get('id') not in recent), pool[0])
+
+
+def choose_media_type(config: dict[str, Any], slot_index: int, sequence: int) -> str:
+    policy = config.get('format_policy') or {}
+    if slot_index == 1 and policy.get('evening_carousel_preference', True) and sequence % 3 != 2:
+        return 'CAROUSEL'
+    return 'IMAGE'
+
+
+def media_registry_by_url(media_registry: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {str(item.get('image_url')): item for item in media_registry.get('items', []) if item.get('image_url')}
+
+
+def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]], config: dict[str, Any], media_registry: dict[str, Any] | None = None) -> None:
     post_id = str(post.get('id', '')).strip()
     if not post_id:
         raise EngineError('Post sem id.')
-    if not str(post.get('image_url', '')).startswith('https://'):
+    media_type = str(post.get('media_type') or ('CAROUSEL' if post.get('media_items') else 'IMAGE')).upper()
+    cover_url = str(post.get('image_url', '')).strip()
+    if not cover_url.startswith('https://'):
         raise EngineError(f'{post_id}: image_url precisa ser HTTPS.')
-    asset = assets_by_url.get(str(post.get('image_url')))
+    asset = assets_by_url.get(cover_url)
     if not asset:
-        raise EngineError(f'{post_id}: a arte não pertence à biblioteca aprovada em 4K.')
+        raise EngineError(f'{post_id}: a arte de capa não pertence à biblioteca aprovada em 4K.')
     if int(asset.get('width', 0)) < 2160 or int(asset.get('height', 0)) < 2700:
-        raise EngineError(f'{post_id}: a arte não atende ao master 4K.')
+        raise EngineError(f'{post_id}: a arte de capa não atende ao master 4K.')
+    if media_type == 'CAROUSEL':
+        items = [str(item).strip() for item in (post.get('media_items') or []) if str(item).strip()]
+        if len(items) < 2 or items[0] != cover_url:
+            raise EngineError(f'{post_id}: carrossel precisa ter capa e pelo menos um slide adicional.')
+        registry = media_registry_by_url(media_registry or {})
+        for url in items[1:]:
+            if DRY_RUN and url.startswith('dry-run://'):
+                continue
+            entry = registry.get(url)
+            if not entry or entry.get('approved') is not True:
+                raise EngineError(f'{post_id}: slide de carrossel não está no registro aprovado.')
+            if int(entry.get('width', 0)) < 2160 or int(entry.get('height', 0)) < 2700:
+                raise EngineError(f'{post_id}: slide de carrossel não atende ao master 4K.')
+    elif media_type != 'IMAGE':
+        raise EngineError(f'{post_id}: media_type inválido: {media_type}.')
     caption = str(post.get('caption', '')).strip()
     if not caption:
         raise EngineError(f'{post_id}: caption vazia.')
@@ -179,27 +229,36 @@ def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]]
         raise EngineError(f'{post_id}: caption excede o limite de hashtags.')
 
 
-def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, Any], target: datetime, slot_index: int) -> dict[str, Any]:
+def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, Any], target: datetime, slot_index: int, media_registry: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     assets = load_assets()
     history = load_history(state, queue)
     sequence = int(state.get('sequence', 0))
     blueprint = choose_blueprint(history, sequence)
+    media_type = choose_media_type(config, slot_index, sequence)
+    objective = choose_objective(config, history, sequence)
+    series = choose_series(config, history, sequence, media_type)
     asset = choose_asset(assets, blueprint, history, sequence)
     ctas = config.get('cta_variants') or []
     if not ctas:
         raise EngineError('Nenhum CTA configurado.')
     cta = ctas[sequence % len(ctas)]
-    post_id = f"captapronto-{target.strftime('%Y-%m-%d')}-{slot_index + 1:03d}"
+    post_id = f'captapronto-{target.strftime("%Y-%m-%d")}-{slot_index + 1:03d}'
+    from carousel_renderer import render_carousel
+    media_items, registry_entries = render_carousel(post_id, blueprint, asset, cta, dry_run=DRY_RUN) if media_type == 'CAROUSEL' else ([asset['image_url']], [])
+    slide_roles = (config.get('carousel_rules') or {}).get('roles', ['cover', 'context', 'tension', 'interpretation', 'turn', 'cta']) if media_type == 'CAROUSEL' else ['single']
     editorial = {
         'brand': 'CAPTAPRONTO', 'account': '@metodocaptapronto', 'blueprint_id': blueprint['id'],
-        'pillar': blueprint['pillar'], 'format': blueprint['format'], 'stage': blueprint['stage'],
+        'pillar': blueprint['pillar'], 'format': blueprint['format'], 'content_format': media_type.lower(), 'stage': blueprint['stage'],
+        'objective': objective.get('id'), 'objective_label': objective.get('label'), 'series_id': series.get('id'), 'series_label': series.get('label'),
+        'visual_mechanism': series.get('mechanism'), 'slide_roles': slide_roles, 'revelation_level': 'teaser',
         'visual_family': asset.get('visual_family', blueprint['visual_family']), 'quality_score': asset.get('quality_score', 9),
         'asset_id': asset['id'], 'asset_width': int(asset['width']), 'asset_height': int(asset['height']),
-        'master_size': asset.get('master_size', '2160x2700'), 'cta': cta, 'generated_by': 'approved-library',
+        'master_size': asset.get('master_size', '2160x2700'), 'cta': cta,
+        'generated_by': 'approved-library' if media_type == 'IMAGE' else 'approved-library-plus-deterministic-carousel',
     }
-    post = {'id': post_id, 'enabled': True, 'publish_at': target.isoformat(), 'image_url': asset['image_url'], 'caption': build_caption(blueprint, cta), 'editorial': editorial}
-    validate_post(post, {item['image_url']: item for item in assets}, config)
-    return post
+    post = {'id': post_id, 'enabled': True, 'publish_at': target.isoformat(), 'media_type': media_type, 'image_url': asset['image_url'], 'media_items': media_items, 'caption': build_caption(blueprint, cta), 'editorial': editorial}
+    validate_post(post, {item['image_url']: item for item in assets}, config, media_registry)
+    return post, registry_entries
 
 
 def main() -> int:
@@ -208,11 +267,12 @@ def main() -> int:
         queue = load_json(QUEUE_PATH, {'posts': []})
         state = load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []})
         published = load_json(PUBLISHED_STATE_PATH, {'published': {}})
+        media_registry = load_json(MEDIA_REGISTRY_PATH, {'items': []})
         assets = load_assets()
         assets_by_url = {str(item.get('image_url')): item for item in assets}
         for queued in queue.get('posts', []):
             if queued.get('enabled', True):
-                validate_post(queued, assets_by_url, config)
+                validate_post(queued, assets_by_url, config, media_registry)
         now_local = datetime.now(timezone.utc).astimezone(TIMEZONE)
         target, slot_index = slot_target(now_local, config['cadence']['slots'], os.getenv('EDITORIAL_SLOT') or None)
         post_id = f"captapronto-{target.strftime('%Y-%m-%d')}-{slot_index + 1:03d}"
@@ -220,7 +280,7 @@ def main() -> int:
         if post_id in existing_ids or post_id in published.get('published', {}):
             print(f'Já existe conteúdo válido para {post_id}; nada novo foi criado.')
             return 0
-        post = make_post(config, queue, state, target, slot_index)
+        post, registry_entries = make_post(config, queue, state, target, slot_index, media_registry)
         if DRY_RUN:
             print(json.dumps(post, ensure_ascii=False, indent=2))
             return 0
@@ -232,6 +292,11 @@ def main() -> int:
         state['history'] = history[-30:]
         save_json(QUEUE_PATH, queue)
         save_json(EDITORIAL_STATE_PATH, state)
+        if registry_entries:
+            known_media = {str(item.get('image_url')) for item in media_registry.get('items', [])}
+            media_registry.setdefault('items', []).extend(item for item in registry_entries if str(item.get('image_url')) not in known_media)
+            media_registry['items'] = media_registry['items'][-500:]
+            save_json(MEDIA_REGISTRY_PATH, media_registry)
         print(f"Criado: {post['id']} | {post['editorial']['pillar']} | {post['editorial']['format']} | approved-library")
         return 0
     except (EngineError, KeyError, TypeError, ValueError) as exc:

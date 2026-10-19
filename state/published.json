@@ -1,3 +1,18 @@
 {
-  "published": {}
+  "published": {
+    "captapronto-2026-10-19-001": {
+      "remote_id": "18076585643749251",
+      "published_at": "2026-10-19T23:14:36.502555+00:00",
+      "instagram_username": "metodocaptapronto",
+      "latency_seconds": 13.19,
+      "asset_id": "enquanto-voce-pensa-v2"
+    },
+    "captapronto-2026-10-19-002": {
+      "remote_id": "18096994943663367",
+      "published_at": "2026-10-19T23:14:50.228611+00:00",
+      "instagram_username": "metodocaptapronto",
+      "latency_seconds": 13.73,
+      "asset_id": "antes-do-imovel-v1"
+    }
+  }
 }

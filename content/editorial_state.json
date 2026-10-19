@@ -1,0 +1,93 @@
+{
+  "sequence": 1,
+  "history": [
+    {
+      "id": "captapronto-2026-10-19-001",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "method-01",
+      "pillar": "metodo",
+      "format": "impacto",
+      "stage": "clareza",
+      "visual_family": "tipografico",
+      "quality_score": 9,
+      "asset_id": "enquanto-voce-pensa-v2",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Quer captar com mais método? Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-10-19-002",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "behavior-01",
+      "pillar": "comportamento",
+      "format": "cena",
+      "stage": "identificação",
+      "visual_family": "documental",
+      "quality_score": 9,
+      "asset_id": "antes-do-imovel-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-10-20-001",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "errors-01",
+      "pillar": "erros",
+      "format": "pergunta",
+      "content_format": "image",
+      "stage": "atenção",
+      "objective": "interrupt",
+      "objective_label": "Parar o scroll",
+      "series_id": "antes-da-placa",
+      "series_label": "Antes da placa",
+      "visual_mechanism": "ler o contexto antes do anúncio",
+      "slide_roles": [
+        "single"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "objeto",
+      "quality_score": 9,
+      "asset_id": "nao-e-so-um-imovel-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-10-20-001",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "errors-01",
+      "pillar": "erros",
+      "format": "pergunta",
+      "content_format": "image",
+      "stage": "atenção",
+      "objective": "interrupt",
+      "objective_label": "Parar o scroll",
+      "series_id": "antes-da-placa",
+      "series_label": "Antes da placa",
+      "visual_mechanism": "ler o contexto antes do anúncio",
+      "slide_roles": [
+        "single"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "objeto",
+      "quality_score": 9,
+      "asset_id": "nao-e-so-um-imovel-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
+    }
+  ]
+}

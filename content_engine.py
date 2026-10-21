@@ -279,11 +279,13 @@ def main() -> int:
         queue = load_json(QUEUE_PATH, {'posts': []})
         state = load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []})
         published = load_json(PUBLISHED_STATE_PATH, {'published': {}})
+        published_ids = {str(post_id) for post_id in published.get('published', {})}
         media_registry = load_json(MEDIA_REGISTRY_PATH, {'items': []})
         assets = load_assets()
         assets_by_url = {str(item.get('image_url')): item for item in assets}
         for queued in queue.get('posts', []):
-            if queued.get('enabled', True):
+            queued_id = str(queued.get('id', '')).strip()
+            if queued.get('enabled', True) and queued_id not in published_ids:
                 validate_post(queued, assets_by_url, config, media_registry)
         now_local = datetime.now(timezone.utc).astimezone(TIMEZONE)
         target, slot_index = slot_target(now_local, config['cadence']['slots'], os.getenv('EDITORIAL_SLOT') or None)

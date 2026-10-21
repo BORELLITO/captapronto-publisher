@@ -46,6 +46,41 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Validar sintaxe
         run: python -m py_compile content_engine.py publisher.py carousel_renderer.py
+      - name: Testar carrossel e registro
+        env:
+          CONTENT_ENGINE_DRY_RUN: "true"
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          from carousel_renderer import render_carousel
+          from content_engine import merge_media_registry, validate_post
+
+          root = Path.cwd()
+          config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
+          assets = json.loads((root / "content/assets.json").read_text(encoding="utf-8"))
+          asset = next(item for item in assets if item.get("approved") is True)
+          media_items, registry_entries = render_carousel(
+              "regression-carousel-test",
+              {"headline": "TESTE", "body": "Contexto", "turn": "Virada"},
+              asset,
+              "Conheça o CAPTAPRONTO.",
+              dry_run=True,
+          )
+          assert len(media_items) == 6
+          assert len(registry_entries) == 5
+          registry = merge_media_registry({"items": []}, registry_entries)
+          post = {
+              "id": "regression-carousel-test",
+              "media_type": "CAROUSEL",
+              "image_url": asset["image_url"],
+              "media_items": media_items,
+              "caption": "Teste interno.\n\nRegistro aprovado.",
+          }
+          validate_post(post, {item["image_url"]: item for item in assets}, config, registry)
+          print("Regressão de carrossel validada: capa + 5 slides registrados.")
+          PY
       - name: Planejar próximo post
         run: python content_engine.py
       - name: Executar publisher

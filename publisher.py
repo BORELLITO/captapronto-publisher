@@ -132,15 +132,18 @@ def approved_media_registry() -> dict[str, dict[str, Any]]:
     return result
 
 
-def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], media_registry: dict[str, dict[str, Any]]) -> None:
+def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], media_registry: dict[str, dict[str, Any]], published_ids: set[str] | None = None) -> None:
     config = load_json(CONFIG_PATH, {})
     max_paragraphs = int(config.get('caption_rules', {}).get('max_paragraphs', 5))
     max_hashtags = int(config.get('caption_rules', {}).get('max_hashtags', 6))
     seen = set()
+    published_ids = published_ids or set()
     for post in queue.get('posts', []):
         if not post.get('enabled', True):
             continue
         post_id = str(post.get('id', '')).strip()
+        if post_id in published_ids:
+            continue
         if not post_id:
             raise PublisherError('Fila contém post sem id.')
         if post_id in seen:
@@ -292,7 +295,7 @@ def main() -> int:
         inflight = inflight_state.setdefault('inflight', {})
         assets = approved_assets()
         media_registry = approved_media_registry()
-        validate_queue(queue, assets, media_registry)
+        validate_queue(queue, assets, media_registry, set(state.get('published', {})))
         now = datetime.now(timezone.utc)
         due = [post for post in queue.get('posts', []) if post.get('enabled', True) and str(post.get('id')) not in state['published'] and (parse_time(post.get('publish_at')) is not None and parse_time(post.get('publish_at')) <= now)]
         if not due:

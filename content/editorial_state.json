@@ -1,5 +1,5 @@
 {
-  "sequence": 2,
+  "sequence": 3,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -141,6 +141,60 @@
       "asset_height": 2700,
       "master_size": "2160x2700",
       "cta": "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-10-21-002",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "behavior-02",
+      "pillar": "comportamento",
+      "format": "observacao",
+      "content_format": "image",
+      "stage": "clareza",
+      "objective": "share",
+      "objective_label": "Gerar compartilhamento",
+      "series_id": "erro-que-parece-detalhe",
+      "series_label": "O erro que parece detalhe",
+      "visual_mechanism": "mostrar a perda silenciosa por trás de um gesto comum",
+      "slide_roles": [
+        "single"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "documental",
+      "quality_score": 9,
+      "asset_id": "antes-do-imovel-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-10-21-002",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "behavior-02",
+      "pillar": "comportamento",
+      "format": "observacao",
+      "content_format": "image",
+      "stage": "clareza",
+      "objective": "share",
+      "objective_label": "Gerar compartilhamento",
+      "series_id": "erro-que-parece-detalhe",
+      "series_label": "O erro que parece detalhe",
+      "visual_mechanism": "mostrar a perda silenciosa por trás de um gesto comum",
+      "slide_roles": [
+        "single"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "documental",
+      "quality_score": 9,
+      "asset_id": "antes-do-imovel-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
       "generated_by": "approved-library"
     }
   ]

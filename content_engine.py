@@ -186,6 +186,17 @@ def choose_media_type(config: dict[str, Any], slot_index: int, sequence: int) ->
     return 'IMAGE'
 
 
+def merge_media_registry(media_registry: dict[str, Any], entries: list[dict[str, Any]]) -> dict[str, Any]:
+    items = list(media_registry.get('items', []))
+    known_urls = {str(item.get('image_url', '')).strip() for item in items}
+    for entry in entries:
+        url = str(entry.get('image_url', '')).strip()
+        if url and url not in known_urls:
+            items.append(entry)
+            known_urls.add(url)
+    return {'items': items}
+
+
 def media_registry_by_url(media_registry: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {str(item.get('image_url')): item for item in media_registry.get('items', []) if item.get('image_url')}
 
@@ -257,7 +268,8 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
         'generated_by': 'approved-library' if media_type == 'IMAGE' else 'approved-library-plus-deterministic-carousel',
     }
     post = {'id': post_id, 'enabled': True, 'publish_at': target.isoformat(), 'media_type': media_type, 'image_url': asset['image_url'], 'media_items': media_items, 'caption': build_caption(blueprint, cta), 'editorial': editorial}
-    validate_post(post, {item['image_url']: item for item in assets}, config, media_registry)
+    validation_registry = merge_media_registry(media_registry, registry_entries)
+    validate_post(post, {item['image_url']: item for item in assets}, config, validation_registry)
     return post, registry_entries
 
 
@@ -284,6 +296,10 @@ def main() -> int:
         if DRY_RUN:
             print(json.dumps(post, ensure_ascii=False, indent=2))
             return 0
+        if registry_entries:
+            media_registry = merge_media_registry(media_registry, registry_entries)
+            media_registry['items'] = media_registry['items'][-500:]
+            save_json(MEDIA_REGISTRY_PATH, media_registry)
         queue.setdefault('posts', []).append(post)
         queue['posts'] = sorted(queue['posts'], key=lambda item: str(item.get('publish_at', '')))
         state['sequence'] = int(state.get('sequence', 0)) + 1
@@ -292,11 +308,6 @@ def main() -> int:
         state['history'] = history[-30:]
         save_json(QUEUE_PATH, queue)
         save_json(EDITORIAL_STATE_PATH, state)
-        if registry_entries:
-            known_media = {str(item.get('image_url')) for item in media_registry.get('items', [])}
-            media_registry.setdefault('items', []).extend(item for item in registry_entries if str(item.get('image_url')) not in known_media)
-            media_registry['items'] = media_registry['items'][-500:]
-            save_json(MEDIA_REGISTRY_PATH, media_registry)
         print(f"Criado: {post['id']} | {post['editorial']['pillar']} | {post['editorial']['format']} | approved-library")
         return 0
     except (EngineError, KeyError, TypeError, ValueError) as exc:

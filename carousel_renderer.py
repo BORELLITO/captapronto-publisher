@@ -4,10 +4,12 @@ import io
 import json
 import os
 import tempfile
+import time
 import uuid
 from pathlib import Path
 from typing import Any
 from urllib import request
+from urllib.error import HTTPError, URLError
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
@@ -138,13 +140,23 @@ def _upload(path: Path, folder: str) -> str:
         raise RuntimeError('Cloudinary não configurado para renderização de carrossel.')
     payload, content_type = _multipart({'upload_preset': preset, 'folder': folder}, 'file', path.name, path.read_bytes())
     endpoint = CLOUDINARY_UPLOAD.format(cloud_name=cloud_name)
-    req = request.Request(endpoint, data=payload, headers={'Content-Type': content_type}, method='POST')
-    with request.urlopen(req, timeout=90) as response:
-        result = json.loads(response.read().decode('utf-8'))
-    url = str(result.get('secure_url', '')).strip()
-    if not url:
-        raise RuntimeError(f'Cloudinary não retornou secure_url para {path.name}.')
-    return url
+    for attempt in range(3):
+        req = request.Request(endpoint, data=payload, headers={'Content-Type': content_type}, method='POST')
+        try:
+            with request.urlopen(req, timeout=90) as response:
+                result = json.loads(response.read().decode('utf-8'))
+            url = str(result.get('secure_url', '')).strip()
+            if not url:
+                raise RuntimeError(f'Cloudinary não retornou secure_url para {path.name}.')
+            return url
+        except HTTPError as exc:
+            if exc.code not in {408, 425, 429, 500, 502, 503, 504} or attempt == 2:
+                raise RuntimeError(f'Cloudinary rejeitou o upload de {path.name}: HTTP {exc.code}.') from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            if attempt == 2:
+                raise RuntimeError(f'Falha de rede no upload Cloudinary de {path.name}.') from exc
+        time.sleep(2 ** attempt)
+    raise RuntimeError(f'Cloudinary não concluiu o upload de {path.name}.')
 
 
 def render_carousel(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any], cta: str, dry_run: bool = False) -> tuple[list[str], list[dict[str, Any]]]:

@@ -1,5 +1,5 @@
 {
-  "sequence": 4,
+  "sequence": 5,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -250,6 +250,70 @@
       "master_size": "2160x2700",
       "cta": "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅",
       "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-10-22-002",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "preparation-01",
+      "pillar": "preparacao",
+      "format": "reflexao",
+      "content_format": "carousel",
+      "stage": "ação",
+      "objective": "interrupt",
+      "objective_label": "Parar o scroll",
+      "series_id": "o-proprietario-percebe",
+      "series_label": "O proprietário percebe",
+      "visual_mechanism": "traduzir confiança em sinais observáveis",
+      "slide_roles": [
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "tipografico",
+      "quality_score": 9,
+      "asset_id": "enquanto-voce-pensa-v2",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library-plus-deterministic-carousel"
+    },
+    {
+      "id": "captapronto-2026-10-22-002",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "preparation-01",
+      "pillar": "preparacao",
+      "format": "reflexao",
+      "content_format": "carousel",
+      "stage": "ação",
+      "objective": "interrupt",
+      "objective_label": "Parar o scroll",
+      "series_id": "o-proprietario-percebe",
+      "series_label": "O proprietário percebe",
+      "visual_mechanism": "traduzir confiança em sinais observáveis",
+      "slide_roles": [
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "tipografico",
+      "quality_score": 9,
+      "asset_id": "enquanto-voce-pensa-v2",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library-plus-deterministic-carousel"
     }
   ]
 }

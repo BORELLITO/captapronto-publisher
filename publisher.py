@@ -60,7 +60,9 @@ def api(method: str, path: str, **kwargs: Any) -> dict[str, Any]:
     params['access_token'] = TOKEN
     url = f'{GRAPH_BASE}/{path.lstrip("/")}'
     method = method.upper()
-    for attempt in range(4):
+    # GET é seguro para retry; POST pode ter sido aceito pela Meta antes de a resposta se perder.
+    max_attempts = 4 if method == 'GET' else 1
+    for attempt in range(max_attempts):
         request_url = f'{url}?{urlencode(params)}' if method == 'GET' else url
         request = Request(request_url, data=None if method == 'GET' else urlencode(params).encode('utf-8'), headers={'Content-Type': 'application/x-www-form-urlencoded'}, method=method)
         try:
@@ -75,15 +77,17 @@ def api(method: str, path: str, **kwargs: Any) -> dict[str, Any]:
                 body = json.loads(exc.read().decode('utf-8'))
             except (ValueError, UnicodeDecodeError):
                 body = {}
-            if exc.code in {408, 425, 429, 500, 502, 503, 504} and attempt < 3:
+            if method == 'GET' and exc.code in {408, 425, 429, 500, 502, 503, 504} and attempt < max_attempts - 1:
                 time.sleep(2 ** attempt)
                 continue
             error = body.get('error', {})
             raise PublisherError(f"Meta API HTTP {exc.code}, código {error.get('code', '?')}: {error.get('message', 'erro não identificado')}") from exc
         except (URLError, TimeoutError, OSError) as exc:
-            if attempt < 3:
+            if method == 'GET' and attempt < max_attempts - 1:
                 time.sleep(2 ** attempt)
                 continue
+            if method != 'GET':
+                raise PublisherError(f'Falha de rede na Meta durante POST; operação não repetida para evitar duplicidade. Estado inflight preservado.') from exc
             raise PublisherError(f'Falha de rede na Meta: {exc.__class__.__name__}') from exc
         except (ValueError, UnicodeDecodeError) as exc:
             raise PublisherError('Resposta inválida da Meta.') from exc

@@ -25,6 +25,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       META_ACCESS_TOKEN: "${{ secrets.META_ACCESS_TOKEN }}"
       META_PAGE_NAME: "Método CaptaPronto"
@@ -55,7 +56,7 @@ jobs:
           from pathlib import Path
 
           from carousel_renderer import render_carousel
-          from content_engine import merge_media_registry, validate_post
+          from content_engine import load_history, merge_media_registry, validate_post
 
           root = Path.cwd()
           config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
@@ -79,7 +80,9 @@ jobs:
               "caption": "Teste interno.\n\nRegistro aprovado.",
           }
           validate_post(post, {item["image_url"]: item for item in assets}, config, registry)
-          print("Regressão de carrossel validada: capa + 5 slides registrados.")
+          deduped = load_history({"history": [{"id": "same"}, {"id": "same"}]}, {"posts": []})
+          assert len(deduped) == 1
+          print("Regressão validada: carrossel 4K + memória editorial sem duplicação.")
           PY
       - name: Planejar próximo post
         run: python content_engine.py
@@ -92,4 +95,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state/ content/
           git diff --cached --quiet || git commit -m "chore: registrar ciclo editorial do CAPTAPRONTO"
-          git push
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "Push do estado falhou (tentativa $attempt/3); repetindo operação idempotente."
+            sleep $((attempt * 2))
+          done
+          echo "Não foi possível persistir o estado no GitHub após 3 tentativas."
+          exit 1

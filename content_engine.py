@@ -123,13 +123,20 @@ def build_caption(blueprint: dict[str, Any], cta: str) -> str:
 
 
 def load_history(state: dict[str, Any], queue: dict[str, Any]) -> list[dict[str, Any]]:
-    history = list(state.get('history', []))
-    known = {str(item.get('id')) for item in history}
+    # A memória deve ter uma entrada por post; duplicatas distorcem a rotação editorial.
+    history: list[dict[str, Any]] = []
+    known: set[str] = set()
+    for item in state.get('history', []):
+        item_id = str(item.get('id', '')).strip()
+        if item_id and item_id not in known:
+            history.append(item)
+            known.add(item_id)
     for post in sorted(queue.get('posts', []), key=lambda item: str(item.get('publish_at', ''))):
+        post_id = str(post.get('id', '')).strip()
         editorial = post.get('editorial') or {}
-        if post.get('id') and post.get('id') not in known and editorial:
-            history.append({'id': post.get('id'), **editorial})
-            known.add(str(post.get('id')))
+        if post_id and post_id not in known and editorial:
+            history.append({'id': post_id, **editorial})
+            known.add(post_id)
     return history[-30:]
 
 
@@ -236,8 +243,22 @@ def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]]
     paragraphs = [part for part in caption.split('\n\n') if part.strip()]
     if len(paragraphs) > int(rules.get('max_paragraphs', 5)):
         raise EngineError(f'{post_id}: caption excede o limite editorial de parágrafos.')
+    if len(paragraphs) < 3:
+        raise EngineError(f'{post_id}: caption precisa ter ideia, desenvolvimento e CTA separados.')
     if caption.count('#') > int(rules.get('max_hashtags', 6)):
         raise EngineError(f'{post_id}: caption excede o limite de hashtags.')
+    emoji_limit = int(rules.get('emoji_limit', 0) or 0)
+    if emoji_limit:
+        emoji_count = sum(1 for char in caption if ord(char) >= 0x1F300 or 0x2600 <= ord(char) <= 0x27BF)
+        if emoji_count > emoji_limit:
+            raise EngineError(f'{post_id}: caption excede o limite de emojis.')
+    caption_lower = caption.lower()
+    for forbidden in rules.get('forbidden', []):
+        if str(forbidden).lower() in caption_lower:
+            raise EngineError(f'{post_id}: caption contém termo editorial proibido: {forbidden}.')
+    cta_variants = [str(value).strip().lower() for value in config.get('cta_variants', []) if str(value).strip()]
+    if cta_variants and not any(cta in caption_lower for cta in cta_variants):
+        raise EngineError(f'{post_id}: caption não contém um CTA aprovado.')
 
 
 def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, Any], target: datetime, slot_index: int, media_registry: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:

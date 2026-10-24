@@ -1,5 +1,5 @@
 {
-  "sequence": 9,
+  "sequence": 10,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -289,30 +289,57 @@
       "generated_by": "approved-library"
     },
     {
-      "id": "captapronto-2026-10-24-002",
+      "id": "captapronto-2026-10-25-001",
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
-      "blueprint_id": "method-02",
-      "pillar": "metodo",
-      "format": "contraste",
+      "blueprint_id": "behavior-01",
+      "pillar": "comportamento",
+      "format": "cena",
       "content_format": "image",
-      "stage": "desejo",
-      "objective": "interrupt",
-      "objective_label": "Parar o scroll",
-      "series_id": "caderno-de-campo",
-      "series_label": "Caderno de campo",
-      "visual_mechanism": "registrar sinais e decisões da rotina",
+      "stage": "identificação",
+      "objective": "save",
+      "objective_label": "Gerar salvamento",
+      "series_id": "erro-que-parece-detalhe",
+      "series_label": "O erro que parece detalhe",
+      "visual_mechanism": "mostrar a perda silenciosa por trás de um gesto comum",
       "slide_roles": [
         "single"
       ],
       "revelation_level": "teaser",
-      "visual_family": "tipografico",
+      "visual_family": "documental",
       "quality_score": 9,
-      "asset_id": "chegar-preparado-muda-tudo-v1",
+      "asset_id": "conversa-comeca-antes-v1",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
-      "cta": "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅",
+      "cta": "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-10-25-001",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "behavior-01",
+      "pillar": "comportamento",
+      "format": "cena",
+      "content_format": "image",
+      "stage": "identificação",
+      "objective": "save",
+      "objective_label": "Gerar salvamento",
+      "series_id": "erro-que-parece-detalhe",
+      "series_label": "O erro que parece detalhe",
+      "visual_mechanism": "mostrar a perda silenciosa por trás de um gesto comum",
+      "slide_roles": [
+        "single"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "documental",
+      "quality_score": 9,
+      "asset_id": "conversa-comeca-antes-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅",
       "generated_by": "approved-library"
     }
   ]

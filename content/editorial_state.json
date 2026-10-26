@@ -1,5 +1,5 @@
 {
-  "sequence": 12,
+  "sequence": 13,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -375,31 +375,68 @@
       "generated_by": "approved-library"
     },
     {
-      "id": "captapronto-2026-10-26-001",
+      "id": "captapronto-2026-10-26-002",
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
-      "blueprint_id": "errors-01",
-      "pillar": "erros",
-      "format": "pergunta",
-      "content_format": "image",
-      "stage": "atenção",
-      "objective": "conversion",
-      "objective_label": "Conduzir ao e-book",
-      "series_id": "o-proprietario-percebe",
-      "series_label": "O proprietário percebe",
-      "visual_mechanism": "traduzir confiança em sinais observáveis",
+      "blueprint_id": "positioning-01",
+      "pillar": "posicionamento",
+      "format": "reflexao",
+      "content_format": "carousel",
+      "stage": "desejo",
+      "objective": "interrupt",
+      "objective_label": "Parar o scroll",
+      "series_id": "captacao-sem-pressa",
+      "series_label": "Captação sem pressa",
+      "visual_mechanism": "valorizar preparo, escuta e timing",
       "slide_roles": [
-        "single"
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
       ],
       "revelation_level": "teaser",
-      "visual_family": "objeto",
+      "visual_family": "tipografico",
       "quality_score": 9,
-      "asset_id": "nao-e-so-um-imovel-v1",
+      "asset_id": "enquanto-voce-pensa-v2",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
-      "cta": "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
-      "generated_by": "approved-library"
+      "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library-plus-deterministic-carousel"
+    },
+    {
+      "id": "captapronto-2026-10-26-002",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "positioning-01",
+      "pillar": "posicionamento",
+      "format": "reflexao",
+      "content_format": "carousel",
+      "stage": "desejo",
+      "objective": "interrupt",
+      "objective_label": "Parar o scroll",
+      "series_id": "captacao-sem-pressa",
+      "series_label": "Captação sem pressa",
+      "visual_mechanism": "valorizar preparo, escuta e timing",
+      "slide_roles": [
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "tipografico",
+      "quality_score": 9,
+      "asset_id": "enquanto-voce-pensa-v2",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library-plus-deterministic-carousel"
     }
   ]
 }

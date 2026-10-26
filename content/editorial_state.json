@@ -1,5 +1,5 @@
 {
-  "sequence": 13,
+  "sequence": 14,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -407,36 +407,58 @@
       "generated_by": "approved-library-plus-deterministic-carousel"
     },
     {
-      "id": "captapronto-2026-10-26-002",
+      "id": "captapronto-2026-10-27-001",
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
-      "blueprint_id": "positioning-01",
-      "pillar": "posicionamento",
-      "format": "reflexao",
-      "content_format": "carousel",
-      "stage": "desejo",
-      "objective": "interrupt",
-      "objective_label": "Parar o scroll",
-      "series_id": "captacao-sem-pressa",
-      "series_label": "Captação sem pressa",
-      "visual_mechanism": "valorizar preparo, escuta e timing",
+      "blueprint_id": "method-01",
+      "pillar": "metodo",
+      "format": "impacto",
+      "content_format": "image",
+      "stage": "clareza",
+      "objective": "save",
+      "objective_label": "Gerar salvamento",
+      "series_id": "sinais-da-rua",
+      "series_label": "Sinais que a rua entrega",
+      "visual_mechanism": "transformar textura urbana em oportunidade de conversa",
       "slide_roles": [
-        "cover",
-        "context",
-        "tension",
-        "interpretation",
-        "turn",
-        "cta"
+        "single"
       ],
       "revelation_level": "teaser",
       "visual_family": "tipografico",
       "quality_score": 9,
-      "asset_id": "enquanto-voce-pensa-v2",
+      "asset_id": "chegar-preparado-muda-tudo-v1",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
-      "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
-      "generated_by": "approved-library-plus-deterministic-carousel"
+      "cta": "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅",
+      "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-10-27-001",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "method-01",
+      "pillar": "metodo",
+      "format": "impacto",
+      "content_format": "image",
+      "stage": "clareza",
+      "objective": "save",
+      "objective_label": "Gerar salvamento",
+      "series_id": "sinais-da-rua",
+      "series_label": "Sinais que a rua entrega",
+      "visual_mechanism": "transformar textura urbana em oportunidade de conversa",
+      "slide_roles": [
+        "single"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "tipografico",
+      "quality_score": 9,
+      "asset_id": "chegar-preparado-muda-tudo-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅",
+      "generated_by": "approved-library"
     }
   ]
 }

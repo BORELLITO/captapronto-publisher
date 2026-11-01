@@ -1,5 +1,5 @@
 {
-  "sequence": 16,
+  "sequence": 17,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -488,31 +488,68 @@
       "generated_by": "approved-library"
     },
     {
-      "id": "captapronto-2026-10-28-001",
+      "id": "captapronto-2026-11-01-002",
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
-      "blueprint_id": "street-01",
-      "pillar": "rua",
-      "format": "cena",
-      "content_format": "image",
-      "stage": "identificação",
-      "objective": "conversion",
-      "objective_label": "Conduzir ao e-book",
-      "series_id": "caderno-de-campo",
-      "series_label": "Caderno de campo",
-      "visual_mechanism": "registrar sinais e decisões da rotina",
+      "blueprint_id": "errors-02",
+      "pillar": "erros",
+      "format": "pergunta",
+      "content_format": "carousel",
+      "stage": "atenção",
+      "objective": "interrupt",
+      "objective_label": "Parar o scroll",
+      "series_id": "erro-que-parece-detalhe",
+      "series_label": "O erro que parece detalhe",
+      "visual_mechanism": "mostrar a perda silenciosa por trás de um gesto comum",
       "slide_roles": [
-        "single"
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
       ],
       "revelation_level": "teaser",
-      "visual_family": "documental",
+      "visual_family": "editorial",
       "quality_score": 9,
-      "asset_id": "conversa-comeca-antes-v1",
+      "asset_id": "organizacao-aparece-v1",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
-      "cta": "Conheça o CAPTAPRONTO. Link na bio ✅",
-      "generated_by": "approved-library"
+      "cta": "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library-plus-deterministic-carousel"
+    },
+    {
+      "id": "captapronto-2026-11-01-002",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "errors-02",
+      "pillar": "erros",
+      "format": "pergunta",
+      "content_format": "carousel",
+      "stage": "atenção",
+      "objective": "interrupt",
+      "objective_label": "Parar o scroll",
+      "series_id": "erro-que-parece-detalhe",
+      "series_label": "O erro que parece detalhe",
+      "visual_mechanism": "mostrar a perda silenciosa por trás de um gesto comum",
+      "slide_roles": [
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "editorial",
+      "quality_score": 9,
+      "asset_id": "organizacao-aparece-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library-plus-deterministic-carousel"
     }
   ]
 }

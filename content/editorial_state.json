@@ -1,5 +1,5 @@
 {
-  "sequence": 18,
+  "sequence": 19,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -547,30 +547,57 @@
       "generated_by": "approved-library"
     },
     {
-      "id": "captapronto-2026-11-02-001",
+      "id": "captapronto-2026-11-03-001",
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
-      "blueprint_id": "preparation-01",
-      "pillar": "preparacao",
-      "format": "reflexao",
+      "blueprint_id": "positioning-02",
+      "pillar": "posicionamento",
+      "format": "impacto",
       "content_format": "image",
-      "stage": "ação",
-      "objective": "save",
-      "objective_label": "Gerar salvamento",
-      "series_id": "duas-leituras",
-      "series_label": "Duas leituras da mesma cena",
-      "visual_mechanism": "contrastar olhar apressado e olhar profissional",
+      "stage": "clareza",
+      "objective": "share",
+      "objective_label": "Gerar compartilhamento",
+      "series_id": "o-proprietario-percebe",
+      "series_label": "O proprietário percebe",
+      "visual_mechanism": "traduzir confiança em sinais observáveis",
       "slide_roles": [
         "single"
       ],
       "revelation_level": "teaser",
-      "visual_family": "objeto",
+      "visual_family": "tipografico",
       "quality_score": 9,
-      "asset_id": "nao-e-so-um-imovel-v1",
+      "asset_id": "enquanto-voce-pensa-v2",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
-      "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
+      "cta": "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅",
+      "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-11-03-001",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "positioning-02",
+      "pillar": "posicionamento",
+      "format": "impacto",
+      "content_format": "image",
+      "stage": "clareza",
+      "objective": "share",
+      "objective_label": "Gerar compartilhamento",
+      "series_id": "o-proprietario-percebe",
+      "series_label": "O proprietário percebe",
+      "visual_mechanism": "traduzir confiança em sinais observáveis",
+      "slide_roles": [
+        "single"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "tipografico",
+      "quality_score": 9,
+      "asset_id": "enquanto-voce-pensa-v2",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅",
       "generated_by": "approved-library"
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "sequence": 17,
+  "sequence": 18,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -520,36 +520,58 @@
       "generated_by": "approved-library-plus-deterministic-carousel"
     },
     {
-      "id": "captapronto-2026-11-01-002",
+      "id": "captapronto-2026-11-02-001",
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
-      "blueprint_id": "errors-02",
-      "pillar": "erros",
-      "format": "pergunta",
-      "content_format": "carousel",
-      "stage": "atenção",
-      "objective": "interrupt",
-      "objective_label": "Parar o scroll",
-      "series_id": "erro-que-parece-detalhe",
-      "series_label": "O erro que parece detalhe",
-      "visual_mechanism": "mostrar a perda silenciosa por trás de um gesto comum",
+      "blueprint_id": "preparation-01",
+      "pillar": "preparacao",
+      "format": "reflexao",
+      "content_format": "image",
+      "stage": "ação",
+      "objective": "save",
+      "objective_label": "Gerar salvamento",
+      "series_id": "duas-leituras",
+      "series_label": "Duas leituras da mesma cena",
+      "visual_mechanism": "contrastar olhar apressado e olhar profissional",
       "slide_roles": [
-        "cover",
-        "context",
-        "tension",
-        "interpretation",
-        "turn",
-        "cta"
+        "single"
       ],
       "revelation_level": "teaser",
-      "visual_family": "editorial",
+      "visual_family": "objeto",
       "quality_score": 9,
-      "asset_id": "organizacao-aparece-v1",
+      "asset_id": "nao-e-so-um-imovel-v1",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
-      "cta": "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
-      "generated_by": "approved-library-plus-deterministic-carousel"
+      "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-11-02-001",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "preparation-01",
+      "pillar": "preparacao",
+      "format": "reflexao",
+      "content_format": "image",
+      "stage": "ação",
+      "objective": "save",
+      "objective_label": "Gerar salvamento",
+      "series_id": "duas-leituras",
+      "series_label": "Duas leituras da mesma cena",
+      "visual_mechanism": "contrastar olhar apressado e olhar profissional",
+      "slide_roles": [
+        "single"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "objeto",
+      "quality_score": 9,
+      "asset_id": "nao-e-so-um-imovel-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
     }
   ]
 }

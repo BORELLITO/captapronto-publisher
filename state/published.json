@@ -125,6 +125,13 @@
       "instagram_username": "metodocaptapronto",
       "latency_seconds": 18.28,
       "asset_id": "conversa-comeca-antes-v1"
+    },
+    "captapronto-2026-11-01-002": {
+      "remote_id": "18065129138800323",
+      "published_at": "2026-11-02T01:37:25.106037+00:00",
+      "instagram_username": "metodocaptapronto",
+      "latency_seconds": 47.54,
+      "asset_id": "organizacao-aparece-v1"
     }
   }
 }

@@ -249,6 +249,56 @@
       "quality_score": 9,
       "media_type": "carousel_slide",
       "post_id": "captapronto-2026-11-01-002"
+    },
+    {
+      "id": "captapronto-2026-11-03-002-slide-2",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1793739451/captapronto/carousels/captapronto-2026-11-03-002/q8uwqzjh6lh5j7nzzbpx.png",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "carousel_slide",
+      "post_id": "captapronto-2026-11-03-002"
+    },
+    {
+      "id": "captapronto-2026-11-03-002-slide-3",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1793739452/captapronto/carousels/captapronto-2026-11-03-002/jro4zbur01ldrzun2uwv.png",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "carousel_slide",
+      "post_id": "captapronto-2026-11-03-002"
+    },
+    {
+      "id": "captapronto-2026-11-03-002-slide-4",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1793739453/captapronto/carousels/captapronto-2026-11-03-002/t435rm1fwe2vmnrwhcwx.png",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "carousel_slide",
+      "post_id": "captapronto-2026-11-03-002"
+    },
+    {
+      "id": "captapronto-2026-11-03-002-slide-5",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1793739454/captapronto/carousels/captapronto-2026-11-03-002/t8memsv9yhwwzgv9zygk.png",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "carousel_slide",
+      "post_id": "captapronto-2026-11-03-002"
+    },
+    {
+      "id": "captapronto-2026-11-03-002-slide-6",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1793739455/captapronto/carousels/captapronto-2026-11-03-002/wbe4q5ps5fwgc0r7uwko.png",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "carousel_slide",
+      "post_id": "captapronto-2026-11-03-002"
     }
   ]
 }

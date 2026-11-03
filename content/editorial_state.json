@@ -1,5 +1,5 @@
 {
-  "sequence": 19,
+  "sequence": 20,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -574,31 +574,68 @@
       "generated_by": "approved-library"
     },
     {
-      "id": "captapronto-2026-11-03-001",
+      "id": "captapronto-2026-11-03-002",
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
-      "blueprint_id": "positioning-02",
-      "pillar": "posicionamento",
-      "format": "impacto",
-      "content_format": "image",
+      "blueprint_id": "practice-01",
+      "pillar": "pratica",
+      "format": "observacao",
+      "content_format": "carousel",
       "stage": "clareza",
-      "objective": "share",
-      "objective_label": "Gerar compartilhamento",
-      "series_id": "o-proprietario-percebe",
-      "series_label": "O proprietário percebe",
-      "visual_mechanism": "traduzir confiança em sinais observáveis",
+      "objective": "conversion",
+      "objective_label": "Conduzir ao e-book",
+      "series_id": "captacao-sem-pressa",
+      "series_label": "Captação sem pressa",
+      "visual_mechanism": "valorizar preparo, escuta e timing",
       "slide_roles": [
-        "single"
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
       ],
       "revelation_level": "teaser",
-      "visual_family": "tipografico",
+      "visual_family": "documental",
       "quality_score": 9,
-      "asset_id": "enquanto-voce-pensa-v2",
+      "asset_id": "antes-do-imovel-v1",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
-      "cta": "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅",
-      "generated_by": "approved-library"
+      "cta": "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library-plus-deterministic-carousel"
+    },
+    {
+      "id": "captapronto-2026-11-03-002",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "practice-01",
+      "pillar": "pratica",
+      "format": "observacao",
+      "content_format": "carousel",
+      "stage": "clareza",
+      "objective": "conversion",
+      "objective_label": "Conduzir ao e-book",
+      "series_id": "captacao-sem-pressa",
+      "series_label": "Captação sem pressa",
+      "visual_mechanism": "valorizar preparo, escuta e timing",
+      "slide_roles": [
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "documental",
+      "quality_score": 9,
+      "asset_id": "antes-do-imovel-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library-plus-deterministic-carousel"
     }
   ]
 }

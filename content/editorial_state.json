@@ -1,5 +1,5 @@
 {
-  "sequence": 21,
+  "sequence": 22,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -633,31 +633,68 @@
       "generated_by": "approved-library"
     },
     {
-      "id": "captapronto-2026-11-04-001",
+      "id": "captapronto-2026-11-04-002",
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
-      "blueprint_id": "method-02",
-      "pillar": "metodo",
-      "format": "contraste",
-      "content_format": "image",
-      "stage": "desejo",
-      "objective": "interrupt",
-      "objective_label": "Parar o scroll",
-      "series_id": "sinais-da-rua",
-      "series_label": "Sinais que a rua entrega",
-      "visual_mechanism": "transformar textura urbana em oportunidade de conversa",
+      "blueprint_id": "street-02",
+      "pillar": "rua",
+      "format": "pergunta",
+      "content_format": "carousel",
+      "stage": "atenção",
+      "objective": "save",
+      "objective_label": "Gerar salvamento",
+      "series_id": "antes-da-placa",
+      "series_label": "Antes da placa",
+      "visual_mechanism": "ler o contexto antes do anúncio",
       "slide_roles": [
-        "single"
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
       ],
       "revelation_level": "teaser",
-      "visual_family": "tipografico",
+      "visual_family": "documental",
       "quality_score": 9,
-      "asset_id": "chegar-preparado-muda-tudo-v1",
+      "asset_id": "conversa-comeca-antes-v1",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
-      "cta": "Conheça o CAPTAPRONTO. Link na bio ✅",
-      "generated_by": "approved-library"
+      "cta": "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library-plus-deterministic-carousel"
+    },
+    {
+      "id": "captapronto-2026-11-04-002",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "street-02",
+      "pillar": "rua",
+      "format": "pergunta",
+      "content_format": "carousel",
+      "stage": "atenção",
+      "objective": "save",
+      "objective_label": "Gerar salvamento",
+      "series_id": "antes-da-placa",
+      "series_label": "Antes da placa",
+      "visual_mechanism": "ler o contexto antes do anúncio",
+      "slide_roles": [
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "documental",
+      "quality_score": 9,
+      "asset_id": "conversa-comeca-antes-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library-plus-deterministic-carousel"
     }
   ]
 }

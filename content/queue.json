@@ -1040,6 +1040,53 @@
         "cta": "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅",
         "generated_by": "approved-library"
       }
+    },
+    {
+      "id": "captapronto-2026-11-06-002",
+      "enabled": true,
+      "publish_at": "2026-11-06T19:30:00-03:00",
+      "media_type": "CAROUSEL",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792350467/captapronto/4k/exec-7ee1bc3d-7e5d-4940-97fe-6199f988d9b2.png",
+      "media_items": [
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1792350467/captapronto/4k/exec-7ee1bc3d-7e5d-4940-97fe-6199f988d9b2.png",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1793998281/captapronto/carousels/captapronto-2026-11-06-002/kkla4bgcc2l2en5t5xao.png",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1793998282/captapronto/carousels/captapronto-2026-11-06-002/izrd3rdejrexfqm5e9ht.png",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1793998282/captapronto/carousels/captapronto-2026-11-06-002/pwwbgtylxdusnqao1i0v.png",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1793998283/captapronto/carousels/captapronto-2026-11-06-002/nnn2mch7n5pcfee3b7eb.png",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1793998284/captapronto/carousels/captapronto-2026-11-06-002/rdu6lapii5einkrv7z7j.png"
+      ],
+      "caption": "MÉTODO NÃO É BUROCRACIA. 🧭\n\nÉ o que impede cada captação de começar do zero.\n\nQuando existe um jeito claro de agir, você ganha presença — e o proprietário percebe.\n\nConheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis #captadordeimóveis #mercadoimobiliário #metodocaptapronto",
+      "editorial": {
+        "brand": "CAPTAPRONTO",
+        "account": "@metodocaptapronto",
+        "blueprint_id": "method-01",
+        "pillar": "metodo",
+        "format": "impacto",
+        "content_format": "carousel",
+        "stage": "clareza",
+        "objective": "save",
+        "objective_label": "Gerar salvamento",
+        "series_id": "o-proprietario-percebe",
+        "series_label": "O proprietário percebe",
+        "visual_mechanism": "traduzir confiança em sinais observáveis",
+        "slide_roles": [
+          "cover",
+          "context",
+          "tension",
+          "interpretation",
+          "turn",
+          "cta"
+        ],
+        "revelation_level": "teaser",
+        "visual_family": "editorial",
+        "quality_score": 9,
+        "asset_id": "organizacao-aparece-v1",
+        "asset_width": 2160,
+        "asset_height": 2700,
+        "master_size": "2160x2700",
+        "cta": "Conheça o CAPTAPRONTO. Link na bio ✅",
+        "generated_by": "approved-library-plus-deterministic-carousel"
+      }
     }
   ]
 }

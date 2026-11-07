@@ -1,5 +1,5 @@
 {
-  "sequence": 26,
+  "sequence": 27,
   "history": [
     {
       "id": "captapronto-2026-10-19-001",
@@ -778,36 +778,58 @@
       "generated_by": "approved-library-plus-deterministic-carousel"
     },
     {
-      "id": "captapronto-2026-11-06-002",
+      "id": "captapronto-2026-11-07-001",
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
-      "blueprint_id": "method-01",
-      "pillar": "metodo",
-      "format": "impacto",
-      "content_format": "carousel",
-      "stage": "clareza",
-      "objective": "save",
-      "objective_label": "Gerar salvamento",
-      "series_id": "o-proprietario-percebe",
-      "series_label": "O proprietário percebe",
-      "visual_mechanism": "traduzir confiança em sinais observáveis",
+      "blueprint_id": "practice-02",
+      "pillar": "pratica",
+      "format": "contraste",
+      "content_format": "image",
+      "stage": "ação",
+      "objective": "share",
+      "objective_label": "Gerar compartilhamento",
+      "series_id": "captacao-sem-pressa",
+      "series_label": "Captação sem pressa",
+      "visual_mechanism": "valorizar preparo, escuta e timing",
       "slide_roles": [
-        "cover",
-        "context",
-        "tension",
-        "interpretation",
-        "turn",
-        "cta"
+        "single"
       ],
       "revelation_level": "teaser",
-      "visual_family": "editorial",
+      "visual_family": "documental",
       "quality_score": 9,
-      "asset_id": "organizacao-aparece-v1",
+      "asset_id": "conversa-comeca-antes-v1",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
-      "cta": "Conheça o CAPTAPRONTO. Link na bio ✅",
-      "generated_by": "approved-library-plus-deterministic-carousel"
+      "cta": "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
+    },
+    {
+      "id": "captapronto-2026-11-07-001",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "blueprint_id": "practice-02",
+      "pillar": "pratica",
+      "format": "contraste",
+      "content_format": "image",
+      "stage": "ação",
+      "objective": "share",
+      "objective_label": "Gerar compartilhamento",
+      "series_id": "captacao-sem-pressa",
+      "series_label": "Captação sem pressa",
+      "visual_mechanism": "valorizar preparo, escuta e timing",
+      "slide_roles": [
+        "single"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "documental",
+      "quality_score": 9,
+      "asset_id": "conversa-comeca-antes-v1",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
+      "generated_by": "approved-library"
     }
   ]
 }

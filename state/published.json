@@ -223,6 +223,13 @@
       "instagram_username": "metodocaptapronto",
       "latency_seconds": 10.27,
       "asset_id": "organizacao-aparece-v1"
+    },
+    "captapronto-2026-11-09-001": {
+      "remote_id": "18018032609975930",
+      "published_at": "2026-11-09T23:46:26.170018+00:00",
+      "instagram_username": "metodocaptapronto",
+      "latency_seconds": 9.06,
+      "asset_id": "nao-e-so-um-imovel-v1"
     }
   }
 }

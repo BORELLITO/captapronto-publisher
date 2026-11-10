@@ -230,6 +230,13 @@
       "instagram_username": "metodocaptapronto",
       "latency_seconds": 9.06,
       "asset_id": "nao-e-so-um-imovel-v1"
+    },
+    "captapronto-2026-11-10-001": {
+      "remote_id": "17922415533460186",
+      "published_at": "2026-11-10T21:16:38.918615+00:00",
+      "instagram_username": "metodocaptapronto",
+      "latency_seconds": 14.86,
+      "asset_id": "conversa-comeca-antes-v1"
     }
   }
 }

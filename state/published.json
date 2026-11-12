@@ -258,6 +258,13 @@
       "instagram_username": "metodocaptapronto",
       "latency_seconds": 31.12,
       "asset_id": "conversa-comeca-antes-v1"
+    },
+    "captapronto-2026-11-12-001": {
+      "remote_id": "17911402176656885",
+      "published_at": "2026-11-12T21:49:56.406516+00:00",
+      "instagram_username": "metodocaptapronto",
+      "latency_seconds": 8.49,
+      "asset_id": "conversa-comeca-antes-v1"
     }
   }
 }

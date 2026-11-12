@@ -251,6 +251,13 @@
       "instagram_username": "metodocaptapronto",
       "latency_seconds": 11.82,
       "asset_id": "antes-do-imovel-v1"
+    },
+    "captapronto-2026-11-11-002": {
+      "remote_id": "18112040584900749",
+      "published_at": "2026-11-12T03:10:32.451502+00:00",
+      "instagram_username": "metodocaptapronto",
+      "latency_seconds": 31.12,
+      "asset_id": "conversa-comeca-antes-v1"
     }
   }
 }

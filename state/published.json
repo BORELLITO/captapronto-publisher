@@ -286,6 +286,13 @@
       "instagram_username": "metodocaptapronto",
       "latency_seconds": 14.84,
       "asset_id": "nao-e-so-um-imovel-v1"
+    },
+    "captapronto-2026-11-14-001": {
+      "remote_id": "17917979637490460",
+      "published_at": "2026-11-14T19:55:04.043024+00:00",
+      "instagram_username": "metodocaptapronto",
+      "latency_seconds": 6.97,
+      "asset_id": "chegar-preparado-muda-tudo-v1"
     }
   }
 }

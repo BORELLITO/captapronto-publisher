@@ -1635,6 +1635,53 @@
         "cta": "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅",
         "generated_by": "approved-library"
       }
+    },
+    {
+      "id": "captapronto-2026-11-14-002",
+      "enabled": true,
+      "publish_at": "2026-11-14T19:30:00-03:00",
+      "media_type": "CAROUSEL",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792350474/captapronto/4k/exec-d0b594e5-39ba-43db-b90f-4db385874237.png",
+      "media_items": [
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1792350474/captapronto/4k/exec-d0b594e5-39ba-43db-b90f-4db385874237.png",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1794686093/captapronto/carousels/captapronto-2026-11-14-002/v3lzugtiblrkx16qsayf.png",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1794686093/captapronto/carousels/captapronto-2026-11-14-002/h40jmhoqwxladjgs1fir.png",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1794686094/captapronto/carousels/captapronto-2026-11-14-002/xjqy0ua3micpehxhtfxv.png",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1794686095/captapronto/carousels/captapronto-2026-11-14-002/dsyevx3laoi9apnux5i5.png",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1794686095/captapronto/carousels/captapronto-2026-11-14-002/vgxhras3isnhgdg79ysa.png"
+      ],
+      "caption": "A PRÓXIMA CAPTAÇÃO COMEÇA ANTES DO CONTATO. 🔎\n\nComeça na forma como você observa, organiza e se prepara.\n\nEvoluir não é falar mais. É chegar melhor.\n\nConheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis #captadordeimóveis #preparaçãoprofissional #metodocaptapronto",
+      "editorial": {
+        "brand": "CAPTAPRONTO",
+        "account": "@metodocaptapronto",
+        "blueprint_id": "preparation-01",
+        "pillar": "preparacao",
+        "format": "reflexao",
+        "content_format": "carousel",
+        "stage": "ação",
+        "objective": "interrupt",
+        "objective_label": "Parar o scroll",
+        "series_id": "captacao-sem-pressa",
+        "series_label": "Captação sem pressa",
+        "visual_mechanism": "valorizar preparo, escuta e timing",
+        "slide_roles": [
+          "cover",
+          "context",
+          "tension",
+          "interpretation",
+          "turn",
+          "cta"
+        ],
+        "revelation_level": "teaser",
+        "visual_family": "tipografico",
+        "quality_score": 9,
+        "asset_id": "enquanto-voce-pensa-v2",
+        "asset_width": 2160,
+        "asset_height": 2700,
+        "master_size": "2160x2700",
+        "cta": "Conheça o CAPTAPRONTO. Link na bio ✅",
+        "generated_by": "approved-library-plus-deterministic-carousel"
+      }
     }
   ]
 }

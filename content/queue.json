@@ -1766,6 +1766,43 @@
         "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
         "generated_by": "approved-library-plus-deterministic-carousel"
       }
+    },
+    {
+      "id": "captapronto-2026-11-16-001",
+      "enabled": true,
+      "publish_at": "2026-11-16T12:15:00-03:00",
+      "media_type": "IMAGE",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1792350503/captapronto/4k/exec-fe02f1ce-daba-4651-86df-fec1d9ef34d9.png",
+      "media_items": [
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1792350503/captapronto/4k/exec-fe02f1ce-daba-4651-86df-fec1d9ef34d9.png"
+      ],
+      "caption": "PROFISSIONALISMO É PERCEPÇÃO. ◼️\n\nNão basta saber captar. A outra pessoa precisa sentir segurança.\n\nCada detalhe da sua presença comunica antes da proposta.\n\nSe isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅\n\n#posicionamentoprofissional #captaçãodeimóveis #corretordeimóveis #metodocaptapronto",
+      "editorial": {
+        "brand": "CAPTAPRONTO",
+        "account": "@metodocaptapronto",
+        "blueprint_id": "positioning-02",
+        "pillar": "posicionamento",
+        "format": "impacto",
+        "content_format": "image",
+        "stage": "clareza",
+        "objective": "conversion",
+        "objective_label": "Conduzir ao e-book",
+        "series_id": "duas-leituras",
+        "series_label": "Duas leituras da mesma cena",
+        "visual_mechanism": "contrastar olhar apressado e olhar profissional",
+        "slide_roles": [
+          "single"
+        ],
+        "revelation_level": "teaser",
+        "visual_family": "tipografico",
+        "quality_score": 9,
+        "asset_id": "chegar-preparado-muda-tudo-v1",
+        "asset_width": 2160,
+        "asset_height": 2700,
+        "master_size": "2160x2700",
+        "cta": "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅",
+        "generated_by": "approved-library"
+      }
     }
   ]
 }

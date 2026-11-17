@@ -20,7 +20,7 @@ ASSETS_PATH = ROOT / 'content/assets.json'
 MEDIA_REGISTRY_PATH = ROOT / 'content/media_registry.json'
 CONFIG_PATH = ROOT / 'content/editorial_config.json'
 LOCK_PATH = Path('/tmp/captapronto-publisher.lock')
-GRAPH_VERSION = os.getenv('META_GRAPH_VERSION', 'v24.0')
+GRAPH_VERSION = os.getenv('META_GRAPH_VERSION', 'v27.0')
 GRAPH_BASE = f'https://graph.facebook.com/{GRAPH_VERSION}'
 TOKEN = os.getenv('META_ACCESS_TOKEN', '').strip()
 PAGE_NAME = os.getenv('META_PAGE_NAME', 'Método CaptaPronto').strip()
@@ -140,6 +140,11 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
     config = load_json(CONFIG_PATH, {})
     max_paragraphs = int(config.get('caption_rules', {}).get('max_paragraphs', 5))
     max_hashtags = int(config.get('caption_rules', {}).get('max_hashtags', 6))
+    format_policy = config.get('format_policy') or {}
+    sequence_formats = [str(value).strip().upper() for value in format_policy.get('sequence', [])]
+    alternate_mode = str(format_policy.get('mode', '')).strip().lower() == 'alternate'
+    if alternate_mode and sequence_formats != ['IMAGE', 'CAROUSEL']:
+        raise PublisherError('Política de formato inválida: esperado IMAGE, CAROUSEL.')
     seen = set()
     published_ids = published_ids or set()
     for post in queue.get('posts', []):
@@ -161,6 +166,14 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
         if int(asset.get('width', 0)) < 2160 or int(asset.get('height', 0)) < 2700:
             raise PublisherError(f'{post_id}: arte abaixo de 2160x2700.')
         media_type = str(post.get('media_type') or ('CAROUSEL' if post.get('media_items') else 'IMAGE')).upper()
+        editorial = post.get('editorial') or {}
+        if alternate_mode and editorial.get('sequence') is not None:
+            try:
+                expected_media_type = sequence_formats[int(editorial['sequence']) % len(sequence_formats)]
+            except (TypeError, ValueError) as exc:
+                raise PublisherError(f'{post_id}: sequência editorial inválida.') from exc
+            if media_type != expected_media_type:
+                raise PublisherError(f'{post_id}: formato {media_type} não corresponde à sequência canônica {expected_media_type}.')
         if media_type == 'CAROUSEL':
             items = [str(item).strip() for item in (post.get('media_items') or []) if str(item).strip()]
             if len(items) < 2 or items[0] != image_url:

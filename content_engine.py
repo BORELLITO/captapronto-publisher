@@ -364,13 +364,21 @@ def main() -> int:
         state = load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []})
         published = load_json(PUBLISHED_STATE_PATH, {'published': {}})
         published_ids = {str(post_id) for post_id in published.get('published', {})}
+        legacy_pending = [post for post in queue.get('posts', []) if post.get('enabled', True) and str(post.get('id', '')).strip() not in published_ids and not is_canonical_post(post)]
+        if legacy_pending:
+            legacy_ids = {str(post.get('id', '')).strip() for post in legacy_pending}
+            queue['posts'] = [post for post in queue.get('posts', []) if str(post.get('id', '')).strip() not in legacy_ids]
+            print(f'Removidos {len(legacy_pending)} registros legados da fila pendente.')
         media_registry = load_json(MEDIA_REGISTRY_PATH, {'items': []})
         assets = load_assets()
         assets_by_url = {str(item.get('image_url')): item for item in assets}
         for queued in queue.get('posts', []):
             queued_id = str(queued.get('id', '')).strip()
             if queued.get('enabled', True) and queued_id not in published_ids:
-                validate_post(queued, assets_by_url, config, media_registry)
+                if is_canonical_post(queued):
+                    validate_post(queued, assets_by_url, config, media_registry)
+                else:
+                    print(f'Legado pendente ignorado e aguardando regeneração: {queued_id}')
         now_local = datetime.now(timezone.utc).astimezone(TIMEZONE)
         target, slot_index = slot_target(now_local, config['cadence']['slots'], os.getenv('EDITORIAL_SLOT') or None)
         post_id = f"captapronto-{target.strftime('%Y-%m-%d')}-{slot_index + 1:03d}"

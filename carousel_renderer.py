@@ -133,13 +133,18 @@ def _render_slide(index: int, total: int, blueprint: dict[str, Any], cta: str, v
 
 
 
-def _cover_variant(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> int:
+def _cover_seed(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> int:
     token = f"{post_id}:{blueprint.get('id', '')}:{asset.get('id', '')}"
-    return sum(ord(char) for char in token) % 6
+    return sum((index + 1) * ord(char) for index, char in enumerate(token))
+
+
+def _cover_variant(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> int:
+    return _cover_seed(post_id, blueprint, asset) % 6
 
 
 def _render_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> tuple[Image.Image, int]:
-    variant = _cover_variant(post_id, blueprint, asset)
+    seed = _cover_seed(post_id, blueprint, asset)
+    variant = seed % 6
     palettes = [
         (PETROL, OFFWHITE, ORANGE),
         (OFFWHITE, INK, PETROL),
@@ -151,26 +156,49 @@ def _render_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: dict[st
     background, foreground, accent = palettes[variant]
     canvas = Image.new('RGB', (WIDTH, HEIGHT), background)
     draw = ImageDraw.Draw(canvas)
-    margin = 150
+    margin = 140 + (seed % 51)
+    shift = (seed // 7) % 151
+    line_width = 5 + (seed % 7)
+    stripe_count = 2 + (seed % 4)
     if variant in {0, 3}:
-        draw.rectangle((1500, 0, WIDTH, HEIGHT), fill=accent)
-        draw.line((1440, 150, 1440, 2450), fill=foreground, width=6)
+        panel_x = 1450 + (seed % 221)
+        draw.rectangle((panel_x, 0, WIDTH, HEIGHT), fill=accent)
+        draw.line((panel_x - 60, 120 + shift // 2, panel_x - 60, 2450 - shift // 3), fill=foreground, width=line_width)
+        for index in range(stripe_count):
+            y = 260 + index * 170 + (shift % 80)
+            draw.line((panel_x + 80, y, WIDTH - 80, y), fill=foreground, width=max(3, line_width - 2))
     elif variant in {1, 5}:
-        draw.rectangle((120, 300, 2040, 2380), outline=accent, width=7)
-        draw.line((150, 220, 850, 220), fill=accent, width=14)
+        left = 110 + (shift % 90)
+        top = 270 + (seed % 120)
+        right = 2050 - (seed % 90)
+        bottom = 2380 - (shift % 100)
+        draw.rounded_rectangle((left, top, right, bottom), radius=42 + (seed % 35), outline=accent, width=line_width)
+        draw.line((margin, 190 + (seed % 80), margin + 560 + (seed % 260), 190 + (seed % 80)), fill=accent, width=line_width + 6)
+        for index in range(stripe_count):
+            x = left + 100 + index * 180
+            draw.line((x, bottom - 130, x + 70, bottom - 130), fill=accent, width=max(3, line_width - 1))
     else:
-        draw.ellipse((1430, 260, 2020, 850), outline=accent, width=10)
-        draw.line((150, 2140, 1900, 2140), fill=accent, width=12)
+        diameter = 500 + (seed % 190)
+        left = 1370 + (shift % 140)
+        top = 230 + (seed % 180)
+        draw.ellipse((left, top, left + diameter, top + diameter), outline=accent, width=line_width + 3)
+        draw.line((margin, 2070 + (seed % 120), 1800 + (seed % 160), 2070 + (seed % 120)), fill=accent, width=line_width + 4)
+        for index in range(stripe_count):
+            y = top + 90 + index * 120
+            draw.line((left + 90, y, left + diameter - 90, y), fill=accent, width=max(3, line_width - 2))
     label = f"{str(blueprint.get('pillar', 'CAPTAPRONTO')).upper()}  /  {str(blueprint.get('format', 'EDITORIAL')).upper()}"
-    draw.text((margin, 170), label[:48], font=_font(34, True), fill=accent)
+    draw.text((margin, 150 + (seed % 35)), label[:48], font=_font(34, True), fill=accent)
     headline = str(blueprint.get('headline', '')).strip()
-    headline_font = _font(126 if variant not in {2, 4} else 112, True)
-    _draw_wrapped(draw, headline, (margin, 520), headline_font, foreground, 1260, 28)
+    headline_size = 112 + (seed % 25)
+    headline_font = _font(headline_size if variant not in {2, 4} else headline_size - 8, True)
+    headline_width = 1160 + (seed % 190)
+    _draw_wrapped(draw, headline, (margin, 500 + (seed % 70)), headline_font, foreground, headline_width, 24 + (seed % 10))
     body = str(blueprint.get('body', '')).strip()
-    _draw_wrapped(draw, body, (margin, 1430), _font(52), foreground, 1120, 18)
-    draw.line((margin, 2020, margin + 640, 2020), fill=accent, width=10)
-    draw.text((margin, 2100), 'CAPTAPRONTO', font=_font(48, True), fill=foreground)
-    draw.text((margin, 2170), 'MÉTODO PARA CAPTADORES IMOBILIÁRIOS', font=_font(26), fill=foreground)
+    _draw_wrapped(draw, body, (margin, 1400 + (seed % 80)), _font(48 + (seed % 9)), foreground, 1030 + (seed % 150), 16 + (seed % 8))
+    rule_y = 1980 + (seed % 80)
+    draw.line((margin, rule_y, margin + 520 + (seed % 220), rule_y), fill=accent, width=line_width + 3)
+    draw.text((margin, rule_y + 80), 'CAPTAPRONTO', font=_font(48, True), fill=foreground)
+    draw.text((margin, rule_y + 150), 'MÉTODO PARA CAPTADORES IMOBILIÁRIOS', font=_font(26), fill=foreground)
     draw.text((2010, 2550), f"{variant + 1:02d}/06", font=_font(32, True), fill=foreground, anchor='ra')
     return canvas, variant
 

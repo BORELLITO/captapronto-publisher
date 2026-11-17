@@ -320,10 +320,14 @@
     }
   ],
   "format_policy": {
-    "single_image_share": 0.6,
-    "carousel_share": 0.4,
-    "evening_carousel_preference": true,
-    "carousel_every_n_posts": 3
+    "mode": "alternate",
+    "sequence": [
+      "IMAGE",
+      "CAROUSEL"
+    ],
+    "single_image_share": 0.5,
+    "carousel_share": 0.5,
+    "evening_carousel_preference": true
   },
   "carousel_rules": {
     "min_slides": 5,

@@ -347,5 +347,22 @@
     "twelve_fifteen": "interruptor: peça única, hook e identificação",
     "nineteen_thirty": "profundidade: carrossel narrativo ou peça de salvamento",
     "sequence": "pessoa → objeto → tipografia → rua → carrossel"
+  },
+  "visual_engine": {
+    "mode": "deterministic_generated_cover",
+    "always_generate_cover": true,
+    "auto_refresh": "every_post",
+    "no_repeat_fingerprint": true,
+    "fingerprint_fields": [
+      "format",
+      "visual_family",
+      "composition",
+      "materiality",
+      "environment",
+      "lighting",
+      "typography",
+      "sequence"
+    ],
+    "fallback": "approved-library-only-dry-run"
   }
 }

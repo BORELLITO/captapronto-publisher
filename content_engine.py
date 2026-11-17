@@ -130,6 +130,15 @@ def build_caption(blueprint: dict[str, Any], cta: str) -> str:
             f"{' '.join(blueprint['hashtags'][:6])}")
 
 
+def is_canonical_post(post: dict[str, Any]) -> bool:
+    editorial = post.get('editorial') or {}
+    return (
+        editorial.get('generated_by') == 'deterministic-visual-engine'
+        and editorial.get('sequence') is not None
+        and bool(str(post.get('image_url', '')).strip())
+    )
+
+
 def load_history(state: dict[str, Any], queue: dict[str, Any]) -> list[dict[str, Any]]:
     # A memória deve ter uma entrada por post; duplicatas distorcem a rotação editorial.
     history: list[dict[str, Any]] = []
@@ -351,10 +360,16 @@ def main() -> int:
         now_local = datetime.now(timezone.utc).astimezone(TIMEZONE)
         target, slot_index = slot_target(now_local, config['cadence']['slots'], os.getenv('EDITORIAL_SLOT') or None)
         post_id = f"captapronto-{target.strftime('%Y-%m-%d')}-{slot_index + 1:03d}"
-        existing_ids = {str(post.get('id')) for post in queue.get('posts', [])}
-        if post_id in existing_ids or post_id in published.get('published', {}):
-            print(f'Já existe conteúdo válido para {post_id}; nada novo foi criado.')
+        existing_post = next((post for post in queue.get('posts', []) if str(post.get('id', '')).strip() == post_id), None)
+        if post_id in published.get('published', {}):
+            print(f'{post_id} já está publicado; nada novo foi criado.')
             return 0
+        if existing_post is not None and is_canonical_post(existing_post):
+            print(f'Já existe conteúdo canônico válido para {post_id}; nada novo foi criado.')
+            return 0
+        if existing_post is not None:
+            queue['posts'] = [post for post in queue.get('posts', []) if str(post.get('id', '')).strip() != post_id]
+            print(f'Legado detectado para {post_id}; regenerando antes da publicação.')
         post, registry_entries = make_post(config, queue, state, target, slot_index, media_registry)
         if DRY_RUN:
             print(json.dumps(post, ensure_ascii=False, indent=2))
@@ -366,7 +381,7 @@ def main() -> int:
         queue.setdefault('posts', []).append(post)
         queue['posts'] = sorted(queue['posts'], key=lambda item: str(item.get('publish_at', '')))
         state['sequence'] = int(state.get('sequence', 0)) + 1
-        history = load_history(state, queue)
+        history = [item for item in load_history(state, queue) if str(item.get('id', '')).strip() != post['id']]
         history.append({'id': post['id'], **post['editorial']})
         state['history'] = history[-30:]
         save_json(QUEUE_PATH, queue)

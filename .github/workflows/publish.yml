@@ -33,6 +33,7 @@ jobs:
       CLOUDINARY_UPLOAD_PRESET: "captapronto_auto"
       EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
       DRY_RUN: "${{ inputs.dry_run || 'false' }}"
+      PUBLISH_NOW: "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' }}"
       CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
       ARCHIVE_FOLDER_NAME: "CAPTAPRONTO / POSTS PUBLICADOS"
       PYTHONUNBUFFERED: "1"

@@ -58,13 +58,15 @@ jobs:
           from pathlib import Path
 
           from carousel_renderer import _render_cover_canvas, render_carousel, render_cover
-          from content_engine import choose_media_type, load_history, merge_media_registry, validate_post
+          from content_engine import choose_media_type, is_canonical_post, load_history, merge_media_registry, validate_post
 
           root = Path.cwd()
           config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
           assert config["format_policy"]["mode"] == "alternate"
           assert choose_media_type(config, 0, 0) == "IMAGE"
           assert choose_media_type(config, 1, 1) == "CAROUSEL"
+          assert is_canonical_post({"image_url": "https://example.com/cover.png", "editorial": {"generated_by": "deterministic-visual-engine", "sequence": 0}})
+          assert not is_canonical_post({"image_url": "https://example.com/legacy.png", "editorial": {"generated_by": "approved-library"}})
           assets = json.loads((root / "content/assets.json").read_text(encoding="utf-8"))
           asset = next(item for item in assets if item.get("approved") is True)
           blueprint = {"id": "regression", "pillar": "metodo", "format": "impacto", "headline": "TESTE", "body": "Contexto", "turn": "Virada"}

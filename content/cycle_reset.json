@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "cycle_id": "captapronto-2026-11-17-reset-01",
+  "brand": "CAPTAPRONTO",
+  "account": "@metodocaptapronto",
+  "timezone": "America/Sao_Paulo",
+  "reset_date": "2026-11-17",
+  "reason": "46 posts repetidos removidos do Instagram; 4 posts preservados como baseline.",
+  "instagram_baseline": {
+    "verified_post_count": 4,
+    "deleted_post_count": 46,
+    "retained_post_ids": [
+      "Dcrz-Hsxovh",
+      "Dcr0TgdxqWW",
+      "Dcrzv9GRqn2",
+      "Df0kFwSFwX1"
+    ]
+  },
+  "publisher_state": {
+    "legacy_queue_cleared": true,
+    "editorial_history_preserved": true,
+    "published_ledger_preserved": true,
+    "next_media_type": "CAROUSEL",
+    "posts_per_day": 1,
+    "current_slot": "19:00",
+    "manual_approval_required_before_publication": true
+  },
+  "anti_regression": {
+    "never_republish_deleted_queue": true,
+    "do_not_delete_repository_history": true,
+    "target_account_locked": "@metodocaptapronto",
+    "target_profile_exclusion": "@victorborelli.imoveis"
+  }
+}

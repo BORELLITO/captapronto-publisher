@@ -37,9 +37,12 @@ jobs:
       CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
       ARCHIVE_FOLDER_NAME: "CAPTAPRONTO / POSTS PUBLICADOS"
       PYTHONUNBUFFERED: "1"
+      CAPTAPRONTO_MOTOR_ID: "captapronto-one-engine-v1"
     steps:
       - name: Baixar código
         uses: actions/checkout@v5
+      - name: Validar motor canônico
+        run: python motor_guard.py
       - name: Preparar Python
         uses: actions/setup-python@v6
         with:

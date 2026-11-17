@@ -20,7 +20,13 @@
     "legacy_queue_cleared": true,
     "editorial_history_preserved": true,
     "published_ledger_preserved": true,
-    "next_media_type": "CAROUSEL",
+    "last_published": {
+      "post_id": "captapronto-2026-11-17-001",
+      "media_type": "CAROUSEL",
+      "instagram_permalink": "https://www.instagram.com/metodocaptapronto/p/Df2NjGHDVa9/",
+      "remote_id": "17964483303213154"
+    },
+    "next_media_type": "IMAGE",
     "posts_per_day": 1,
     "current_slot": "19:00",
     "manual_approval_required_before_publication": false,
@@ -30,7 +36,7 @@
     "never_republish_deleted_queue": true,
     "do_not_delete_repository_history": true,
     "target_account_locked": "@metodocaptapronto",
-    "target_profile_exclusion": "@victorborelli.imoveis"
+    "target_profile_exclusion": "@victorborrelli.imoveis"
   },
   "fresh_blueprint_ids": [
     "contexto-01",

@@ -10,7 +10,10 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from motor_guard import assert_canonical_motor
+
 ROOT = Path(__file__).resolve().parent
+assert_canonical_motor()
 CONFIG_PATH = ROOT / os.getenv('EDITORIAL_CONFIG_PATH', 'content/editorial_config.json')
 CYCLE_RESET_PATH = ROOT / 'content/cycle_reset.json'
 QUEUE_PATH = ROOT / os.getenv('QUEUE_PATH', 'content/queue.json')

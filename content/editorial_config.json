@@ -252,6 +252,14 @@
       "proportion": "hierarquia clara dentro do formato 4:5, com margens seguras",
       "safe_area_required": true,
       "reject_overflow": true
+    },
+    "brand_mark": {
+      "required": true,
+      "mode": "discreet_transparent_wordmark",
+      "replace_date_counter": true,
+      "no_background": true,
+      "anchor": "footer_safe_area",
+      "max_height_px": 44
     }
   },
   "senior_design_gate": {

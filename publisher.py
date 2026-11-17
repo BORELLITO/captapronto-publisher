@@ -31,6 +31,8 @@ EXPLICIT_IG_ID = os.getenv('INSTAGRAM_USER_ID', '').strip()
 EXPECTED_IG_USERNAME = os.getenv('EXPECTED_INSTAGRAM_USERNAME', 'metodocaptapronto').strip().lower()
 DRY_RUN = os.getenv('DRY_RUN', 'false').lower() in {'1', 'true', 'yes'}
 PUBLISH_NOW = os.getenv('PUBLISH_NOW', 'false').lower() in {'1', 'true', 'yes'}
+REPLACE_REMOTE_ID = os.getenv('REPLACE_REMOTE_ID', '').strip()
+REGENERATE_POST_ID = os.getenv('REGENERATE_POST_ID', '').strip()
 TIMEOUT = 30
 
 
@@ -232,6 +234,15 @@ def wait_until_ready(container_id: str) -> None:
     raise PublisherError('Container não ficou pronto dentro de 90 segundos.')
 
 
+def delete_replaced_media(remote_id: str) -> None:
+    if not remote_id:
+        return
+    result = api('DELETE', f'/{remote_id}')
+    if result.get('success') is not True:
+        raise PublisherError(f'Não foi possível remover a publicação antiga {remote_id}.')
+    print(f'Publicação antiga removida: {remote_id}')
+
+
 def publish_carousel(ig_id: str, post: dict[str, Any], inflight: dict[str, Any]) -> str:
     post_id = str(post.get('id'))
     current = inflight.get(post_id) or {}
@@ -336,6 +347,10 @@ def main() -> int:
         if normalized_username != EXPECTED_IG_USERNAME:
             raise PublisherError(f'Conta bloqueada: a Meta retornou @{normalized_username or "sem-username"}, esperado @{EXPECTED_IG_USERNAME}.')
         print(f'Conta selecionada: @{normalized_username}')
+        if REPLACE_REMOTE_ID:
+            if not REGENERATE_POST_ID:
+                raise PublisherError('REPLACE_REMOTE_ID exige REGENERATE_POST_ID para evitar exclusão ambígua.')
+            delete_replaced_media(REPLACE_REMOTE_ID)
         for post in sorted(due, key=lambda item: item.get('publish_at') or ''):
             post_id = str(post['id'])
             started = time.monotonic()

@@ -115,4 +115,4 @@ jobs:
             sleep $((attempt * 2))
           done
           echo "Não foi possível persistir o estado no GitHub após 3 tentativas."
-          exit 1name: CAPTAPRONTO Publisher
+          exit 1

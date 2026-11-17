@@ -103,6 +103,7 @@ jobs:
               "image_url": asset["image_url"],
               "media_items": media_items,
               "caption": "Teste interno.\n\nRegistro aprovado.\n\nConheça o CAPTAPRONTO. Link na bio ✅",
+              "editorial": {"visual_fingerprint": "regression-carousel-test:0"},
           }
           validate_post(post, {item["image_url"]: item for item in assets}, config, registry)
           deduped = load_history({"history": [{"id": "same"}, {"id": "same"}]}, {"posts": []})

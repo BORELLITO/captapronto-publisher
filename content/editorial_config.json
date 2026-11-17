@@ -456,6 +456,10 @@
       "visual_fingerprint",
       "caption_fingerprint"
     ],
-    "local_artifact_pattern": "archive/{YYYY}/{MM}/{post_id}/manifest.json"
+    "local_artifact_pattern": "archive/{YYYY}/{MM}/{post_id}/manifest.json",
+    "drive_folder_id": "1yJ_e_3mK8P9bzSavkMZLzAtzZ3VUUJ0g",
+    "drive_folder_url": "https://drive.google.com/drive/folders/1yJ_e_3mK8P9bzSavkMZLzAtzZ3VUUJ0g",
+    "sync_status": "folder_created_ci_upload_pending",
+    "automatic_upload_requires": "authorized GitHub-to-Drive credential"
   }
 }

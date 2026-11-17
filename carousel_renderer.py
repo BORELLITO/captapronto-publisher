@@ -59,6 +59,20 @@ def _draw_wrapped(draw: ImageDraw.ImageDraw, text: str, xy: tuple[int, int], fon
     return y
 
 
+def _draw_discreet_logo(draw: ImageDraw.ImageDraw, right_x: int, y: int, fill: str) -> None:
+    """Marca CAPTAPRONTO discreta, sem placa, fundo ou contador de página."""
+    wordmark = 'CAPTAPRONTO'
+    mark = 'CP'
+    word_font = _font(23, True)
+    mark_font = _font(30, True)
+    gap = 10
+    word_width = int(draw.textlength(wordmark, font=word_font))
+    mark_width = int(draw.textlength(mark, font=mark_font))
+    start_x = right_x - word_width - gap - mark_width
+    draw.text((start_x, y), wordmark, font=word_font, fill=fill)
+    draw.text((start_x + word_width + gap, y - 2), mark, font=mark_font, fill=ORANGE)
+
+
 def _footer(draw: ImageDraw.ImageDraw, number: int, total: int, fill: str = OFFWHITE) -> None:
     draw.line((150, 2505, 2010, 2505), fill=ORANGE, width=6)
     draw.text((150, 2550), 'CAPTAPRONTO', font=_font(42, True), fill=fill)
@@ -178,7 +192,7 @@ def _render_photo_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: d
     draw.line((text_x, rule_y, min(text_x + 610 + (seed % 180), panel_right - 120), rule_y), fill=ORANGE, width=9)
     draw.text((text_x, rule_y + 78), 'CAPTAPRONTO', font=_font(48, True), fill=OFFWHITE)
     draw.text((text_x, rule_y + 148), 'MÉTODO PARA CAPTADORES IMOBILIÁRIOS', font=_font(25), fill=OFFWHITE)
-    draw.text((panel_right - 120, 2550), f"{variant + 1:02d}/06", font=_font(32, True), fill=OFFWHITE, anchor='ra')
+    _draw_discreet_logo(draw, panel_right - 120, 2550, OFFWHITE)
     return canvas, variant
 
 
@@ -241,7 +255,7 @@ def _render_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: dict[st
     draw.line((margin, rule_y, margin + 520 + (seed % 220), rule_y), fill=accent, width=line_width + 3)
     draw.text((margin, rule_y + 80), 'CAPTAPRONTO', font=_font(48, True), fill=foreground)
     draw.text((margin, rule_y + 150), 'MÉTODO PARA CAPTADORES IMOBILIÁRIOS', font=_font(26), fill=foreground)
-    draw.text((2010, 2550), f"{variant + 1:02d}/06", font=_font(32, True), fill=foreground, anchor='ra')
+    _draw_discreet_logo(draw, 2010, 2550, foreground)
     return canvas, variant
 
 

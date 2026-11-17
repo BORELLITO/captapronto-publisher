@@ -1,89 +1,53 @@
 # CAPTAPRONTO Publisher
 
+Publicador oficial do Instagram **@metodocaptapronto**, separado do projeto imobiliário **@victorborelli.imoveis**. O motor transforma atenção em compreensão e compreensão em desejo pelo e-book CAPTAPRONTO.
 
+## Operação vigente
 
+- Exatamente **1 publicação por dia**, no horário vigente de Brasília: **19:00**.
+- O GitHub Actions executa primeiro `content_engine.py` e depois `publisher.py`.
+- A publicação alterna obrigatoriamente entre **IMAGE** e **CAROUSEL**.
+- A Meta só recebe o conteúdo depois que a arte, a legenda e as travas editoriais passam pela validação.
+- O workflow grava fila, memória editorial, registro idempotente e arquivos de arquivamento.
 
-Publicador oficial do Instagram **@metodocaptapronto**, separado do projeto Corte Fino. O objetivo do motor é transformar atenção em compreensão e compreensão em desejo pelo e-book CAPTAPRONTO.
+## Fluxo de cada publicação
 
-
-
-
-## Operação automática
-
-
-
-
-A operação ativa foi fixada no modo gratuito: não usa API externa de geração de imagem, não usa ferramenta de agendamento paga e não exige chave de IA. O motor visual determinístico cria capas novas localmente a partir de regras de design, usando GitHub Actions, Cloudinary e Meta Graph API oficial.
-
-
-
-
-- Dois ciclos diários no horário de Brasília: **12h15** e **19h30**.
-- O GitHub Actions executa primeiro o arquivo content_engine.py e depois o publisher.py.
-- O motor cria no máximo um post por janela, usando um ID determinístico para impedir duplicidade.
-- A Meta só recebe o post depois que o planejador editorial termina.
-- O workflow grava a fila e a memória editorial no próprio repositório.
-
-
-
+1. O motor escolhe um tema ligado ao e-book, com abordagem prática, curiosidade, posicionamento ou divulgação contextual.
+2. Gera uma arte inédita ou um carrossel inédito, preservando a identidade visual.
+3. Revisa composição, simetria óptica, grid, proporção 4:5, área segura, legibilidade e acabamento.
+4. Monta e revisa uma legenda individual, arejada, complementar à arte, com hashtags coerentes e emojis controlados.
+5. Publica somente no perfil protegido **@metodocaptapronto** e registra o pacote do post.
 
 ## Cérebro editorial
 
+- `content/editorial_config.json`: pilares, formatos, famílias visuais, CTAs, paleta, horários e regras de conversão.
+- `content_engine.py`: escolhe tema, formato, CTA e arte; gera o conteúdo; aplica validações e registra a memória.
+- `content/editorial_state.json`: memória editorial e fingerprints usados para impedir repetição.
+- `content/queue.json`: fila operacional do próximo ciclo.
+- `state/published.json`: registro idempotente de publicações já processadas.
+- `content/cycle_reset.json`: marco de sincronização entre o Instagram e o publisher.
 
+A rotação usa sete pilares: método, dica prática, erros/oportunidades, comportamento, posicionamento, rua e preparação. A identidade visual permanece consistente, enquanto composição, materialidade, ambiente, protagonista, abertura, CTA e formato variam.
 
+## Artes e originalidade
 
-- content/editorial_config.json: pilares, formatos, famílias visuais, CTAs, paleta e regras de conversão.
-- content_engine.py: escolhe o próximo tema, estágio de conversão, formato, CTA e arte; registra o histórico e monta a legenda arejada.
-- content/editorial_state.json: memória dos últimos posts, pilares, formatos, artes e CTAs usados.
-- content/queue.json: fila operacional consumida pelo publicador.
-- state/published.json: registro idempotente do que já foi publicado.
+O modo oficial é `deterministic_generated_cover`: master em **2160x2700 px**, proporção **4:5**, visual premium/editorial, azul-petróleo e preto com branco/off-white e laranja controlado. Cada peça recebe fingerprint visual e é bloqueada quando repete composição ou não atende às travas de 4K, grid, simetria óptica, proporção, área segura e overflow.
 
+Carrosséis preservam a identidade do perfil, mas recebem sequência visual própria. O motor usa a biblioteca aprovada como matéria-prima e gera novas variações determinísticas quando uma peça não estiver disponível; não reutiliza a fila removida do Instagram.
 
+## Legendas
 
+Cada publicação tem legenda individual e complementar à arte, com 3–5 blocos, espaçamento correto, até 6 hashtags, hashtags-base de captação e CAPTAPRONTO, no máximo 2 emojis intencionais e fingerprint exclusivo. O motor bloqueia duplicidade, excesso de hashtags, espaçamento quebrado, CTA ausente e termos editoriais proibidos.
 
-A rotação trabalha com sete pilares: método, dica prática, erros/oportunidades, comportamento, posicionamento, rua e preparação. A identidade fica fixa, mas a composição, a materialidade, a luz, o ambiente, o protagonista, o formato da legenda e a chamada variam.
+## Proteções e arquivamento
 
+- Conta esperada fixada em **@metodocaptapronto**.
+- Qualquer outro username retornado pela Meta bloqueia o ciclo.
+- O projeto imobiliário **@victorborelli.imoveis** nunca faz parte deste fluxo.
+- O reset de 17/11/2026 preserva 4 posts no Instagram e descarta a fila antiga de 46 posts removidos, sem apagar o histórico técnico do repositório.
+- O destino operacional de arquivamento é o Google Drive: **CAPTAPRONTO / POSTS PUBLICADOS**.
+- Falha de geração, arte inválida, legenda inválida ou erro da Meta interrompe o ciclo sem marcar publicação como concluída.
 
+## Manutenção
 
-
-## Artes
-
-
-
-
-O modo oficial é deterministic_generated_cover: cada publicação recebe uma capa nova em 2160x2700 px, proporção 4:5, hospedada no Cloudinary e registrada no media_registry.json. O motor combina formato, família visual, composição, materialidade, ambiente, luz, tipografia e sequência para criar um fingerprint único.
-
-O banco em content/assets.json funciona como matéria-prima e fallback seguro de dry-run. A geração não depende de API paga, não repete a mesma composição e é bloqueada se a capa não for registrada, aprovada e validada em 4K. O carrossel mantém a mesma identidade, mas recebe variação determinística própria.
-
-
-
-
-## Proteções
-
-
-
-
-- Conta esperada fixada em @metodocaptapronto.
-- Se a Meta retornar outro username, o publicador bloqueia o ciclo.
-- Não há publicação duplicada.
-- Legendas não revelam checklist, scripts, modelos ou passo a passo interno do e-book.
-- O modo manual do workflow usa dry_run=true por padrão e não publica.
-- Falha de geração, arte inválida ou erro da Meta interrompe o ciclo sem marcar publicação como concluída.
-
-
-
-
-## Direção editorial
-
-
-
-
-Master visual 4K em 2160x2700 px, publicado em 4:5, com visual premium/minimalista/editorial, azul-petróleo e preto com branco/off-white e laranja controlado. Headlines curtas, humanas e legíveis no celular. O conteúdo deve mostrar por que um captador precisa de método, sem publicidade vazia e sem entregar o produto por inteiro na legenda.
-
-
-
-
-A régua gancho → contexto → virada → CTA orienta o raciocínio, mas não é um molde obrigatório. O motor evita repetir automaticamente a mesma abertura, virada, CTA, família visual ou composição em sequência.
-
-
-
+Toda alteração relevante deve atualizar a fonte canônica, manter compatibilidade com a alternância IMAGE/CAROUSEL, registrar a decisão no Git e passar por sintaxe, regressão, validação visual/editorial e auditoria anti-repetição antes de entrar em produção.

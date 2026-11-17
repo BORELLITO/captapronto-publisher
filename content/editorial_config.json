@@ -229,7 +229,7 @@
       "human_max": 3,
       "skyline_max": 1,
       "same_fingerprint_gap": 10,
-      "same_asset_gap": 3
+      "same_asset_gap": 6
     }
   },
   "content_objectives": [

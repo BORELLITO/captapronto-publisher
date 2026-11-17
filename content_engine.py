@@ -21,6 +21,11 @@ EDITORIAL_STATE_PATH = ROOT / os.getenv('EDITORIAL_STATE_PATH', 'content/editori
 PUBLISHED_STATE_PATH = ROOT / os.getenv('PUBLISHED_STATE_PATH', 'state/published.json')
 MEDIA_REGISTRY_PATH = ROOT / os.getenv('MEDIA_REGISTRY_PATH', 'content/media_registry.json')
 DRY_RUN = os.getenv('CONTENT_ENGINE_DRY_RUN', 'false').lower() in {'1', 'true', 'yes'}
+REGENERATE_POST_ID = os.getenv('REGENERATE_POST_ID', '').strip()
+REGENERATE_BLUEPRINT_ID = os.getenv('REGENERATE_BLUEPRINT_ID', '').strip()
+REGENERATE_ASSET_ID = os.getenv('REGENERATE_ASSET_ID', '').strip()
+REGENERATE_SEQUENCE = os.getenv('REGENERATE_SEQUENCE', '').strip()
+REGENERATE_MEDIA_TYPE = os.getenv('REGENERATE_MEDIA_TYPE', '').strip().upper()
 TIMEZONE = ZoneInfo('America/Sao_Paulo')
 
 
@@ -365,12 +370,24 @@ def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]]
 def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, Any], target: datetime, slot_index: int, media_registry: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     assets = load_assets()
     history = load_history(state, queue)
-    sequence = int(state.get('sequence', 0))
-    blueprint = choose_blueprint(history, sequence)
-    media_type = choose_media_type(config, slot_index, sequence)
+    sequence = int(REGENERATE_SEQUENCE) if REGENERATE_SEQUENCE else int(state.get('sequence', 0))
+    if REGENERATE_BLUEPRINT_ID:
+        blueprint = next((item for item in BLUEPRINTS if item.get('id') == REGENERATE_BLUEPRINT_ID), None)
+        if blueprint is None:
+            raise EngineError(f'Blueprint de substituição inexistente: {REGENERATE_BLUEPRINT_ID}')
+    else:
+        blueprint = choose_blueprint(history, sequence)
+    media_type = REGENERATE_MEDIA_TYPE or choose_media_type(config, slot_index, sequence)
+    if media_type not in {'IMAGE', 'CAROUSEL'}:
+        raise EngineError(f'Formato de substituição inválido: {media_type}')
     objective = choose_objective(config, history, sequence)
     series = choose_series(config, history, sequence, media_type)
-    asset = choose_asset(assets, blueprint, history, sequence, config)
+    if REGENERATE_ASSET_ID:
+        asset = next((item for item in assets if item.get('id') == REGENERATE_ASSET_ID), None)
+        if asset is None:
+            raise EngineError(f'Arte de substituição inexistente: {REGENERATE_ASSET_ID}')
+    else:
+        asset = choose_asset(assets, blueprint, history, sequence, config)
     ctas = config.get('cta_variants') or []
     if not ctas:
         raise EngineError('Nenhum CTA configurado.')
@@ -418,6 +435,17 @@ def main() -> int:
         queue = load_json(QUEUE_PATH, {'posts': []})
         state = load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []})
         published = load_json(PUBLISHED_STATE_PATH, {'published': {}})
+        if REGENERATE_POST_ID:
+            replacement = next((item for item in queue.get('posts', []) if str(item.get('id', '')).strip() == REGENERATE_POST_ID), None)
+            if replacement is None:
+                raise EngineError(f'Post de substituição não encontrado na fila: {REGENERATE_POST_ID}')
+            old_sequence = int((replacement.get('editorial') or {}).get('sequence', state.get('sequence', 0)))
+            queue['posts'] = [item for item in queue.get('posts', []) if str(item.get('id', '')).strip() != REGENERATE_POST_ID]
+            state['history'] = [item for item in state.get('history', []) if str(item.get('id', '')).strip() != REGENERATE_POST_ID]
+            state['sequence'] = old_sequence
+            published.get('published', {}).pop(REGENERATE_POST_ID, None)
+            save_json(PUBLISHED_STATE_PATH, published)
+            print(f'Substituição controlada preparada: {REGENERATE_POST_ID}')
         published_ids = {str(post_id) for post_id in published.get('published', {})}
         legacy_pending = [post for post in queue.get('posts', []) if post.get('enabled', True) and str(post.get('id', '')).strip() not in published_ids and not is_canonical_post(post)]
         if legacy_pending:

@@ -2,7 +2,9 @@ name: CAPTAPRONTO Publisher
 
 on:
   schedule:
-    - cron: "0 22 * * *"
+    - cron: "0 11 * * *"
+    - cron: "0,30 21-23 * * *"
+    - cron: "0 0 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -53,6 +55,111 @@ jobs:
         run: python -m py_compile motor_guard.py content_engine.py publisher.py carousel_renderer.py
       - name: Validar configuração editorial
         run: python -m json.tool content/editorial_config.json > /dev/null
+      - name: Pesquisar e selecionar horário diário
+        if: github.event_name == 'schedule'
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          from zoneinfo import ZoneInfo
+
+          root = Path.cwd()
+          config_path = root / "content/editorial_config.json"
+          timezone = ZoneInfo("America/Sao_Paulo")
+          now_local = datetime.now(timezone)
+          today = now_local.date().isoformat()
+          config = json.loads(config_path.read_text(encoding="utf-8"))
+          cadence = config.setdefault("cadence", {})
+          policy = cadence.setdefault("time_policy", {})
+          candidates = [str(value).strip() for value in policy.get("candidate_windows", []) if str(value).strip()]
+          fallback = str(policy.get("fallback_slot") or "19:00").strip()
+          if fallback not in candidates:
+              candidates.append(fallback)
+
+          if policy.get("selected_for_date") == today and policy.get("current_slot") in candidates:
+              print(f"Horário já selecionado para {today}: {policy['current_slot']}")
+              raise SystemExit(0)
+
+          selected = fallback
+          source = "fallback_sem_dados"
+          confidence = "low"
+          evidence = ["Não foi possível comprovar dados de audiência antes da janela de decisão."]
+          token = os.getenv("META_ACCESS_TOKEN", "").strip()
+          graph_version = os.getenv("META_GRAPH_VERSION", "v27.0").strip()
+          page_name = os.getenv("META_PAGE_NAME", "Método CaptaPronto").strip()
+
+          def get_json(path, params):
+              query = dict(params)
+              query["access_token"] = token
+              url = f"https://graph.facebook.com/{graph_version}/{path.lstrip('/')}?{urlencode(query)}"
+              request = Request(url, headers={"User-Agent": "captapronto-timing-engine/1.0"})
+              with urlopen(request, timeout=20) as response:
+                  return json.loads(response.read().decode("utf-8"))
+
+          try:
+              if not token:
+                  raise RuntimeError("META_ACCESS_TOKEN ausente")
+              accounts = get_json("/me/accounts", {"fields": "id,name,instagram_business_account{id,username}", "limit": "100"}).get("data", [])
+              matching = [item for item in accounts if item.get("name") == page_name]
+              pages = matching + [item for item in accounts if item not in matching]
+              instagram_id = ""
+              for page in pages:
+                  account = page.get("instagram_business_account") or {}
+                  if account.get("id"):
+                      instagram_id = str(account["id"])
+                      break
+              if not instagram_id:
+                  raise RuntimeError("Instagram profissional não encontrado")
+              insights = get_json(f"/{instagram_id}/insights", {"metric": "online_followers", "period": "lifetime"})
+              values = []
+              for metric in insights.get("data", []):
+                  if metric.get("name") == "online_followers":
+                      values = metric.get("values") or []
+                      break
+              scores = {}
+              samples = {}
+              for point in values:
+                  stamp = point.get("end_time") or point.get("timestamp")
+                  raw_value = point.get("value")
+                  if not stamp or not isinstance(raw_value, (int, float)):
+                      continue
+                  moment = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).astimezone(timezone)
+                  scores[moment.hour] = scores.get(moment.hour, 0.0) + float(raw_value)
+                  samples[moment.hour] = samples.get(moment.hour, 0) + 1
+              parsed_candidates = []
+              for slot in candidates:
+                  hour = int(slot.split(":", 1)[0])
+                  if hour in scores:
+                      parsed_candidates.append((scores[hour] / max(samples.get(hour, 1), 1), slot, samples[hour]))
+              if parsed_candidates:
+                  parsed_candidates.sort(reverse=True)
+                  best_score, selected, sample_count = parsed_candidates[0]
+                  source = "instagram_insights_online_followers"
+                  confidence = "medium" if sample_count >= 3 else "low"
+                  evidence = [f"Maior média de presença entre as janelas candidatas: {selected} ({sample_count} amostras)."]
+              else:
+                  evidence = ["A conta respondeu, mas não houve amostras utilizáveis nas janelas candidatas."]
+          except Exception as exc:
+              evidence = [f"Pesquisa de audiência indisponível: {exc.__class__.__name__}; fallback aplicado."]
+
+          cadence["slots"] = [selected]
+          policy["mode"] = "adaptive_daily"
+          policy["current_slot"] = selected
+          policy["selected_for_date"] = today
+          policy["selection_source"] = source
+          policy["selection_confidence"] = confidence
+          policy["selection_evidence"] = evidence
+          policy["last_researched_at"] = now_local.isoformat()
+          policy["daily_research_required"] = True
+          policy["fallback_slot"] = fallback
+          config_path.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(f"Horário diário selecionado: {selected} | fonte={source} | confiança={confidence}")
+          print("Evidência: " + " ".join(evidence))
+          PY
       - name: Testar carrossel e registro
         env:
           CONTENT_ENGINE_DRY_RUN: "true"

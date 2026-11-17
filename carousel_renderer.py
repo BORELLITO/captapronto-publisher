@@ -73,19 +73,27 @@ def _cover(asset_url: str) -> Image.Image:
     return ImageOps.fit(image, (WIDTH, HEIGHT), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
 
 
-def _slide_base(index: int) -> tuple[Image.Image, ImageDraw.ImageDraw, str]:
-    if index % 3 == 0:
-        background, foreground = PETROL, OFFWHITE
-    elif index % 3 == 1:
-        background, foreground = OFFWHITE, INK
-    else:
-        background, foreground = INK, OFFWHITE
+def _variant_key(blueprint: dict[str, Any], asset: dict[str, Any]) -> int:
+    token = f"{blueprint.get('id', '')}:{asset.get('id', '')}"
+    return sum(ord(char) for char in token) % 3
+
+
+def _slide_base(index: int, variant: int = 0) -> tuple[Image.Image, ImageDraw.ImageDraw, str]:
+    palette = [(PETROL, OFFWHITE), (OFFWHITE, INK), (INK, OFFWHITE)]
+    background, foreground = palette[(index + variant) % len(palette)]
     canvas = Image.new('RGB', (WIDTH, HEIGHT), background)
-    return canvas, ImageDraw.Draw(canvas), foreground
+    draw = ImageDraw.Draw(canvas)
+    if variant == 1:
+        draw.rectangle((1830, 0, WIDTH, HEIGHT), fill=ORANGE)
+        draw.line((1780, 160, 1780, 2380), fill=foreground, width=6)
+    elif variant == 2:
+        draw.rounded_rectangle((110, 300, 2050, 2380), radius=54, outline=ORANGE, width=6)
+        draw.line((150, 220, 820, 220), fill=ORANGE, width=12)
+    return canvas, draw, foreground
 
 
-def _render_slide(index: int, total: int, blueprint: dict[str, Any], cta: str) -> Image.Image:
-    canvas, draw, foreground = _slide_base(index)
+def _render_slide(index: int, total: int, blueprint: dict[str, Any], cta: str, variant: int = 0) -> Image.Image:
+    canvas, draw, foreground = _slide_base(index, variant)
     headline = str(blueprint.get('headline', '')).strip()
     body = str(blueprint.get('body', '')).strip()
     turn = str(blueprint.get('turn', '')).strip()
@@ -165,13 +173,14 @@ def render_carousel(post_id: str, blueprint: dict[str, Any], asset: dict[str, An
         placeholder = [str(asset['image_url'])] + [f'dry-run://{post_id}/slide-{index}.png' for index in range(2, total + 1)]
         return placeholder, [{'id': f'{post_id}-slide-{index}', 'image_url': url, 'width': WIDTH, 'height': HEIGHT, 'approved': True, 'media_type': 'carousel_slide'} for index, url in enumerate(placeholder[1:], 2)]
     urls = [str(asset['image_url'])]
+    variant = _variant_key(blueprint, asset)
     registry: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix='captapronto-carousel-') as workdir:
         for index in range(1, total):
-            slide = _render_slide(index, total, blueprint, cta)
+            slide = _render_slide(index, total, blueprint, cta, _variant_key(blueprint, asset))
             path = Path(workdir) / f'{post_id}-slide-{index + 1}.png'
             slide.save(path, format='PNG', optimize=True)
             url = _upload(path, f'captapronto/carousels/{post_id}')
             urls.append(url)
-            registry.append({'id': f'{post_id}-slide-{index + 1}', 'image_url': url, 'width': WIDTH, 'height': HEIGHT, 'approved': True, 'quality_score': 9, 'media_type': 'carousel_slide', 'post_id': post_id})
+            registry.append({'id': f'{post_id}-slide-{index + 1}', 'image_url': url, 'width': WIDTH, 'height': HEIGHT, 'approved': True, 'quality_score': 9, 'media_type': 'carousel_slide', 'post_id': post_id, 'visual_variant': variant})
     return urls, registry

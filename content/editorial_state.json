@@ -1,5 +1,5 @@
 {
-  "sequence": 45,
+  "sequence": 46,
   "history": [
     {
       "id": "captapronto-2026-10-26-001",
@@ -786,28 +786,38 @@
       "id": "captapronto-2026-11-17-001",
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
-      "blueprint_id": "street-01",
-      "pillar": "rua",
-      "format": "cena",
-      "content_format": "image",
-      "stage": "identificação",
-      "objective": "conversion",
-      "objective_label": "Conduzir ao e-book",
-      "series_id": "erro-que-parece-detalhe",
-      "series_label": "O erro que parece detalhe",
-      "visual_mechanism": "mostrar a perda silenciosa por trás de um gesto comum",
+      "sequence": 45,
+      "blueprint_id": "errors-02",
+      "pillar": "erros",
+      "format": "pergunta",
+      "content_format": "carousel",
+      "stage": "atenção",
+      "objective": "save",
+      "objective_label": "Gerar salvamento",
+      "series_id": "duas-leituras",
+      "series_label": "Duas leituras da mesma cena",
+      "visual_mechanism": "contrastar olhar apressado e olhar profissional",
       "slide_roles": [
-        "single"
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
       ],
       "revelation_level": "teaser",
-      "visual_family": "documental",
+      "visual_family": "tipografico",
       "quality_score": 9,
-      "asset_id": "conversa-comeca-antes-v1",
+      "asset_id": "enquanto-voce-pensa-v2",
+      "base_asset_id": "enquanto-voce-pensa-v2",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
-      "cta": "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅",
-      "generated_by": "approved-library"
+      "cta": "Conheça o CAPTAPRONTO. Link na bio ✅",
+      "visual_variant": 0,
+      "visual_fingerprint": "captapronto-2026-11-17-001:45:enquanto-voce-pensa-v2:0",
+      "caption_fingerprint": "7f8ab556a8fa5e1d",
+      "generated_by": "deterministic-visual-engine"
     }
   ]
 }

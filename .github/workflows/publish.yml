@@ -1,1 +1,184 @@
-name: CAPTAPRONTO Publisheron:  schedule:    - cron: "0 22 * * *"→ Runs at 22:00  workflow_dispatch:    inputs:      dry_run:        description: "Validar a fila sem publicar"        required: false        default: "true"        type: choice        options:          - "true"          - "false"concurrency:  group: captapronto-publisher-main  cancel-in-progress: falsepermissions:  contents: writejobs:  publish:    runs-on: ubuntu-24.04    timeout-minutes: 10    env:      META_ACCESS_TOKEN: "${{ secrets.META_ACCESS_TOKEN }}"      META_PAGE_NAME: "Método CaptaPronto"      META_GRAPH_VERSION: "v27.0"      CLOUDINARY_CLOUD_NAME: "ka94rkzi"      CLOUDINARY_UPLOAD_PRESET: "captapronto_auto"      EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"      DRY_RUN: "${{ inputs.dry_run || 'false' }}"      PUBLISH_NOW: "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' }}"
+name: CAPTAPRONTO Publisher
+
+on:
+  schedule:
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validar a fila sem publicar"
+        required: false
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+
+concurrency:
+  group: captapronto-publisher-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      META_ACCESS_TOKEN: "${{ secrets.META_ACCESS_TOKEN }}"
+      META_PAGE_NAME: "Método CaptaPronto"
+      META_GRAPH_VERSION: "v27.0"
+      CLOUDINARY_CLOUD_NAME: "ka94rkzi"
+      CLOUDINARY_UPLOAD_PRESET: "captapronto_auto"
+      EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
+      CAPTAPRONTO_MOTOR_ID: "captapronto-one-engine-v1"
+      DRY_RUN: "${{ inputs.dry_run || 'false' }}"
+      PUBLISH_NOW: "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' }}"
+      CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
+      ARCHIVE_FOLDER_NAME: "CAPTAPRONTO / POSTS PUBLICADOS"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v5
+      - name: Validar motor canônico
+        run: python motor_guard.py
+      - name: Preparar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: python -m pip install -r requirements.txt
+      - name: Validar sintaxe
+        run: python -m py_compile motor_guard.py content_engine.py publisher.py carousel_renderer.py
+      - name: Validar configuração editorial
+        run: python -m json.tool content/editorial_config.json > /dev/null
+      - name: Testar carrossel e registro
+        env:
+          CONTENT_ENGINE_DRY_RUN: "true"
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          from carousel_renderer import _render_cover_canvas, render_carousel, render_cover
+          from content_engine import choose_media_type, is_canonical_post, load_history, merge_media_registry, validate_post
+
+          root = Path.cwd()
+          config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
+          assert config["cadence"]["posts_per_day"] == 1
+          assert config["cadence"]["slots"] == ["19:00"]
+          assert config["cadence"]["time_policy"]["current_slot"] == "19:00"
+          assert config["format_policy"]["mode"] == "alternate"
+          assert config["visual_rules"]["composition_gate"]["safe_area_required"] is True
+          assert config["visual_engine"]["unique_art_gate"]["require_unique_visual_fingerprint"] is True
+          assert choose_media_type(config, 0, 0) == "IMAGE"
+          assert choose_media_type(config, 1, 1) == "CAROUSEL"
+          assert is_canonical_post({"image_url": "https://example.com/cover.png", "editorial": {"generated_by": "deterministic-visual-engine", "sequence": 0, "visual_fingerprint": "regression:0", "caption_fingerprint": "regression-caption:0"}})
+          assert not is_canonical_post({"image_url": "https://example.com/legacy.png", "editorial": {"generated_by": "approved-library"}})
+          assets = json.loads((root / "content/assets.json").read_text(encoding="utf-8"))
+          asset = next(item for item in assets if item.get("approved") is True)
+          blueprint = {"id": "regression", "pillar": "metodo", "format": "impacto", "headline": "TESTE", "body": "Contexto", "turn": "Virada"}
+          cover_canvas, cover_variant = _render_cover_canvas("regression-cover", blueprint, asset)
+          assert cover_canvas.size == (2160, 2700)
+          assert cover_variant in range(6)
+          import carousel_renderer
+          from PIL import Image
+          original_cover = carousel_renderer._cover
+          carousel_renderer._cover = lambda _url: Image.new("RGB", (2160, 2700), "#123B43")
+          photo_asset = {**asset, "visual_family": "documental"}
+          photo_canvas, photo_variant = _render_cover_canvas("regression-photo-cover", blueprint, photo_asset)
+          carousel_renderer._cover = original_cover
+          assert photo_canvas.size == (2160, 2700)
+          assert photo_variant in range(6)
+          cover_url, cover_entry = render_cover("regression-cover", blueprint, asset, dry_run=True)
+          assert cover_url == asset["image_url"]
+          assert cover_entry is None
+          media_items, registry_entries = render_carousel(
+              "regression-carousel-test",
+              blueprint,
+              asset,
+              "Conheça o CAPTAPRONTO. Link na bio ✅",
+              dry_run=True,
+          )
+          assert len(media_items) == 6
+          assert len(registry_entries) == 5
+          registry = merge_media_registry({"items": []}, registry_entries)
+          post = {
+              "id": "regression-carousel-test",
+              "media_type": "CAROUSEL",
+              "image_url": asset["image_url"],
+              "media_items": media_items,
+              "caption": "Teste interno.\n\nRegistro aprovado.\n\nConheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis #metodocaptapronto",
+              "editorial": {"generated_by": "deterministic-visual-engine", "sequence": 1, "visual_fingerprint": "regression-carousel-test:0", "caption_fingerprint": ""},
+          }
+          import hashlib
+          post["editorial"]["caption_fingerprint"] = hashlib.sha256(" ".join(post["caption"].lower().split()).encode("utf-8")).hexdigest()[:16]
+          validate_post(post, {item["image_url"]: item for item in assets}, config, registry)
+          deduped = load_history({"history": [{"id": "same"}, {"id": "same"}]}, {"posts": []})
+          assert len(deduped) == 1
+          print("Regressão validada: carrossel 4K + memória editorial sem duplicação.")
+          PY
+      - name: Renderizar preview visual canônico
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CONTENT_ENGINE_DRY_RUN: "true"
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from carousel_renderer import _render_cover_canvas
+
+          root = Path.cwd()
+          assets = json.loads((root / "content/assets.json").read_text(encoding="utf-8"))
+          asset = next(item for item in assets if item.get("id") == "antes-do-imovel-v1")
+          blueprint = {
+              "id": "approved-visual-preview",
+              "pillar": "rua",
+              "format": "cena",
+              "headline": "ANTES DA PLACA, EXISTE UM SINAL.",
+              "body": "Quem aprende a ler o contexto chega primeiro à conversa.",
+              "visual_family": "documental",
+          }
+          canvas, variant = _render_cover_canvas("preview-2026-11-17", blueprint, asset)
+          canvas.save("captapronto-visual-preview.png", format="PNG", optimize=True)
+          print(f"Preview visual gerado: variante {variant + 1}/06")
+          PY
+      - name: Disponibilizar preview visual
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-visual-preview
+          path: captapronto-visual-preview.png
+          if-no-files-found: error
+      - name: Planejar próximo post
+        run: python content_engine.py
+      - name: Executar publisher
+        run: python publisher.py
+      - name: Arquivar pacote do post publicado
+        if: always() && env.DRY_RUN != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-post-archive
+          path: |
+            archive/
+            content/queue.json
+            content/editorial_state.json
+            state/published.json
+          if-no-files-found: error
+      - name: Salvar fila e estados
+        if: always() && env.DRY_RUN != 'true'
+        run: |
+          git config user.name "captapronto-publisher[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/ content/ archive/
+          git diff --cached --quiet || git commit -m "chore: registrar ciclo editorial do CAPTAPRONTO"
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "Push do estado falhou (tentativa $attempt/3); repetindo operação idempotente."
+            sleep $((attempt * 2))
+          done
+          echo "Não foi possível persistir o estado no GitHub após 3 tentativas."
+          exit 1

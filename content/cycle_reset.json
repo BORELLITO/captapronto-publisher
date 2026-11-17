@@ -23,7 +23,8 @@
     "next_media_type": "CAROUSEL",
     "posts_per_day": 1,
     "current_slot": "19:00",
-    "manual_approval_required_before_publication": true
+    "manual_approval_required_before_publication": false,
+    "user_authorized_direct_publication": true
   },
   "anti_regression": {
     "never_republish_deleted_queue": true,

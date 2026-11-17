@@ -338,7 +338,7 @@ def main() -> int:
         assets = approved_assets()
         media_registry = approved_media_registry()
         validate_queue(queue, assets, media_registry, set(state.get('published', {})))
-        if REPLACE_REMOTE_ID:
+        if REPLACE_REMOTE_ID and not DRY_RUN:
             raise PublisherError(
                 'Exclusão de post antigo via Meta Graph API bloqueada: operação não confirmada/autorizada '
                 'pela conta. Não apagar publicação antiga antes de comprovar a substituição; reconciliar manualmente.'
@@ -355,7 +355,7 @@ def main() -> int:
             raise PublisherError('Mais de uma publicação elegível no dia: bloquear CREATE para evitar duplicidade.')
         prior_cycle = load_json(ROOT / 'content/cycle_reset.json', {})
         prior_post_id = str(((prior_cycle.get('publisher_state') or {}).get('last_published') or {}).get('post_id') or '')
-        if any(str(post.get('id')) == prior_post_id for post in due):
+        if not DRY_RUN and any(str(post.get('id')) == prior_post_id for post in due):
             raise PublisherError('Mesmo ID consta como publicado no manifesto de reset; reconciliar remoto antes de novo CREATE.')
         if not due:
             print('Nenhum post pendente para publicar.')

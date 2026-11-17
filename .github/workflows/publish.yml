@@ -3,7 +3,6 @@ name: CAPTAPRONTO Publisher
 on:
   schedule:
     - cron: "15 15 * * *"
-    - cron: "30 22 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -62,10 +61,13 @@ jobs:
 
           root = Path.cwd()
           config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
+          assert config["cadence"] == {"posts_per_day": 1, "slots": ["12:15"]}
           assert config["format_policy"]["mode"] == "alternate"
+          assert config["visual_rules"]["composition_gate"]["safe_area_required"] is True
+          assert config["visual_engine"]["unique_art_gate"]["require_unique_visual_fingerprint"] is True
           assert choose_media_type(config, 0, 0) == "IMAGE"
           assert choose_media_type(config, 1, 1) == "CAROUSEL"
-          assert is_canonical_post({"image_url": "https://example.com/cover.png", "editorial": {"generated_by": "deterministic-visual-engine", "sequence": 0}})
+          assert is_canonical_post({"image_url": "https://example.com/cover.png", "editorial": {"generated_by": "deterministic-visual-engine", "sequence": 0, "visual_fingerprint": "regression:0"}})
           assert not is_canonical_post({"image_url": "https://example.com/legacy.png", "editorial": {"generated_by": "approved-library"}})
           assets = json.loads((root / "content/assets.json").read_text(encoding="utf-8"))
           asset = next(item for item in assets if item.get("approved") is True)

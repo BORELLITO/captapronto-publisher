@@ -2,7 +2,7 @@ name: CAPTAPRONTO Publisher
 
 on:
   schedule:
-    - cron: "15 15 * * *"
+    - cron: "0 22 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -34,6 +34,7 @@ jobs:
       EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
       DRY_RUN: "${{ inputs.dry_run || 'false' }}"
       CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
+      ARCHIVE_FOLDER_NAME: "CAPTAPRONTO / POSTS PUBLICADOS"
       PYTHONUNBUFFERED: "1"
     steps:
       - name: Baixar código
@@ -61,13 +62,15 @@ jobs:
 
           root = Path.cwd()
           config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
-          assert config["cadence"] == {"posts_per_day": 1, "slots": ["12:15"]}
+          assert config["cadence"]["posts_per_day"] == 1
+          assert config["cadence"]["slots"] == ["19:00"]
+          assert config["cadence"]["time_policy"]["current_slot"] == "19:00"
           assert config["format_policy"]["mode"] == "alternate"
           assert config["visual_rules"]["composition_gate"]["safe_area_required"] is True
           assert config["visual_engine"]["unique_art_gate"]["require_unique_visual_fingerprint"] is True
           assert choose_media_type(config, 0, 0) == "IMAGE"
           assert choose_media_type(config, 1, 1) == "CAROUSEL"
-          assert is_canonical_post({"image_url": "https://example.com/cover.png", "editorial": {"generated_by": "deterministic-visual-engine", "sequence": 0, "visual_fingerprint": "regression:0"}})
+          assert is_canonical_post({"image_url": "https://example.com/cover.png", "editorial": {"generated_by": "deterministic-visual-engine", "sequence": 0, "visual_fingerprint": "regression:0", "caption_fingerprint": "regression-caption:0"}})
           assert not is_canonical_post({"image_url": "https://example.com/legacy.png", "editorial": {"generated_by": "approved-library"}})
           assets = json.loads((root / "content/assets.json").read_text(encoding="utf-8"))
           asset = next(item for item in assets if item.get("approved") is True)
@@ -102,9 +105,11 @@ jobs:
               "media_type": "CAROUSEL",
               "image_url": asset["image_url"],
               "media_items": media_items,
-              "caption": "Teste interno.\n\nRegistro aprovado.\n\nConheça o CAPTAPRONTO. Link na bio ✅",
-              "editorial": {"visual_fingerprint": "regression-carousel-test:0"},
+              "caption": "Teste interno.\n\nRegistro aprovado.\n\nConheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis #metodocaptapronto",
+              "editorial": {"generated_by": "deterministic-visual-engine", "sequence": 1, "visual_fingerprint": "regression-carousel-test:0", "caption_fingerprint": ""},
           }
+          import hashlib
+          post["editorial"]["caption_fingerprint"] = hashlib.sha256(" ".join(post["caption"].lower().split()).encode("utf-8")).hexdigest()[:16]
           validate_post(post, {item["image_url"]: item for item in assets}, config, registry)
           deduped = load_history({"history": [{"id": "same"}, {"id": "same"}]}, {"posts": []})
           assert len(deduped) == 1
@@ -146,12 +151,23 @@ jobs:
         run: python content_engine.py
       - name: Executar publisher
         run: python publisher.py
+      - name: Arquivar pacote do post publicado
+        if: always() && env.DRY_RUN != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-post-archive
+          path: |
+            archive/
+            content/queue.json
+            content/editorial_state.json
+            state/published.json
+          if-no-files-found: error
       - name: Salvar fila e estados
         if: always() && env.DRY_RUN != 'true'
         run: |
           git config user.name "captapronto-publisher[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state/ content/
+          git add state/ content/ archive/
           git diff --cached --quiet || git commit -m "chore: registrar ciclo editorial do CAPTAPRONTO"
           for attempt in 1 2 3; do
             if git push; then

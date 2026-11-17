@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / os.getenv('EDITORIAL_CONFIG_PATH', 'content/editorial_config.json')
+CYCLE_RESET_PATH = ROOT / 'content/cycle_reset.json'
 QUEUE_PATH = ROOT / os.getenv('QUEUE_PATH', 'content/queue.json')
 EDITORIAL_STATE_PATH = ROOT / os.getenv('EDITORIAL_STATE_PATH', 'content/editorial_state.json')
 PUBLISHED_STATE_PATH = ROOT / os.getenv('PUBLISHED_STATE_PATH', 'state/published.json')
@@ -38,6 +39,14 @@ BLUEPRINTS = [
     {'id': 'practice-02', 'pillar': 'pratica', 'format': 'contraste', 'stage': 'ação', 'headline': 'ABORDAGEM BOA NÃO PARECE ROTEIRO.', 'body': 'Ela parece atenção aplicada ao momento certo.', 'turn': 'O método dá estrutura sem tirar humanidade da conversa.', 'hashtags': ['#captaçãodeimóveis', '#dicaprofissional', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '🗣️', 'visual_family': 'editorial'},
     {'id': 'errors-02', 'pillar': 'erros', 'format': 'pergunta', 'stage': 'atenção', 'headline': 'VOCÊ ESTÁ OUVINDO OU SÓ ESPERANDO SUA VEZ?', 'body': 'A pressa faz qualquer conversa parecer igual.', 'turn': 'Quem escuta melhor encontra o motivo real antes de oferecer qualquer coisa.', 'hashtags': ['#captaçãodeimóveis', '#comunicação', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '👂', 'visual_family': 'documental'},
     {'id': 'positioning-02', 'pillar': 'posicionamento', 'format': 'impacto', 'stage': 'clareza', 'headline': 'PROFISSIONALISMO É PERCEPÇÃO.', 'body': 'Não basta saber captar. A outra pessoa precisa sentir segurança.', 'turn': 'Cada detalhe da sua presença comunica antes da proposta.', 'hashtags': ['#posicionamentoprofissional', '#captaçãodeimóveis', '#corretordeimóveis', '#metodocaptapronto'], 'emoji': '◼️', 'visual_family': 'objeto'},
+    {'id': 'contexto-01', 'pillar': 'comportamento', 'format': 'cena', 'stage': 'identificação', 'headline': 'O CONTATO NÃO É O COMEÇO.', 'body': 'Antes da mensagem, existe o contexto que você ainda não leu.', 'turn': 'Quem entende o momento chega à conversa com mais respeito e mais chance de ser lembrado.', 'hashtags': ['#captaçãodeimóveis', '#comunicação', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '🧩', 'visual_family': 'documental'},
+    {'id': 'pergunta-03', 'pillar': 'pratica', 'format': 'pergunta', 'stage': 'atenção', 'headline': 'O QUE VOCÊ ESTÁ DEIXANDO SEM RESPOSTA?', 'body': 'Toda conversa interrompida deixa um sinal.', 'turn': 'Organizar o próximo passo evita perder confiança por falta de acompanhamento.', 'hashtags': ['#captaçãodeimóveis', '#dicaprofissional', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '💬', 'visual_family': 'editorial'},
+    {'id': 'street-03', 'pillar': 'rua', 'format': 'observacao', 'stage': 'clareza', 'headline': 'A OPORTUNIDADE NÃO VEM COM PLACA.', 'body': 'Ela aparece nos detalhes que quase todo mundo atravessa sem notar.', 'turn': 'O captador atento transforma observação em conversa — antes que o imóvel vire anúncio.', 'hashtags': ['#captaçãodeimóveis', '#rotinadecaptador', '#mercadoimobiliário', '#metodocaptapronto'], 'emoji': '🔍', 'visual_family': 'objeto'},
+    {'id': 'ebook-01', 'pillar': 'metodo', 'format': 'impacto', 'stage': 'clareza', 'headline': 'UM MÉTODO CABE NA SUA ROTINA.', 'body': 'Você não precisa complicar para começar a captar melhor.', 'turn': 'Precisa de uma estrutura simples o bastante para usar no celular e forte o bastante para sustentar a conversa.', 'hashtags': ['#captaçãodeimóveis', '#organização', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '📱', 'visual_family': 'tipografico'},
+    {'id': 'owner-01', 'pillar': 'posicionamento', 'format': 'reflexao', 'stage': 'desejo', 'headline': 'CONFIANÇA SE CONSTRÓI ANTES DA CHAVE.', 'body': 'O proprietário percebe quando você chega preparado.', 'turn': 'Clareza, presença e acompanhamento valem mais do que uma promessa bonita.', 'hashtags': ['#posicionamentoprofissional', '#captaçãodeimóveis', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '🔑', 'visual_family': 'editorial'},
+    {'id': 'followup-01', 'pillar': 'pratica', 'format': 'contraste', 'stage': 'ação', 'headline': 'FOLLOW-UP NÃO É COBRANÇA.', 'body': 'É cuidado com o próximo passo da conversa.', 'turn': 'Quando existe contexto, acompanhar deixa de parecer insistência e passa a transmitir profissionalismo.', 'hashtags': ['#captaçãodeimóveis', '#relacionamento', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '↩️', 'visual_family': 'documental'},
+    {'id': 'fieldnote-01', 'pillar': 'rua', 'format': 'cena', 'stage': 'identificação', 'headline': 'OBSERVAR É UMA FORMA DE PROSPECTAR.', 'body': 'A rua não entrega apenas imóveis; ela entrega mudanças.', 'turn': 'Registre os sinais, entenda o contexto e escolha melhor quando iniciar a conversa.', 'hashtags': ['#captaçãodeimóveis', '#observação', '#rotinadecaptador', '#metodocaptapronto'], 'emoji': '📓', 'visual_family': 'objeto'},
+    {'id': 'conversion-01', 'pillar': 'preparacao', 'format': 'reflexao', 'stage': 'ação', 'headline': 'A ORGANIZAÇÃO APARECE NA CONVERSA.', 'body': 'Ela aparece no que você pergunta, registra e retoma.', 'turn': 'O CAPTAPRONTO foi pensado para transformar intenção em uma rotina de captação mais clara.', 'hashtags': ['#captaçãodeimóveis', '#preparaçãoprofissional', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '✅', 'visual_family': 'editorial'},
 ]
 
 
@@ -185,6 +194,12 @@ def choose_blueprint(history: list[dict[str, Any]], sequence: int) -> dict[str, 
     recent_ids = {item.get('blueprint_id') for item in history[-8:]}
     recent_pillars = {item.get('pillar') for item in history[-4:]}
     recent_formats = {item.get('format') for item in history[-4:]}
+    cycle_reset = load_json(CYCLE_RESET_PATH, {})
+    fresh_ids = {str(value).strip() for value in cycle_reset.get('fresh_blueprint_ids', []) if str(value).strip()}
+    used_ids = {str(item.get('blueprint_id', '')).strip() for item in history if str(item.get('blueprint_id', '')).strip()}
+    fresh_candidates = [item for item in BLUEPRINTS if item['id'] in fresh_ids and item['id'] not in used_ids]
+    if fresh_candidates:
+        return fresh_candidates[sequence % len(fresh_candidates)]
     offset = sequence % len(BLUEPRINTS)
     ordered = BLUEPRINTS[offset:] + BLUEPRINTS[:offset]
 

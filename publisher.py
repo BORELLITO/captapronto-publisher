@@ -12,7 +12,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from motor_guard import assert_canonical_motor
+
 ROOT = Path(__file__).resolve().parent
+assert_canonical_motor()
 QUEUE_PATH = ROOT / os.getenv('QUEUE_PATH', 'content/queue.json')
 STATE_PATH = ROOT / os.getenv('STATE_PATH', 'state/published.json')
 INFLIGHT_PATH = ROOT / os.getenv('INFLIGHT_PATH', 'state/publishing.json')

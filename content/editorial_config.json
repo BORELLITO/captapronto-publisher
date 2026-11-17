@@ -4,10 +4,9 @@
   "account": "@metodocaptapronto",
   "timezone": "America/Sao_Paulo",
   "cadence": {
-    "posts_per_day": 2,
+    "posts_per_day": 1,
     "slots": [
-      "12:15",
-      "19:30"
+      "12:15"
     ]
   },
   "conversion": {
@@ -164,7 +163,9 @@
       "uma ideia central clara",
       "uma consequência ou desejo",
       "CTA separado"
-    ]
+    ],
+    "complementary_to_art": true,
+    "no_copy_of_art": true
   },
   "visual_rules": {
     "size": "2160x2700",
@@ -201,7 +202,14 @@
       "visual de software ou CRM",
       "marca d'água de IA",
       "mesma arte com outra frase"
-    ]
+    ],
+    "composition_gate": {
+      "alignment_grid": "editorial consistente",
+      "optical_symmetry": "equilíbrio óptico de massas; não exige espelhamento literal",
+      "proportion": "hierarquia clara dentro do formato 4:5, com margens seguras",
+      "safe_area_required": true,
+      "reject_overflow": true
+    }
   },
   "senior_design_gate": {
     "positioning": "cada arte deve parecer uma peça autoral de direção de arte e design gráfico sênior, criada para uma marca séria e não um conteúdo descartável",
@@ -212,7 +220,9 @@
       "materialidade e luz naturais",
       "paleta controlada",
       "headline perfeitamente legível",
-      "variação real de composição"
+      "variação real de composição",
+      "simetria óptica e equilíbrio de massas",
+      "proporção e grid verificáveis"
     ],
     "reject": [
       "IA evidente",
@@ -229,7 +239,9 @@
       "human_max": 3,
       "skyline_max": 1,
       "same_fingerprint_gap": 10,
-      "same_asset_gap": 6
+      "same_asset_gap": 6,
+      "require_unique_art": true,
+      "require_new_composition": true
     }
   },
   "content_objectives": [
@@ -327,7 +339,8 @@
     ],
     "single_image_share": 0.5,
     "carousel_share": 0.5,
-    "evening_carousel_preference": true
+    "evening_carousel_preference": false,
+    "daily_slot": "12:15"
   },
   "carousel_rules": {
     "min_slides": 5,
@@ -344,9 +357,8 @@
     "generated_slides_are_4k": true
   },
   "feed_rhythm": {
-    "twelve_fifteen": "interruptor: peça única, hook e identificação",
-    "nineteen_thirty": "profundidade: carrossel narrativo ou peça de salvamento",
-    "sequence": "pessoa → objeto → tipografia → rua → carrossel"
+    "daily": "uma publicação por dia, alternando peça única e carrossel",
+    "sequence": "post único → carrossel → post único → carrossel"
   },
   "visual_engine": {
     "mode": "deterministic_generated_cover",
@@ -381,6 +393,12 @@
         "objeto": "photo_overlay",
         "tipografico": "graphic"
       }
+    },
+    "unique_art_gate": {
+      "require_unique_visual_fingerprint": true,
+      "require_new_composition": true,
+      "require_complementary_caption": true,
+      "source_reuse_gap_posts": 6
     }
   }
 }

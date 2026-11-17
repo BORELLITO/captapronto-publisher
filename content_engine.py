@@ -64,8 +64,9 @@ def load_config() -> dict[str, Any]:
         raise EngineError('A configuração não está protegida para @metodocaptapronto.')
     if config.get('timezone') != 'America/Sao_Paulo':
         raise EngineError('O fuso editorial precisa ser America/Sao_Paulo.')
-    if config.get('cadence', {}).get('slots') != ['12:15', '19:30']:
-        raise EngineError('A cadência precisa permanecer em 12:15 e 19:30.')
+    cadence = config.get('cadence') or {}
+    if cadence.get('posts_per_day') != 1 or cadence.get('slots') != ['12:15']:
+        raise EngineError('A cadência canônica precisa ser uma publicação diária às 12:15.')
     policy = config.get('format_policy') or {}
     if str(policy.get('mode', '')).strip().lower() == 'alternate':
         sequence_formats = [str(value).strip().upper() for value in policy.get('sequence', [])]
@@ -74,6 +75,13 @@ def load_config() -> dict[str, Any]:
     visual_engine = config.get('visual_engine') or {}
     if visual_engine.get('mode') != 'deterministic_generated_cover' or visual_engine.get('always_generate_cover') is not True:
         raise EngineError('O motor visual precisa gerar uma capa determinística por publicação.')
+    composition_gate = config.get('visual_rules', {}).get('composition_gate') or {}
+    required_gate = {'alignment_grid', 'optical_symmetry', 'proportion'}
+    if not required_gate.issubset(composition_gate) or composition_gate.get('safe_area_required') is not True or composition_gate.get('reject_overflow') is not True:
+        raise EngineError('A trava visual exige grid, simetria óptica, proporção, área segura e rejeição de overflow.')
+    unique_gate = visual_engine.get('unique_art_gate') or {}
+    if unique_gate.get('require_unique_visual_fingerprint') is not True or unique_gate.get('require_new_composition') is not True:
+        raise EngineError('A trava de originalidade precisa exigir fingerprint único e composição nova.')
     return config
 
 
@@ -123,8 +131,7 @@ def slot_target(now_local: datetime, slots: list[str], requested: str | None = N
 
 
 def build_caption(blueprint: dict[str, Any], cta: str) -> str:
-    return (f"{blueprint['headline']} {blueprint['emoji']}\n\n"
-            f"{blueprint['body']}\n\n"
+    return (f"{blueprint['body']}\n\n"
             f"{blueprint['turn']}\n\n"
             f"{cta}\n\n"
             f"{' '.join(blueprint['hashtags'][:6])}")
@@ -136,6 +143,7 @@ def is_canonical_post(post: dict[str, Any]) -> bool:
         editorial.get('generated_by') == 'deterministic-visual-engine'
         and editorial.get('sequence') is not None
         and bool(str(post.get('image_url', '')).strip())
+        and bool(str(editorial.get('visual_fingerprint', '')).strip())
     )
 
 
@@ -300,6 +308,9 @@ def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]]
     cta_variants = [str(value).strip().lower() for value in config.get('cta_variants', []) if str(value).strip()]
     if cta_variants and not any(cta in caption_lower for cta in cta_variants):
         raise EngineError(f'{post_id}: caption não contém um CTA aprovado.')
+    unique_gate = ((config.get('visual_engine') or {}).get('unique_art_gate') or {})
+    if unique_gate.get('require_unique_visual_fingerprint') is True and not str(editorial.get('visual_fingerprint', '')).strip():
+        raise EngineError(f'{post_id}: arte sem fingerprint visual único.')
 
 
 def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, Any], target: datetime, slot_index: int, media_registry: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -338,6 +349,9 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
         'generated_by': 'deterministic-visual-engine',
     }
     post = {'id': post_id, 'enabled': True, 'publish_at': target.isoformat(), 'media_type': media_type, 'image_url': cover_url, 'media_items': media_items, 'caption': build_caption(blueprint, cta), 'editorial': editorial}
+    known_fingerprints = {str(item.get('visual_fingerprint', '')).strip() for item in history if str(item.get('visual_fingerprint', '')).strip()}
+    if ((config.get('visual_engine') or {}).get('unique_art_gate') or {}).get('require_unique_visual_fingerprint') is True and editorial['visual_fingerprint'] in known_fingerprints:
+        raise EngineError(f'{post_id}: fingerprint visual repetido na memória editorial.')
     validation_registry = merge_media_registry(media_registry, registry_entries)
     validate_post(post, {item['image_url']: item for item in assets}, config, validation_registry)
     return post, registry_entries

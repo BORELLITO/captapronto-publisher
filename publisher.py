@@ -27,6 +27,7 @@ PAGE_NAME = os.getenv('META_PAGE_NAME', 'Método CaptaPronto').strip()
 EXPLICIT_IG_ID = os.getenv('INSTAGRAM_USER_ID', '').strip()
 EXPECTED_IG_USERNAME = os.getenv('EXPECTED_INSTAGRAM_USERNAME', 'metodocaptapronto').strip().lower()
 DRY_RUN = os.getenv('DRY_RUN', 'false').lower() in {'1', 'true', 'yes'}
+PUBLISH_NOW = os.getenv('PUBLISH_NOW', 'false').lower() in {'1', 'true', 'yes'}
 TIMEOUT = 30
 
 
@@ -319,7 +320,7 @@ def main() -> int:
         media_registry = approved_media_registry()
         validate_queue(queue, assets, media_registry, set(state.get('published', {})))
         now = datetime.now(timezone.utc)
-        due = [post for post in queue.get('posts', []) if post.get('enabled', True) and str(post.get('id')) not in state['published'] and (parse_time(post.get('publish_at')) is not None and parse_time(post.get('publish_at')) <= now)]
+        due = [post for post in queue.get('posts', []) if post.get('enabled', True) and str(post.get('id')) not in state['published'] and (PUBLISH_NOW or (parse_time(post.get('publish_at')) is not None and parse_time(post.get('publish_at')) <= now))]
         if not due:
             print('Nenhum post pendente para publicar.')
             return 0

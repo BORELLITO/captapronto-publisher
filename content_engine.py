@@ -71,6 +71,9 @@ def load_config() -> dict[str, Any]:
         sequence_formats = [str(value).strip().upper() for value in policy.get('sequence', [])]
         if sequence_formats != ['IMAGE', 'CAROUSEL']:
             raise EngineError('A política canônica precisa alternar IMAGE e CAROUSEL.')
+    visual_engine = config.get('visual_engine') or {}
+    if visual_engine.get('mode') != 'deterministic_generated_cover' or visual_engine.get('always_generate_cover') is not True:
+        raise EngineError('O motor visual precisa gerar uma capa determinística por publicação.')
     return config
 
 

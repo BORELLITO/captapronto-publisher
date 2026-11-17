@@ -132,6 +132,70 @@ def _render_slide(index: int, total: int, blueprint: dict[str, Any], cta: str, v
     return canvas
 
 
+
+def _cover_variant(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> int:
+    token = f"{post_id}:{blueprint.get('id', '')}:{asset.get('id', '')}"
+    return sum(ord(char) for char in token) % 6
+
+
+def _render_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> tuple[Image.Image, int]:
+    variant = _cover_variant(post_id, blueprint, asset)
+    palettes = [
+        (PETROL, OFFWHITE, ORANGE),
+        (OFFWHITE, INK, PETROL),
+        (INK, OFFWHITE, ORANGE),
+        (PETROL, WHITE, ORANGE),
+        (INK, OFFWHITE, PETROL),
+        (OFFWHITE, INK, ORANGE),
+    ]
+    background, foreground, accent = palettes[variant]
+    canvas = Image.new('RGB', (WIDTH, HEIGHT), background)
+    draw = ImageDraw.Draw(canvas)
+    margin = 150
+    if variant in {0, 3}:
+        draw.rectangle((1500, 0, WIDTH, HEIGHT), fill=accent)
+        draw.line((1440, 150, 1440, 2450), fill=foreground, width=6)
+    elif variant in {1, 5}:
+        draw.rectangle((120, 300, 2040, 2380), outline=accent, width=7)
+        draw.line((150, 220, 850, 220), fill=accent, width=14)
+    else:
+        draw.ellipse((1430, 260, 2020, 850), outline=accent, width=10)
+        draw.line((150, 2140, 1900, 2140), fill=accent, width=12)
+    label = f"{str(blueprint.get('pillar', 'CAPTAPRONTO')).upper()}  /  {str(blueprint.get('format', 'EDITORIAL')).upper()}"
+    draw.text((margin, 170), label[:48], font=_font(34, True), fill=accent)
+    headline = str(blueprint.get('headline', '')).strip()
+    headline_font = _font(126 if variant not in {2, 4} else 112, True)
+    _draw_wrapped(draw, headline, (margin, 520), headline_font, foreground, 1260, 28)
+    body = str(blueprint.get('body', '')).strip()
+    _draw_wrapped(draw, body, (margin, 1430), _font(52), foreground, 1120, 18)
+    draw.line((margin, 2020, margin + 640, 2020), fill=accent, width=10)
+    draw.text((margin, 2100), 'CAPTAPRONTO', font=_font(48, True), fill=foreground)
+    draw.text((margin, 2170), 'MÉTODO PARA CAPTADORES IMOBILIÁRIOS', font=_font(26), fill=foreground)
+    draw.text((2010, 2550), f"{variant + 1:02d}/06", font=_font(32, True), fill=foreground, anchor='ra')
+    return canvas, variant
+
+
+def render_cover(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any], dry_run: bool = False) -> tuple[str, dict[str, Any] | None]:
+    if dry_run:
+        return str(asset['image_url']), None
+    canvas, variant = _render_cover_canvas(post_id, blueprint, asset)
+    with tempfile.TemporaryDirectory(prefix='captapronto-cover-') as workdir:
+        path = Path(workdir) / f'{post_id}-cover.png'
+        canvas.save(path, format='PNG', optimize=True)
+        url = _upload(path, f'captapronto/covers/{post_id}')
+    entry = {
+        'id': f'{post_id}-cover',
+        'image_url': url,
+        'width': WIDTH,
+        'height': HEIGHT,
+        'approved': True,
+        'quality_score': 9,
+        'media_type': 'generated_cover',
+        'post_id': post_id,
+        'visual_variant': variant,
+    }
+    return url, entry
+
 def _multipart(fields: dict[str, str], file_field: str, filename: str, payload: bytes, mime: str = 'image/png') -> tuple[bytes, str]:
     boundary = f'----captapronto{uuid.uuid4().hex}'
     chunks: list[bytes] = []

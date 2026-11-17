@@ -56,7 +56,7 @@ jobs:
       - name: Validar configuração editorial
         run: python -m json.tool content/editorial_config.json > /dev/null
       - name: Pesquisar e selecionar horário diário
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true')
         run: |
           python - <<'PY'
           import json

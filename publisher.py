@@ -167,6 +167,11 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
             raise PublisherError(f'{post_id}: arte abaixo de 2160x2700.')
         media_type = str(post.get('media_type') or ('CAROUSEL' if post.get('media_items') else 'IMAGE')).upper()
         editorial = post.get('editorial') or {}
+        if not DRY_RUN:
+            if editorial.get('generated_by') != 'deterministic-visual-engine':
+                raise PublisherError(f'{post_id}: post legado sem renderização visual canônica; regeneração necessária.')
+            if not str(editorial.get('visual_fingerprint', '')).strip():
+                raise PublisherError(f'{post_id}: fingerprint visual ausente.')
         if alternate_mode and editorial.get('sequence') is not None:
             try:
                 expected_media_type = sequence_formats[int(editorial['sequence']) % len(sequence_formats)]

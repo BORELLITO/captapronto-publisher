@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "motor_id": "captapronto-one-engine-v1",
+  "status": "ACTIVE_CANONICAL",
+  "effective_from": "2026-11-17",
+  "purpose": "Fonte única do publisher oficial do Instagram do CAPTAPRONTO.",
+  "target_account": "@metodocaptapronto",
+  "excluded_account": "@victorborrelli.imoveis",
+  "canonical_workflow": ".github/workflows/publish.yml",
+  "entrypoints": [
+    "content_engine.py",
+    "publisher.py"
+  ],
+  "supporting_modules": [
+    "carousel_renderer.py",
+    "motor_guard.py"
+  ],
+  "canonical_config": [
+    "content/editorial_config.json",
+    "content/assets.json",
+    "content/editorial_state.json",
+    "content/media_registry.json",
+    "content/cycle_reset.json",
+    "content/queue.json",
+    "state/published.json"
+  ],
+  "execution_contract": [
+    "motor_guard.py",
+    "content_engine.py",
+    "publisher.py"
+  ],
+  "forbidden_runtime_patterns": [
+    "*legacy*.py",
+    "*old*.py",
+    "*backup*.py",
+    "*deprecated*.py",
+    "*.bak",
+    "*.disabled"
+  ],
+  "single_workflow_required": true,
+  "external_engine_imports_forbidden": true,
+  "path_overrides_forbidden": true
+}

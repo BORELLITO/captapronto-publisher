@@ -142,7 +142,49 @@ def _cover_variant(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any
     return _cover_seed(post_id, blueprint, asset) % 6
 
 
+def _render_photo_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> tuple[Image.Image, int]:
+    seed = _cover_seed(post_id, blueprint, asset)
+    variant = seed % 6
+    photo = _cover(asset['image_url'])
+    overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    margin = 145 + (seed % 45)
+    panel_width = 1160 + (seed % 260)
+    right_panel = variant in {1, 4}
+    panel_left = WIDTH - panel_width if right_panel else 0
+    panel_right = WIDTH if right_panel else panel_width
+    panel_color = (16, 18, 20, 224) if variant in {1, 4, 5} else (18, 59, 67, 226)
+    draw.rectangle((panel_left, 0, panel_right, HEIGHT), fill=panel_color)
+    accent_x = panel_left + 72 if right_panel else panel_right - 72
+    draw.line((accent_x, 120, accent_x, 2480), fill=(229, 106, 53, 255), width=7)
+    for index in range(2 + (seed % 3)):
+        y = 260 + index * 165 + (seed % 70)
+        draw.line((panel_left + 100, y, panel_right - 110, y), fill=(229, 106, 53, 115), width=3)
+    canvas = Image.alpha_composite(photo.convert('RGBA'), overlay).convert('RGB')
+    draw = ImageDraw.Draw(canvas)
+    text_x = panel_left + margin if right_panel else margin
+    text_width = panel_width - 220
+    label = f"{str(blueprint.get('pillar', 'CAPTAPRONTO')).upper()}  /  {str(blueprint.get('format', 'EDITORIAL')).upper()}"
+    draw.text((text_x, 165 + (seed % 35)), label[:48], font=_font(34, True), fill=ORANGE)
+    headline = str(blueprint.get('headline', '')).strip()
+    headline_size = 106 + (seed % 24)
+    headline_font = _font(headline_size, True)
+    headline_y = 490 + (seed % 90)
+    _draw_wrapped(draw, headline, (text_x, headline_y), headline_font, OFFWHITE, text_width, 24 + (seed % 9))
+    body = str(blueprint.get('body', '')).strip()
+    body_y = 1450 + (seed % 90)
+    _draw_wrapped(draw, body, (text_x, body_y), _font(48 + (seed % 8)), OFFWHITE, text_width - 80, 16 + (seed % 8))
+    rule_y = 2020 + (seed % 75)
+    draw.line((text_x, rule_y, min(text_x + 610 + (seed % 180), panel_right - 120), rule_y), fill=ORANGE, width=9)
+    draw.text((text_x, rule_y + 78), 'CAPTAPRONTO', font=_font(48, True), fill=OFFWHITE)
+    draw.text((text_x, rule_y + 148), 'MÉTODO PARA CAPTADORES IMOBILIÁRIOS', font=_font(25), fill=OFFWHITE)
+    draw.text((panel_right - 120, 2550), f"{variant + 1:02d}/06", font=_font(32, True), fill=OFFWHITE, anchor='ra')
+    return canvas, variant
+
+
 def _render_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> tuple[Image.Image, int]:
+    if asset.get('visual_family') in {'documental', 'editorial', 'objeto'} and asset.get('image_url'):
+        return _render_photo_cover_canvas(post_id, blueprint, asset)
     seed = _cover_seed(post_id, blueprint, asset)
     variant = seed % 6
     palettes = [

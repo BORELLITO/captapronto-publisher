@@ -105,6 +105,38 @@ jobs:
           assert len(deduped) == 1
           print("Regressão validada: carrossel 4K + memória editorial sem duplicação.")
           PY
+      - name: Renderizar preview visual canônico
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CONTENT_ENGINE_DRY_RUN: "true"
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from carousel_renderer import _render_cover_canvas
+
+          root = Path.cwd()
+          assets = json.loads((root / "content/assets.json").read_text(encoding="utf-8"))
+          asset = next(item for item in assets if item.get("id") == "antes-do-imovel-v1")
+          blueprint = {
+              "id": "approved-visual-preview",
+              "pillar": "rua",
+              "format": "cena",
+              "headline": "ANTES DA PLACA, EXISTE UM SINAL.",
+              "body": "Quem aprende a ler o contexto chega primeiro à conversa.",
+              "visual_family": "documental",
+          }
+          canvas, variant = _render_cover_canvas("preview-2026-11-17", blueprint, asset)
+          canvas.save("captapronto-visual-preview.png", format="PNG", optimize=True)
+          print(f"Preview visual gerado: variante {variant + 1}/06")
+          PY
+      - name: Disponibilizar preview visual
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-visual-preview
+          path: captapronto-visual-preview.png
+          if-no-files-found: error
       - name: Planejar próximo post
         run: python content_engine.py
       - name: Executar publisher

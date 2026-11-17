@@ -174,8 +174,12 @@ jobs:
           root = Path.cwd()
           config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
           assert config["cadence"]["posts_per_day"] == 1
-          assert config["cadence"]["slots"] == ["19:00"]
-          assert config["cadence"]["time_policy"]["current_slot"] == "19:00"
+          timing_policy = config["cadence"]["time_policy"]
+          candidate_windows = timing_policy["candidate_windows"]
+          selected_slot = timing_policy["current_slot"]
+          assert selected_slot in candidate_windows
+          assert config["cadence"]["slots"] == [selected_slot]
+          assert timing_policy["fallback_slot"] in candidate_windows
           assert config["format_policy"]["mode"] == "alternate"
           assert config["visual_rules"]["composition_gate"]["safe_area_required"] is True
           assert config["visual_engine"]["unique_art_gate"]["require_unique_visual_fingerprint"] is True
@@ -249,7 +253,7 @@ jobs:
           }
           canvas, variant = _render_cover_canvas("preview-2026-11-17", blueprint, asset)
           canvas.save("captapronto-visual-preview.png", format="PNG", optimize=True)
-          print(f"Preview visual gerado: variante {variant + 1}/06")
+          print(f"Preview visual gerado: variante {variant + 1}")
           PY
       - name: Disponibilizar preview visual
         if: github.event_name == 'workflow_dispatch'

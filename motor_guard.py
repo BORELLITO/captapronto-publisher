@@ -3,6 +3,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import os
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -100,6 +101,22 @@ def assert_canonical_motor() -> dict:
     ):
         if required_step not in workflow_text:
             fail(f"workflow sem etapa obrigatória: {required_step}")
+
+
+    visual_config_path = ROOT / "content" / "editorial_config.json"
+    try:
+        visual_config = json.loads(visual_config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"configuração visual inválida: {exc}")
+    brand_mark = ((visual_config.get("visual_rules") or {}).get("brand_mark") or {})
+    required_brand_mark = {"required", "replace_date_counter", "no_background", "anchor"}
+    if not required_brand_mark.issubset(brand_mark) or any(brand_mark.get(key) is not True for key in {"required", "replace_date_counter", "no_background"}):
+        fail("contrato da logo discreta/transparente ausente ou inválido")
+    renderer_text = (ROOT / "carousel_renderer.py").read_text(encoding="utf-8")
+    if "def _draw_discreet_logo" not in renderer_text:
+        fail("renderizador sem logo CAPTAPRONTO canônica")
+    if "/06" in renderer_text or re.search(r"\b\d{2}/\d{2}\b", renderer_text):
+        fail("contador ou data de rodapé detectado no renderizador")
 
     print(f"Canonical motor guard passed: {manifest['motor_id']}")
     return manifest

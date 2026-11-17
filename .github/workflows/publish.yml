@@ -71,6 +71,15 @@ jobs:
           cover_canvas, cover_variant = _render_cover_canvas("regression-cover", blueprint, asset)
           assert cover_canvas.size == (2160, 2700)
           assert cover_variant in range(6)
+          import carousel_renderer
+          from PIL import Image
+          original_cover = carousel_renderer._cover
+          carousel_renderer._cover = lambda _url: Image.new("RGB", (2160, 2700), "#123B43")
+          photo_asset = {**asset, "visual_family": "documental"}
+          photo_canvas, photo_variant = _render_cover_canvas("regression-photo-cover", blueprint, photo_asset)
+          carousel_renderer._cover = original_cover
+          assert photo_canvas.size == (2160, 2700)
+          assert photo_variant in range(6)
           cover_url, cover_entry = render_cover("regression-cover", blueprint, asset, dry_run=True)
           assert cover_url == asset["image_url"]
           assert cover_entry is None

@@ -245,16 +245,16 @@ def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]]
     cover_url = str(post.get('image_url', '')).strip()
     if not cover_url.startswith('https://'):
         raise EngineError(f'{post_id}: image_url precisa ser HTTPS.')
-    asset = assets_by_url.get(cover_url)
-    if not asset:
-        raise EngineError(f'{post_id}: a arte de capa não pertence à biblioteca aprovada em 4K.')
+    registry = media_registry_by_url(media_registry or {})
+    asset = assets_by_url.get(cover_url) or registry.get(cover_url)
+    if not asset or asset.get('approved') is not True:
+        raise EngineError(f'{post_id}: a arte de capa não pertence ao registro aprovado em 4K.')
     if int(asset.get('width', 0)) < 2160 or int(asset.get('height', 0)) < 2700:
         raise EngineError(f'{post_id}: a arte de capa não atende ao master 4K.')
     if media_type == 'CAROUSEL':
         items = [str(item).strip() for item in (post.get('media_items') or []) if str(item).strip()]
         if len(items) < 2 or items[0] != cover_url:
             raise EngineError(f'{post_id}: carrossel precisa ter capa e pelo menos um slide adicional.')
-        registry = media_registry_by_url(media_registry or {})
         for url in items[1:]:
             if DRY_RUN and url.startswith('dry-run://'):
                 continue
@@ -304,20 +304,28 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
         raise EngineError('Nenhum CTA configurado.')
     cta = ctas[sequence % len(ctas)]
     post_id = f'captapronto-{target.strftime("%Y-%m-%d")}-{slot_index + 1:03d}'
-    from carousel_renderer import render_carousel
-    media_items, registry_entries = render_carousel(post_id, blueprint, asset, cta, dry_run=DRY_RUN) if media_type == 'CAROUSEL' else ([asset['image_url']], [])
+    from carousel_renderer import render_carousel, render_cover
+    cover_url, cover_entry = render_cover(post_id, blueprint, asset, dry_run=DRY_RUN)
+    cover_asset = {**asset, 'id': f"{asset['id']}-cover-{sequence}", 'image_url': cover_url}
+    if media_type == 'CAROUSEL':
+        media_items, slide_entries = render_carousel(post_id, blueprint, cover_asset, cta, dry_run=DRY_RUN)
+    else:
+        media_items, slide_entries = [cover_url], []
+    registry_entries = ([cover_entry] if cover_entry else []) + slide_entries
     slide_roles = (config.get('carousel_rules') or {}).get('roles', ['cover', 'context', 'tension', 'interpretation', 'turn', 'cta']) if media_type == 'CAROUSEL' else ['single']
+    visual_variant = cover_entry.get('visual_variant') if cover_entry else 'library-fallback-dry-run'
+    visual_fingerprint = f"{post_id}:{sequence}:{asset['id']}:{visual_variant}"
     editorial = {
         'brand': 'CAPTAPRONTO', 'account': '@metodocaptapronto', 'sequence': sequence, 'blueprint_id': blueprint['id'],
         'pillar': blueprint['pillar'], 'format': blueprint['format'], 'content_format': media_type.lower(), 'stage': blueprint['stage'],
         'objective': objective.get('id'), 'objective_label': objective.get('label'), 'series_id': series.get('id'), 'series_label': series.get('label'),
         'visual_mechanism': series.get('mechanism'), 'slide_roles': slide_roles, 'revelation_level': 'teaser',
-        'visual_family': asset.get('visual_family', blueprint['visual_family']), 'quality_score': asset.get('quality_score', 9),
-        'asset_id': asset['id'], 'asset_width': int(asset['width']), 'asset_height': int(asset['height']),
-        'master_size': asset.get('master_size', '2160x2700'), 'cta': cta,
-        'generated_by': 'approved-library' if media_type == 'IMAGE' else 'approved-library-plus-deterministic-carousel',
+        'visual_family': asset.get('visual_family', blueprint['visual_family']), 'quality_score': 9,
+        'asset_id': asset['id'], 'base_asset_id': asset['id'], 'asset_width': 2160, 'asset_height': 2700,
+        'master_size': '2160x2700', 'cta': cta, 'visual_variant': visual_variant, 'visual_fingerprint': visual_fingerprint,
+        'generated_by': 'deterministic-visual-engine',
     }
-    post = {'id': post_id, 'enabled': True, 'publish_at': target.isoformat(), 'media_type': media_type, 'image_url': asset['image_url'], 'media_items': media_items, 'caption': build_caption(blueprint, cta), 'editorial': editorial}
+    post = {'id': post_id, 'enabled': True, 'publish_at': target.isoformat(), 'media_type': media_type, 'image_url': cover_url, 'media_items': media_items, 'caption': build_caption(blueprint, cta), 'editorial': editorial}
     validation_registry = merge_media_registry(media_registry, registry_entries)
     validate_post(post, {item['image_url']: item for item in assets}, config, validation_registry)
     return post, registry_entries

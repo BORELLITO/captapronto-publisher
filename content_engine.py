@@ -66,6 +66,11 @@ def load_config() -> dict[str, Any]:
         raise EngineError('O fuso editorial precisa ser America/Sao_Paulo.')
     if config.get('cadence', {}).get('slots') != ['12:15', '19:30']:
         raise EngineError('A cadência precisa permanecer em 12:15 e 19:30.')
+    policy = config.get('format_policy') or {}
+    if str(policy.get('mode', '')).strip().lower() == 'alternate':
+        sequence_formats = [str(value).strip().upper() for value in policy.get('sequence', [])]
+        if sequence_formats != ['IMAGE', 'CAROUSEL']:
+            raise EngineError('A política canônica precisa alternar IMAGE e CAROUSEL.')
     return config
 
 
@@ -154,12 +159,21 @@ def choose_blueprint(history: list[dict[str, Any]], sequence: int) -> dict[str, 
     return max(ordered, key=score)
 
 
-def choose_asset(assets: list[dict[str, Any]], blueprint: dict[str, Any], history: list[dict[str, Any]], sequence: int) -> dict[str, Any]:
-    recent_assets = {item.get('asset_id') for item in history[-4:]}
+def choose_asset(assets: list[dict[str, Any]], blueprint: dict[str, Any], history: list[dict[str, Any]], sequence: int, config: dict[str, Any]) -> dict[str, Any]:
+    anti_similarity = (config.get('senior_design_gate') or {}).get('anti_similarity') or {}
+    try:
+        same_asset_gap = max(4, int(anti_similarity.get('same_asset_gap', 4)))
+    except (TypeError, ValueError):
+        same_asset_gap = 4
+    recent_assets = {item.get('asset_id') for item in history[-same_asset_gap:]}
     recent_families = {item.get('visual_family') for item in history[-3:]}
     allowed = [asset for asset in assets if blueprint['id'] in asset.get('allowed_blueprints', [])]
     pool = allowed or assets
     fresh = [asset for asset in pool if asset.get('id') not in recent_assets]
+    if not fresh and allowed:
+        # Não repete a mesma arte só porque um blueprint ficou com banco restrito.
+        pool = assets
+        fresh = [asset for asset in pool if asset.get('id') not in recent_assets]
     varied = [asset for asset in fresh if asset.get('visual_family') not in recent_families]
     candidates = varied or fresh or pool
     return candidates[sequence % len(candidates)]
@@ -219,6 +233,15 @@ def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]]
     if not post_id:
         raise EngineError('Post sem id.')
     media_type = str(post.get('media_type') or ('CAROUSEL' if post.get('media_items') else 'IMAGE')).upper()
+    editorial = post.get('editorial') or {}
+    policy = config.get('format_policy') or {}
+    if str(policy.get('mode', '')).strip().lower() == 'alternate' and editorial.get('sequence') is not None:
+        try:
+            expected_media_type = choose_media_type(config, 0, int(editorial['sequence']))
+        except (TypeError, ValueError) as exc:
+            raise EngineError(f'{post_id}: sequência editorial inválida.') from exc
+        if media_type != expected_media_type:
+            raise EngineError(f'{post_id}: formato {media_type} não corresponde à sequência canônica {expected_media_type}.')
     cover_url = str(post.get('image_url', '')).strip()
     if not cover_url.startswith('https://'):
         raise EngineError(f'{post_id}: image_url precisa ser HTTPS.')
@@ -275,7 +298,7 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
     media_type = choose_media_type(config, slot_index, sequence)
     objective = choose_objective(config, history, sequence)
     series = choose_series(config, history, sequence, media_type)
-    asset = choose_asset(assets, blueprint, history, sequence)
+    asset = choose_asset(assets, blueprint, history, sequence, config)
     ctas = config.get('cta_variants') or []
     if not ctas:
         raise EngineError('Nenhum CTA configurado.')
@@ -285,7 +308,7 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
     media_items, registry_entries = render_carousel(post_id, blueprint, asset, cta, dry_run=DRY_RUN) if media_type == 'CAROUSEL' else ([asset['image_url']], [])
     slide_roles = (config.get('carousel_rules') or {}).get('roles', ['cover', 'context', 'tension', 'interpretation', 'turn', 'cta']) if media_type == 'CAROUSEL' else ['single']
     editorial = {
-        'brand': 'CAPTAPRONTO', 'account': '@metodocaptapronto', 'blueprint_id': blueprint['id'],
+        'brand': 'CAPTAPRONTO', 'account': '@metodocaptapronto', 'sequence': sequence, 'blueprint_id': blueprint['id'],
         'pillar': blueprint['pillar'], 'format': blueprint['format'], 'content_format': media_type.lower(), 'stage': blueprint['stage'],
         'objective': objective.get('id'), 'objective_label': objective.get('label'), 'series_id': series.get('id'), 'series_label': series.get('label'),
         'visual_mechanism': series.get('mechanism'), 'slide_roles': slide_roles, 'revelation_level': 'teaser',

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import sys
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
@@ -65,8 +67,15 @@ def load_config() -> dict[str, Any]:
     if config.get('timezone') != 'America/Sao_Paulo':
         raise EngineError('O fuso editorial precisa ser America/Sao_Paulo.')
     cadence = config.get('cadence') or {}
-    if cadence.get('posts_per_day') != 1 or cadence.get('slots') != ['12:15']:
-        raise EngineError('A cadência canônica precisa ser uma publicação diária às 12:15.')
+    if cadence.get('posts_per_day') != 1:
+        raise EngineError('A cadência canônica precisa ter exatamente uma publicação por dia.')
+    time_policy = cadence.get('time_policy') or {}
+    current_slot = str(time_policy.get('current_slot') or (cadence.get('slots') or ['']).__getitem__(0)).strip()
+    if not current_slot or cadence.get('slots') != [current_slot]:
+        raise EngineError('O slot vigente precisa ser único e igual ao current_slot da política adaptativa.')
+    candidate_windows = [str(value).strip() for value in time_policy.get('candidate_windows', [current_slot]) if str(value).strip()]
+    if current_slot not in candidate_windows:
+        raise EngineError('O slot vigente precisa pertencer às janelas candidatas pesquisáveis.')
     policy = config.get('format_policy') or {}
     if str(policy.get('mode', '')).strip().lower() == 'alternate':
         sequence_formats = [str(value).strip().upper() for value in policy.get('sequence', [])]
@@ -82,6 +91,12 @@ def load_config() -> dict[str, Any]:
     unique_gate = visual_engine.get('unique_art_gate') or {}
     if unique_gate.get('require_unique_visual_fingerprint') is not True or unique_gate.get('require_new_composition') is not True:
         raise EngineError('A trava de originalidade precisa exigir fingerprint único e composição nova.')
+    archive_policy = config.get('archive_policy') or {}
+    if archive_policy.get('archive_required') is not True or archive_policy.get('destination') != 'google_drive':
+        raise EngineError('O arquivamento pós-publicação no Google Drive é obrigatório.')
+    caption_policy = config.get('caption_rules') or {}
+    if caption_policy.get('individual_post_required') is not True or caption_policy.get('unique_caption_fingerprint') is not True:
+        raise EngineError('Cada publicação precisa ter contexto individual e fingerprint de legenda único.')
     return config
 
 
@@ -144,6 +159,7 @@ def is_canonical_post(post: dict[str, Any]) -> bool:
         and editorial.get('sequence') is not None
         and bool(str(post.get('image_url', '')).strip())
         and bool(str(editorial.get('visual_fingerprint', '')).strip())
+        and bool(str(editorial.get('caption_fingerprint', '')).strip())
     )
 
 
@@ -289,13 +305,24 @@ def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]]
     if not caption:
         raise EngineError(f'{post_id}: caption vazia.')
     rules = config.get('caption_rules', {})
-    paragraphs = [part for part in caption.split('\n\n') if part.strip()]
+    if rules.get('spacing_policy', {}).get('no_triple_blank_lines') and '\n\n\n' in caption:
+        raise EngineError(f'{post_id}: caption contém espaçamento excessivo entre blocos.')
+    paragraphs = [part.strip() for part in caption.split('\n\n') if part.strip()]
     if len(paragraphs) > int(rules.get('max_paragraphs', 5)):
         raise EngineError(f'{post_id}: caption excede o limite editorial de parágrafos.')
-    if len(paragraphs) < 3:
+    if len(paragraphs) < int(rules.get('min_paragraphs', 3)):
         raise EngineError(f'{post_id}: caption precisa ter ideia, desenvolvimento e CTA separados.')
-    if caption.count('#') > int(rules.get('max_hashtags', 6)):
+    hashtag_policy = rules.get('hashtag_policy') or {}
+    hashtags = [token.strip('.,!?;:') for token in caption.split() if token.startswith('#')]
+    if len(hashtags) > int(hashtag_policy.get('max', rules.get('max_hashtags', 6))):
         raise EngineError(f'{post_id}: caption excede o limite de hashtags.')
+    if len(hashtags) != len(set(tag.lower() for tag in hashtags)):
+        raise EngineError(f'{post_id}: caption contém hashtags repetidas.')
+    if any(not re.fullmatch(r'#[\wÀ-ÿ]+', tag) for tag in hashtags):
+        raise EngineError(f'{post_id}: caption contém hashtag malformada.')
+    required_core = {str(tag).lower() for tag in hashtag_policy.get('required_core', [])}
+    if required_core and not required_core.issubset({tag.lower() for tag in hashtags}):
+        raise EngineError(f'{post_id}: caption não contém as hashtags-base aprovadas.')
     emoji_limit = int(rules.get('emoji_limit', 0) or 0)
     if emoji_limit:
         emoji_count = sum(1 for char in caption if ord(char) >= 0x1F300 or 0x2600 <= ord(char) <= 0x27BF)
@@ -311,6 +338,10 @@ def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]]
     unique_gate = ((config.get('visual_engine') or {}).get('unique_art_gate') or {})
     if unique_gate.get('require_unique_visual_fingerprint') is True and not str(editorial.get('visual_fingerprint', '')).strip():
         raise EngineError(f'{post_id}: arte sem fingerprint visual único.')
+    normalized_caption = ' '.join(caption.lower().split())
+    expected_caption_fingerprint = hashlib.sha256(normalized_caption.encode('utf-8')).hexdigest()[:16]
+    if (rules.get('unique_caption_fingerprint') is True and editorial.get('caption_fingerprint') != expected_caption_fingerprint):
+        raise EngineError(f'{post_id}: fingerprint da legenda ausente ou inconsistente.')
 
 
 def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, Any], target: datetime, slot_index: int, media_registry: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -326,6 +357,8 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
     if not ctas:
         raise EngineError('Nenhum CTA configurado.')
     cta = ctas[sequence % len(ctas)]
+    caption = build_caption(blueprint, cta)
+    caption_fingerprint = hashlib.sha256(' '.join(caption.lower().split()).encode('utf-8')).hexdigest()[:16]
     post_id = f'captapronto-{target.strftime("%Y-%m-%d")}-{slot_index + 1:03d}'
     from carousel_renderer import render_carousel, render_cover
     cover_url, cover_entry = render_cover(post_id, blueprint, asset, dry_run=DRY_RUN)
@@ -346,12 +379,16 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
         'visual_family': asset.get('visual_family', blueprint['visual_family']), 'quality_score': 9,
         'asset_id': asset['id'], 'base_asset_id': asset['id'], 'asset_width': 2160, 'asset_height': 2700,
         'master_size': '2160x2700', 'cta': cta, 'visual_variant': visual_variant, 'visual_fingerprint': visual_fingerprint,
+        'caption_fingerprint': caption_fingerprint,
         'generated_by': 'deterministic-visual-engine',
     }
-    post = {'id': post_id, 'enabled': True, 'publish_at': target.isoformat(), 'media_type': media_type, 'image_url': cover_url, 'media_items': media_items, 'caption': build_caption(blueprint, cta), 'editorial': editorial}
+    post = {'id': post_id, 'enabled': True, 'publish_at': target.isoformat(), 'media_type': media_type, 'image_url': cover_url, 'media_items': media_items, 'caption': caption, 'editorial': editorial}
     known_fingerprints = {str(item.get('visual_fingerprint', '')).strip() for item in history if str(item.get('visual_fingerprint', '')).strip()}
     if ((config.get('visual_engine') or {}).get('unique_art_gate') or {}).get('require_unique_visual_fingerprint') is True and editorial['visual_fingerprint'] in known_fingerprints:
         raise EngineError(f'{post_id}: fingerprint visual repetido na memória editorial.')
+    known_caption_fingerprints = {str(item.get('caption_fingerprint', '')).strip() for item in history if str(item.get('caption_fingerprint', '')).strip()}
+    if (config.get('caption_rules') or {}).get('unique_caption_fingerprint') is True and caption_fingerprint in known_caption_fingerprints:
+        raise EngineError(f'{post_id}: fingerprint da legenda repetido na memória editorial.')
     validation_registry = merge_media_registry(media_registry, registry_entries)
     validate_post(post, {item['image_url']: item for item in assets}, config, validation_registry)
     return post, registry_entries
@@ -406,9 +443,20 @@ def main() -> int:
         history = [item for item in load_history(state, queue) if str(item.get('id', '')).strip() != post['id']]
         history.append({'id': post['id'], **post['editorial']})
         state['history'] = history[-30:]
+        archive_root = ROOT / 'archive' / target.strftime('%Y') / target.strftime('%m') / post['id']
+        save_json(archive_root / 'manifest.json', {
+            'post_id': post['id'],
+            'published_at': post['publish_at'],
+            'media_type': post['media_type'],
+            'caption': post['caption'],
+            'image_urls': post.get('media_items') or [post.get('image_url')],
+            'visual_fingerprint': post['editorial'].get('visual_fingerprint'),
+            'caption_fingerprint': post['editorial'].get('caption_fingerprint'),
+            'archive_destination': (config.get('archive_policy') or {}).get('destination'),
+        })
         save_json(QUEUE_PATH, queue)
         save_json(EDITORIAL_STATE_PATH, state)
-        print(f"Criado: {post['id']} | {post['editorial']['pillar']} | {post['editorial']['format']} | approved-library")
+        print(f"Criado: {post['id']} | {post['editorial']['pillar']} | {post['editorial']['format']} | deterministic-visual-engine")
         return 0
     except (EngineError, KeyError, TypeError, ValueError) as exc:
         print(f'MOTOR BLOQUEADO: {exc}', file=sys.stderr)

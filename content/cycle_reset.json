@@ -31,5 +31,15 @@
     "do_not_delete_repository_history": true,
     "target_account_locked": "@metodocaptapronto",
     "target_profile_exclusion": "@victorborelli.imoveis"
-  }
+  },
+  "fresh_blueprint_ids": [
+    "contexto-01",
+    "pergunta-03",
+    "street-03",
+    "ebook-01",
+    "owner-01",
+    "followup-01",
+    "fieldnote-01",
+    "conversion-01"
+  ]
 }

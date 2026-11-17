@@ -160,9 +160,9 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
         seen.add(post_id)
         parse_time(post.get('publish_at'))
         image_url = str(post.get('image_url', '')).strip()
-        asset = assets.get(image_url)
-        if not asset:
-            raise PublisherError(f'{post_id}: arte de capa fora da biblioteca aprovada em 4K.')
+        asset = assets.get(image_url) or media_registry.get(image_url)
+        if not asset or asset.get('approved') is not True:
+            raise PublisherError(f'{post_id}: arte de capa fora do registro aprovado em 4K.')
         if int(asset.get('width', 0)) < 2160 or int(asset.get('height', 0)) < 2700:
             raise PublisherError(f'{post_id}: arte abaixo de 2160x2700.')
         media_type = str(post.get('media_type') or ('CAROUSEL' if post.get('media_items') else 'IMAGE')).upper()

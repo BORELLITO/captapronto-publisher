@@ -363,6 +363,24 @@
       "typography",
       "sequence"
     ],
-    "fallback": "approved-library-only-dry-run"
+    "fallback": "approved-library-only-dry-run",
+    "approved_direction": {
+      "id": "editorial-documentary-premium-v1",
+      "status": "approved",
+      "anchor": "Sinais antes da placa",
+      "principles": [
+        "fotografia documental e objetos de campo",
+        "painel editorial com respiro e hierarquia",
+        "azul-petroleo, off-white e laranja controlado",
+        "gancho curto, específico e sem clichê",
+        "variação real de composição sem perder reconhecimento"
+      ],
+      "render_modes": {
+        "documental": "photo_overlay",
+        "editorial": "photo_overlay",
+        "objeto": "photo_overlay",
+        "tipografico": "graphic"
+      }
+    }
   }
 }

@@ -29,7 +29,7 @@ jobs:
     env:
       META_ACCESS_TOKEN: "${{ secrets.META_ACCESS_TOKEN }}"
       META_PAGE_NAME: "Método CaptaPronto"
-      META_GRAPH_VERSION: "v24.0"
+      META_GRAPH_VERSION: "v27.0"
       CLOUDINARY_CLOUD_NAME: "ka94rkzi"
       CLOUDINARY_UPLOAD_PRESET: "captapronto_auto"
       EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
@@ -47,6 +47,8 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Validar sintaxe
         run: python -m py_compile content_engine.py publisher.py carousel_renderer.py
+      - name: Validar configuração editorial
+        run: python -m json.tool content/editorial_config.json > /dev/null
       - name: Testar carrossel e registro
         env:
           CONTENT_ENGINE_DRY_RUN: "true"
@@ -56,10 +58,13 @@ jobs:
           from pathlib import Path
 
           from carousel_renderer import render_carousel
-          from content_engine import load_history, merge_media_registry, validate_post
+          from content_engine import choose_media_type, load_history, merge_media_registry, validate_post
 
           root = Path.cwd()
           config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
+          assert config["format_policy"]["mode"] == "alternate"
+          assert choose_media_type(config, 0, 0) == "IMAGE"
+          assert choose_media_type(config, 1, 1) == "CAROUSEL"
           assets = json.loads((root / "content/assets.json").read_text(encoding="utf-8"))
           asset = next(item for item in assets if item.get("approved") is True)
           media_items, registry_entries = render_carousel(

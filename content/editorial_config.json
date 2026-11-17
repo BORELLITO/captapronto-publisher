@@ -17,7 +17,7 @@
         "20:00",
         "21:00"
       ],
-      "research_interval_days": 14,
+      "research_interval_days": 1,
       "minimum_test_posts": 7,
       "priority": [
         "account_insights",
@@ -25,7 +25,9 @@
         "regional_benchmarks"
       ],
       "fallback_slot": "19:00",
-      "decision_rule": "Escolher a janela com melhor desempenho do próprio perfil; usar benchmarks regionais apenas como ponto de partida."
+      "decision_rule": "Pesquisar diariamente pela manhã os dados de presença da própria conta; escolher a melhor janela candidata; usar 19:00 somente como fallback documentado quando não houver dados.",
+      "daily_research_required": true,
+      "selection_source": "instagram_insights_online_followers_with_fallback"
     }
   },
   "conversion": {

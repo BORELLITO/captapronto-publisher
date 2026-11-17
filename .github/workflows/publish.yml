@@ -15,6 +15,31 @@ on:
         options:
           - "true"
           - "false"
+      replacement_post_id:
+        description: "ID canônico do post a substituir (somente correção explícita)"
+        required: false
+        default: ""
+        type: string
+      replacement_remote_id:
+        description: "ID remoto do Instagram a remover antes da republicação"
+        required: false
+        default: ""
+        type: string
+      replacement_blueprint_id:
+        description: "Blueprint canônico da substituição"
+        required: false
+        default: ""
+        type: string
+      replacement_asset_id:
+        description: "Ativo aprovado da substituição"
+        required: false
+        default: ""
+        type: string
+      replacement_sequence:
+        description: "Sequência editorial original"
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: captapronto-publisher-main
@@ -38,6 +63,12 @@ jobs:
       DRY_RUN: "${{ inputs.dry_run || 'false' }}"
       PUBLISH_NOW: "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' }}"
       CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
+      REGENERATE_POST_ID: "${{ inputs.replacement_post_id || '' }}"
+      REPLACE_REMOTE_ID: "${{ inputs.replacement_remote_id || '' }}"
+      REGENERATE_BLUEPRINT_ID: "${{ inputs.replacement_blueprint_id || '' }}"
+      REGENERATE_ASSET_ID: "${{ inputs.replacement_asset_id || '' }}"
+      REGENERATE_SEQUENCE: "${{ inputs.replacement_sequence || '' }}"
+      REGENERATE_MEDIA_TYPE: "IMAGE"
       ARCHIVE_FOLDER_NAME: "CAPTAPRONTO / POSTS PUBLICADOS"
       PYTHONUNBUFFERED: "1"
     steps:

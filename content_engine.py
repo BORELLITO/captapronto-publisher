@@ -188,6 +188,12 @@ def choose_series(config: dict[str, Any], history: list[dict[str, Any]], sequenc
 
 def choose_media_type(config: dict[str, Any], slot_index: int, sequence: int) -> str:
     policy = config.get('format_policy') or {}
+    mode = str(policy.get('mode', '')).strip().lower()
+    if mode == 'alternate':
+        format_sequence = [str(value).strip().upper() for value in policy.get('sequence', ['IMAGE', 'CAROUSEL'])]
+        if format_sequence != ['IMAGE', 'CAROUSEL']:
+            raise EngineError('A alternância canônica precisa ser exatamente IMAGE, CAROUSEL.')
+        return format_sequence[sequence % len(format_sequence)]
     if slot_index == 1 and policy.get('evening_carousel_preference', True) and sequence % 3 != 2:
         return 'CAROUSEL'
     return 'IMAGE'

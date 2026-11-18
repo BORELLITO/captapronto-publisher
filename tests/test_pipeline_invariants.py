@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import publisher
 from scripts import stage_approved_carousel as premium
-from scripts.editorial_brief import next_available_day
+from scripts.editorial_brief import next_available_day, effective_editorial_state
 
 
 class PipelineInvariants(TestCase):
@@ -23,6 +23,30 @@ class PipelineInvariants(TestCase):
             for day in range(19, 24)
         ]}
         self.assertIsNone(next_available_day(first, full, {"published": {}}, horizon_days=5))
+
+    def test_repair_uses_only_remote_verified_records(self):
+        post_id = "captapronto-2026-11-19-001"
+        queue = {"posts": [{"id": post_id, "editorial": {
+            "sequence": 48, "topic_id": "parceria-corretor",
+            "visual_fingerprint": "approved-art-sha256:abc",
+        }}]}
+        baseline = {"sequence": 48, "history": []}
+        prepared_only = effective_editorial_state(baseline, queue, {"published": {}})
+        self.assertEqual(prepared_only["sequence"], 48)
+        self.assertEqual(prepared_only["history"], [])
+        not_verified = effective_editorial_state(
+            baseline, queue, {"published": {post_id: {"verified": False}}}
+        )
+        self.assertEqual(not_verified["sequence"], 48)
+        recovered = effective_editorial_state(
+            baseline, queue, {"published": {post_id: {"verified": True}}}
+        )
+        self.assertEqual(recovered["sequence"], 49)
+        self.assertEqual(recovered["history"][-1]["id"], post_id)
+        self.assertEqual(len(effective_editorial_state(
+            recovered, queue, {"published": {post_id: {"verified": True}}}
+        )["history"]), 1)
+        self.assertEqual(baseline["history"], [])
 
     def test_new_single_post_stages_without_advancing_sequence_or_fake_drive_backup(self):
         batch = {

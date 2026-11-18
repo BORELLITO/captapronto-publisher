@@ -47,6 +47,8 @@ class PremiumDailyTests(unittest.TestCase):
             **{x: x for x in ("blueprint_id", "pillar", "series_id", "visual_family", "objective")},
             "topic_id": "parceria-corretor",
             "layout_id": "material-macro",
+            "pillar": "posicionamento",
+            "series_id": "duas-leituras",
         }
         with self.assertRaisesRegex(ValueError, "aprovação visual humana"):
             premium.validate_batch(batch)

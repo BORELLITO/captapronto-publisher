@@ -13,12 +13,13 @@ import publisher
 
 class PublicationSafetyTests(unittest.TestCase):
     @contextmanager
-    def publisher_env(self, queue, published=None, cycle=None):
+    def publisher_env(self, queue, published=None, cycle=None, refresh=None):
         values = [
             {"posts": queue},
             {"published": published or {}},
             {"inflight": {}},
             cycle or {},
+            refresh or {},
         ]
         with ExitStack() as stack:
             stack.enter_context(patch.object(publisher, "acquire_lock", return_value=99))
@@ -215,6 +216,57 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertIn("subprocess.run(['python', 'scripts/meta_preflight.py']", workflow)
         self.assertIn("REFRESH_PREFLIGHT_OK=1", workflow)
         self.assertIn("if now.hour >= 19:", workflow)
+
+    def test_pending_refresh_blocks_old_carousel_before_meta(self):
+        today = datetime.now(ZoneInfo("America/Sao_Paulo"))
+        post_id = "captapronto-" + today.date().isoformat() + "-001"
+        queue = [{"id": post_id, "enabled": True, "publish_at": today.isoformat(),
+                  "editorial": {"visual_fingerprint": "old"}}]
+        refresh = {"post_id": post_id, "target_date": today.date().isoformat(),
+                   "status": "PENDING"}
+        with (
+            patch.object(publisher, "REPLACE_REMOTE_ID", ""),
+            patch.object(publisher, "PUBLISH_NOW", True),
+            patch.object(publisher, "DRY_RUN", False),
+            self.publisher_env(queue, refresh=refresh) as api_mock,
+        ):
+            self.assertEqual(publisher.main(), 1)
+            api_mock.assert_not_called()
+
+    def test_completed_refresh_requires_matching_visual_fingerprint(self):
+        today = datetime.now(ZoneInfo("America/Sao_Paulo"))
+        post_id = "captapronto-" + today.date().isoformat() + "-001"
+        queue = [{"id": post_id, "enabled": True, "publish_at": today.isoformat(),
+                  "editorial": {"visual_fingerprint": "old"}}]
+        refresh = {"post_id": post_id, "target_date": today.date().isoformat(),
+                   "status": "COMPLETED", "new_visual_fingerprint": "new"}
+        with (
+            patch.object(publisher, "REPLACE_REMOTE_ID", ""),
+            patch.object(publisher, "PUBLISH_NOW", True),
+            patch.object(publisher, "DRY_RUN", False),
+            self.publisher_env(queue, refresh=refresh) as api_mock,
+        ):
+            self.assertEqual(publisher.main(), 1)
+            api_mock.assert_not_called()
+
+    def test_matching_refresh_permits_normal_safe_publisher(self):
+        today = datetime.now(ZoneInfo("America/Sao_Paulo"))
+        post_id = "captapronto-" + today.date().isoformat() + "-001"
+        queue = [{"id": post_id, "enabled": True, "publish_at": today.isoformat(),
+                  "editorial": {"visual_fingerprint": "new"}}]
+        refresh = {"post_id": post_id, "target_date": today.date().isoformat(),
+                   "status": "COMPLETED", "new_visual_fingerprint": "new"}
+        with (
+            patch.object(publisher, "REPLACE_REMOTE_ID", ""),
+            patch.object(publisher, "PUBLISH_NOW", True),
+            patch.object(publisher, "DRY_RUN", False),
+            patch.object(publisher, "resolve_instagram_user", return_value=("ig-id", "metodocaptapronto")),
+            patch.object(publisher, "assert_no_existing_publication_today"),
+            patch.object(publisher, "publish_post", return_value="media-id") as do_publish,
+            self.publisher_env(queue, refresh=refresh),
+        ):
+            self.assertEqual(publisher.main(), 0)
+            do_publish.assert_called_once()
 
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}

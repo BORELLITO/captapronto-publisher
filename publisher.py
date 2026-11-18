@@ -396,7 +396,11 @@ def finalize_verified_publication(
         'asset_id': post.get('editorial', {}).get('asset_id'),
     }
     save_json(STATE_PATH, state)
-    archive_path = ROOT / 'archive' / post_id[12:16] / post_id[17:19] / post_id / 'manifest.json'
+    scheduled = parse_time(post.get('publish_at'))
+    if scheduled is None:
+        raise PublisherError('Horário canônico ausente no post confirmado.')
+    local_scheduled = scheduled.astimezone(ZoneInfo('America/Sao_Paulo'))
+    archive_path = ROOT / 'archive' / local_scheduled.strftime('%Y') / local_scheduled.strftime('%m') / post_id / 'manifest.json'
     archive = load_json(archive_path, {})
     if archive.get('post_id') != post_id:
         raise PublisherError('Publicação confirmada mas manifesto canônico ausente; ledger preservado.')
@@ -410,8 +414,8 @@ def finalize_verified_publication(
     outcome_path = os.getenv('GITHUB_OUTPUT')
     if outcome_path:
         with open(outcome_path, 'a', encoding='utf-8') as file:
-            file.write('published=true\\n')
-            file.write(f'public_url={public_url}\\n')
+            file.write('published=true\n')
+            file.write(f'public_url={public_url}\n')
     print(f'PUBLISHED_CONFIRMED: {post_id} | {public_url}')
 
 

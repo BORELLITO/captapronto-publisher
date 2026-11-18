@@ -935,6 +935,108 @@
       "media_type": "carousel_slide",
       "post_id": "captapronto-2026-11-18-001",
       "visual_variant": 1
+    },
+    {
+      "id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1-slide-1",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021607/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/b2lcwe7cxfd78qp1xny1.jpg",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "approved_carousel_slide",
+      "post_id": "captapronto-2026-11-18-001",
+      "approval_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+      "approved_sha256": "2025e7e2608370b8ff9c90bb6a48f4c457c5291bfbcae3177a52113f0006eb3f",
+      "resampled_from": [
+        1122,
+        1402
+      ],
+      "origin": "human-approved-original-art"
+    },
+    {
+      "id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1-slide-2",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021608/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/vlwgqqoqjdgrtsrtfvlg.jpg",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "approved_carousel_slide",
+      "post_id": "captapronto-2026-11-18-001",
+      "approval_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+      "approved_sha256": "bf931943ecf908d5b53413eb84b68e675cb64fc6348cf60401063cddf363e89b",
+      "resampled_from": [
+        1122,
+        1402
+      ],
+      "origin": "human-approved-original-art"
+    },
+    {
+      "id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1-slide-3",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021609/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/zhihluunhjkxsfhyaqpg.jpg",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "approved_carousel_slide",
+      "post_id": "captapronto-2026-11-18-001",
+      "approval_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+      "approved_sha256": "7ea610a7bdc3fe7eb1aa41e1387b9565da493051db976fd30ff087af210eebf1",
+      "resampled_from": [
+        1122,
+        1402
+      ],
+      "origin": "human-approved-original-art"
+    },
+    {
+      "id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1-slide-4",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021610/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/rq9ll5ing3d8xwmgrueb.jpg",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "approved_carousel_slide",
+      "post_id": "captapronto-2026-11-18-001",
+      "approval_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+      "approved_sha256": "68326a369c6f8eb2cf6eddbdde67cac1c7dba764b5a084b7f3791ee3570ea921",
+      "resampled_from": [
+        1122,
+        1402
+      ],
+      "origin": "human-approved-original-art"
+    },
+    {
+      "id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1-slide-5",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021611/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/rgpuz9ziqgegdul8mvki.jpg",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "approved_carousel_slide",
+      "post_id": "captapronto-2026-11-18-001",
+      "approval_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+      "approved_sha256": "326a990ca358f180db12aa2e7ee4dd68cdd61ea96e79ffbc1d141fae34f4002f",
+      "resampled_from": [
+        1122,
+        1402
+      ],
+      "origin": "human-approved-original-art"
+    },
+    {
+      "id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1-slide-6",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021612/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/ditwp11yagqu6jd5wnzd.jpg",
+      "width": 2160,
+      "height": 2700,
+      "approved": true,
+      "quality_score": 9,
+      "media_type": "approved_carousel_slide",
+      "post_id": "captapronto-2026-11-18-001",
+      "approval_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+      "approved_sha256": "4229d22d8cb9ac7b4ea55aa58670c221df4f24687e40998afa7b4b3b1f2f6103",
+      "resampled_from": [
+        1122,
+        1402
+      ],
+      "origin": "human-approved-original-art"
     }
   ]
 }

@@ -3,43 +3,18 @@
   "scheduled_for": "2026-11-18T19:00:00-03:00",
   "status": "PREPARED",
   "media_type": "CAROUSEL",
-  "caption": "Acompanhar uma conversa não significa pressionar por resposta.\n\nQuando existe contexto, acompanhar deixa de parecer insistência e passa a transmitir profissionalismo.\n\nQuer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis #relacionamento #captadordeimóveis #metodocaptapronto",
+  "caption": "Uma boa captação envolve muito mais do que encontrar um imóvel disponível.\n\nNa rotina de campo, pequenos detalhes podem fazer diferença na qualidade de uma abordagem. A preparação antes de sair, a atenção ao ambiente e a maneira de conduzir uma conversa ajudam a construir relações mais profissionais.\n\nE existe algo importante: nem toda situação pede a mesma atitude. Saber observar, adaptar a comunicação e respeitar o momento de cada proprietário faz parte do desenvolvimento de um bom captador.\n\nQual desses pontos você considera mais importante na sua rotina? Conheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis #captadordeimóveis #metodocaptapronto",
   "image_urls": [
-    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002193/captapronto/covers/captapronto-2026-11-18-001/kjkmnuzwsumk2k6pkk67.png",
-    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002193/captapronto/carousels/captapronto-2026-11-18-001/trgkjtmtsdnthgjgnd4t.png",
-    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002194/captapronto/carousels/captapronto-2026-11-18-001/uiqbeiiswkm6tzvys4py.png",
-    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002196/captapronto/carousels/captapronto-2026-11-18-001/l6pdfpeyodub8wpwvbpr.png",
-    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002197/captapronto/carousels/captapronto-2026-11-18-001/glbktmiprxkfesibzpuu.png",
-    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002198/captapronto/carousels/captapronto-2026-11-18-001/y0q4wrurzkvvltorpyy0.png"
+    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021607/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/b2lcwe7cxfd78qp1xny1.jpg",
+    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021608/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/vlwgqqoqjdgrtsrtfvlg.jpg",
+    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021609/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/zhihluunhjkxsfhyaqpg.jpg",
+    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021610/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/rq9ll5ing3d8xwmgrueb.jpg",
+    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021611/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/rgpuz9ziqgegdul8mvki.jpg",
+    "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021612/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/ditwp11yagqu6jd5wnzd.jpg"
   ],
-  "visual_fingerprint": "captapronto-2026-11-18-001:47:enquanto-voce-pensa-v2:2:e23d95f86ba7",
-  "caption_fingerprint": "e99ef989f142a115",
-  "archive_destination": "google_drive",
-  "media_qa": {
-    "status": "PASS",
-    "github_run_id": 44297553696,
-    "checks": [
-      "6 distinct PNG",
-      "2160x2700 4:5",
-      "SHA256 unique and verified",
-      "visual review: safe margins and official brand"
-    ],
-    "review_iterations": 2
-  },
-  "media_files_sha256": {
-    "01-cover.png": "85be48506439d689bdd99accb0bb2704bcad5d5777c71205118c6f43cf0d1f0f",
-    "02-slide-2.png": "03040c2981af0cd02287fc6a8adc0f67a973676f3e937c19387b785a33006884",
-    "03-slide-3.png": "22fda4b3081bade955fd28bf52c8750abed736e5bdacd604c0dda80331eba52e",
-    "04-slide-4.png": "ed3a1b2095933a17d8e4921d7ac9b9eb01e3c92f5a1d2e676976c6bc49638fad",
-    "05-slide-5.png": "e56574510bd6de22a216ed1317de33a25c4db46e6ee445a87ac4ade88b2cc7d7",
-    "06-slide-6.png": "ed1f16eb145cf3b898ca2284fabae173232f9ebe6a89cb92d99b2ca9fdb27e31"
-  },
-  "drive_backup": {
-    "status": "VERIFIED",
-    "file_id": "1s5Ae4DfGebGAYiOhOMXNHjTYpD2Og2k1",
-    "folder_id": "1sC0lJuV18y9mPTVVoMjkrDQNfwt_PqaJ",
-    "url": "https://drive.google.com/file/d/1s5Ae4DfGebGAYiOhOMXNHjTYpD2Og2k1/view",
-    "filename": "CAPTAPRONTO_18-11-2026_CARROSSEL_FOLLOWUP_6_ARTES_QA.zip",
-    "bytes": 484235
-  }
+  "visual_fingerprint": "approved-art-sha256:964c80ed276b4a920896c8e3bb0d83cc553040ad46a0b9b38e73dc723a94cd01",
+  "caption_fingerprint": "35c2c56d4ee836c3",
+  "approval_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+  "drive_backup_folder_id": "1NKybEb7HLH_IuZLDhO3Ca5UZNdKjjznQ",
+  "source_native_4k": false
 }

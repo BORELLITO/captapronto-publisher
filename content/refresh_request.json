@@ -16,5 +16,7 @@
   },
   "review_iteration": 2,
   "completed_at": "2026-11-18T08:43:18.688107-03:00",
-  "new_visual_fingerprint": "captapronto-2026-11-18-001:47:enquanto-voce-pensa-v2:2:e23d95f86ba7"
+  "new_visual_fingerprint": "approved-art-sha256:964c80ed276b4a920896c8e3bb0d83cc553040ad46a0b9b38e73dc723a94cd01",
+  "superseded_by_approved_batch": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+  "confirmed_at": "2026-11-18T14:06:45.657464-03:00"
 }

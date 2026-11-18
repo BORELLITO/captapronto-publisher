@@ -819,9 +819,9 @@
       "brand": "CAPTAPRONTO",
       "account": "@metodocaptapronto",
       "sequence": 47,
-      "blueprint_id": "followup-01",
+      "blueprint_id": "premium-field-6-2026-11-18",
       "pillar": "pratica",
-      "format": "contraste",
+      "format": "editorial",
       "content_format": "carousel",
       "stage": "ação",
       "objective": "conversion",
@@ -838,18 +838,22 @@
         "cta"
       ],
       "revelation_level": "teaser",
-      "visual_family": "tipografico",
+      "visual_family": "premium-documental",
       "quality_score": 9,
-      "asset_id": "enquanto-voce-pensa-v2",
-      "base_asset_id": "enquanto-voce-pensa-v2",
+      "asset_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+      "base_asset_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
       "asset_width": 2160,
       "asset_height": 2700,
       "master_size": "2160x2700",
       "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
       "visual_variant": 2,
-      "visual_fingerprint": "captapronto-2026-11-18-001:47:enquanto-voce-pensa-v2:2:e23d95f86ba7",
-      "caption_fingerprint": "e99ef989f142a115",
-      "generated_by": "deterministic-visual-engine"
+      "visual_fingerprint": "approved-art-sha256:964c80ed276b4a920896c8e3bb0d83cc553040ad46a0b9b38e73dc723a94cd01",
+      "caption_fingerprint": "35c2c56d4ee836c3",
+      "generated_by": "human_approved_batch",
+      "slide_count": 6,
+      "caption_unit_count": 1,
+      "content_unit_id": "captapronto-2026-11-18-001",
+      "approved_batch_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1"
     }
   ]
 }

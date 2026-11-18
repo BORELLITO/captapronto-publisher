@@ -46,26 +46,27 @@
     },
     {
       "id": "captapronto-2026-11-18-001",
-      "enabled": false,
+      "enabled": true,
+      "status": "READY_USER_APPROVED",
       "publish_at": "2026-11-18T19:00:00-03:00",
       "media_type": "CAROUSEL",
-      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002193/captapronto/covers/captapronto-2026-11-18-001/kjkmnuzwsumk2k6pkk67.png",
+      "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021607/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/b2lcwe7cxfd78qp1xny1.jpg",
       "media_items": [
-        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002193/captapronto/covers/captapronto-2026-11-18-001/kjkmnuzwsumk2k6pkk67.png",
-        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002193/captapronto/carousels/captapronto-2026-11-18-001/trgkjtmtsdnthgjgnd4t.png",
-        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002194/captapronto/carousels/captapronto-2026-11-18-001/uiqbeiiswkm6tzvys4py.png",
-        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002196/captapronto/carousels/captapronto-2026-11-18-001/l6pdfpeyodub8wpwvbpr.png",
-        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002197/captapronto/carousels/captapronto-2026-11-18-001/glbktmiprxkfesibzpuu.png",
-        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002198/captapronto/carousels/captapronto-2026-11-18-001/y0q4wrurzkvvltorpyy0.png"
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021607/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/b2lcwe7cxfd78qp1xny1.jpg",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021608/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/vlwgqqoqjdgrtsrtfvlg.jpg",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021609/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/zhihluunhjkxsfhyaqpg.jpg",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021610/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/rq9ll5ing3d8xwmgrueb.jpg",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021611/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/rgpuz9ziqgegdul8mvki.jpg",
+        "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021612/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/ditwp11yagqu6jd5wnzd.jpg"
       ],
-      "caption": "Acompanhar uma conversa não significa pressionar por resposta.\n\nQuando existe contexto, acompanhar deixa de parecer insistência e passa a transmitir profissionalismo.\n\nQuer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis #relacionamento #captadordeimóveis #metodocaptapronto",
+      "caption": "Uma boa captação envolve muito mais do que encontrar um imóvel disponível.\n\nNa rotina de campo, pequenos detalhes podem fazer diferença na qualidade de uma abordagem. A preparação antes de sair, a atenção ao ambiente e a maneira de conduzir uma conversa ajudam a construir relações mais profissionais.\n\nE existe algo importante: nem toda situação pede a mesma atitude. Saber observar, adaptar a comunicação e respeitar o momento de cada proprietário faz parte do desenvolvimento de um bom captador.\n\nQual desses pontos você considera mais importante na sua rotina? Conheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis #captadordeimóveis #metodocaptapronto",
       "editorial": {
         "brand": "CAPTAPRONTO",
         "account": "@metodocaptapronto",
         "sequence": 47,
-        "blueprint_id": "followup-01",
+        "blueprint_id": "premium-field-6-2026-11-18",
         "pillar": "pratica",
-        "format": "contraste",
+        "format": "editorial",
         "content_format": "carousel",
         "stage": "ação",
         "objective": "conversion",
@@ -82,22 +83,24 @@
           "cta"
         ],
         "revelation_level": "teaser",
-        "visual_family": "tipografico",
+        "visual_family": "premium-documental",
         "quality_score": 9,
-        "asset_id": "enquanto-voce-pensa-v2",
-        "base_asset_id": "enquanto-voce-pensa-v2",
+        "asset_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+        "base_asset_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
         "asset_width": 2160,
         "asset_height": 2700,
         "master_size": "2160x2700",
         "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
         "visual_variant": 2,
-        "visual_fingerprint": "captapronto-2026-11-18-001:47:enquanto-voce-pensa-v2:2:e23d95f86ba7",
-        "caption_fingerprint": "e99ef989f142a115",
-        "generated_by": "deterministic-visual-engine"
+        "visual_fingerprint": "approved-art-sha256:964c80ed276b4a920896c8e3bb0d83cc553040ad46a0b9b38e73dc723a94cd01",
+        "caption_fingerprint": "35c2c56d4ee836c3",
+        "generated_by": "human_approved_batch",
+        "slide_count": 6,
+        "caption_unit_count": 1,
+        "content_unit_id": "captapronto-2026-11-18-001",
+        "approved_batch_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1"
       },
-      "status": "REJECTED_VISUAL_NOT_PUBLISHED",
-      "rejection_reason": "Artes rejeitadas pelo usuário em 18/11/2026; exigir nova revisão visual premium antes de qualquer publicação.",
-      "visual_approval": "REJECTED_BY_USER"
+      "visual_approval": "APPROVED_BY_USER"
     }
   ]
 }

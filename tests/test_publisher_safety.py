@@ -291,6 +291,28 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertIn("len(new_urls) != 6", engine)
         self.assertIn("post.get('media_type') != replacement.get('media_type')", engine)
 
+    def test_scheduler_has_off_hour_staging_and_19h_fallback(self):
+        from pathlib import Path
+
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn('cron: "17 11,14,17 * * *"', workflow)
+        self.assertIn('cron: "0,30 21-23 * * *"', workflow)
+        self.assertIn('cron: "17 22 * * *"', workflow)
+        self.assertIn('cron: "17 0 * * *"', workflow)
+        self.assertEqual(workflow.count("      - name: Executar publisher"), 1)
+        self.assertNotIn('cron: "0 11 * * *"', workflow)
+
+    def test_insights_lookup_requires_exact_instagram_username(self):
+        from pathlib import Path
+
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn('EXPECTED_INSTAGRAM_USERNAME', workflow)
+        self.assertIn('len(matches) != 1', workflow)
+        self.assertIn('Instagram alvo não encontrado exclusivamente', workflow)
+        self.assertNotIn('pages = matching +', workflow)
+
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}
         post = {"id": "test", "image_url": "https://example.com/image.png",

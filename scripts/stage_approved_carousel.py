@@ -36,7 +36,7 @@ DRY_RUN = os.getenv("DRY_RUN", "false").lower() in {"1", "true", "yes"}
 
 
 def git_blob_hash(data: bytes) -> str:
-    return hashlib.sha1(f"blob {len(data)}\\0".encode("ascii") + data).hexdigest()
+    return hashlib.sha1(f"blob {len(data)}\0".encode("ascii") + data).hexdigest()
 
 
 def validate_batch(batch: dict) -> list[tuple[Path, str]]:

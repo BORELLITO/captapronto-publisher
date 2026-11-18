@@ -13,7 +13,7 @@ from PIL import Image
 
 from scripts.auto_premium import create_caption, generate_daily, validate_generated_manifest
 from scripts.auto_premium_design import DesignQualityError, render_approved_media
-from scripts.auto_premium_sources import candidate_from_api, license_allowed
+from scripts.auto_premium_sources import candidate_from_api, license_allowed, title_context_relevant
 from scripts import stage_approved_carousel as staging
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,6 +63,19 @@ class AutomatedPremiumTests(unittest.TestCase):
             **page, "imageinfo": [{**page["imageinfo"][0], "url": "https://random.invalid/x.jpg"}]
         }, set()))
 
+    def test_rejected_visual_sources_never_reappear_via_search_titles(self):
+        # Actual bad examples observed in GitHub artifact 14476158668.
+        for filename in (
+            "Milky_Way_IR_Spitzer.jpg",
+            "Entrée_Institut_de_France_23_quai_de_Conti.jpg",
+            "Office_with_orchid.jpg",
+        ):
+            self.assertFalse(title_context_relevant(filename), filename)
+        self.assertTrue(title_context_relevant(
+            "Bohaterów Getta residential area in Tomaszów Mazowiecki.jpg"
+        ))
+        self.assertTrue(title_context_relevant("Office notebook and pen.jpg"))
+
     def test_every_topic_has_unique_bounded_carousel_story(self):
         from scripts.editorial_brief import ANGLES
         from scripts.auto_premium_narrative import TOPIC_SCRIPT
@@ -95,6 +108,10 @@ class AutomatedPremiumTests(unittest.TestCase):
                         self.assertEqual(opened.size, (2160, 2700))
                         self.assertEqual(opened.format, "JPEG")
                 self.assertTrue(all(x["geometry_passed"] for x in layouts))
+                for result in layouts:
+                    # Metrics are for headline + body; body must remain >=12 px
+                    # when the 2160 px master is rendered at 360 px width.
+                    self.assertGreaterEqual(result["typography"][-1]["font_size"], 72)
         for photo in samples:
             photo.close()
 

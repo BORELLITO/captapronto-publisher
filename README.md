@@ -47,6 +47,7 @@ Essa política está em `content/editorial_config.json > context_first_contract`
 - O PR roda testes e uma **simulação com imagens reais** de um IMAGE e um CAROUSEL sem Cloudinary/Meta POST. Artefatos de preview disponíveis no GitHub Actions. Isso verifica código e geometria, não equivale à garantia de excelência estética.
 - A execução automática depende da disponibilidade do Wikimedia Commons, Cloudinary, credenciais Meta e GitHub Actions. **Não há garantia técnica de postagem em todos os dias** quando essas dependências falham; a política correta é abortar com segurança, sem publicar dados ou artes inadequados.
 - Protocolo integral vigente: `docs/PROMPT_MASTER_V2_ORIGINAL.txt`; auditoria: `docs/MASTER_V2_AUDIT_2026-11-18.md`; guia operacional: `docs/PREMIUM_DAILY_RUNBOOK.md`.
+- **Diagnóstico visual independente em CI:** `scripts/visual_pixel_probe.py` testa pixels de fotografias reais com FastEmbed CLIP ONNX CPU e grava scores/hashes por imagem; não assina laudos nem autoriza Cloudinary/Meta. O modelo ainda precisa de calibração com fotos aprovadas/rejeitadas. Detalhes em `docs/PIXEL_QA_DIAGNOSTICS_V1.md`.
 
 ## Lote premium aprovado e travas de produção
 

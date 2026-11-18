@@ -406,15 +406,14 @@ jobs:
         run: |
           python - <<'PY'
           import json
-          import subprocess
+          import os
           from datetime import datetime
           from pathlib import Path
           from zoneinfo import ZoneInfo
           request_path = Path("content/approved_batches/2026-11-18-publish-now.json")
-          changed = set(subprocess.check_output(
-              ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"],
-              text=True,
-          ).splitlines())
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          head = event.get("head_commit") or {}
+          changed = set(head.get("added", []) + head.get("modified", []) + head.get("removed", []))
           assert changed == {str(request_path)}, f"Commit excepcional não isolado: {changed}"
           req = json.loads(request_path.read_text(encoding="utf-8"))
           post_id = "captapronto-2026-11-18-001"

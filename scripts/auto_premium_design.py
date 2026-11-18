@@ -18,6 +18,9 @@ PETROL = "#123B43"
 INK = "#101719"
 WHITE = "#F5F1E9"
 ORANGE = "#E56A35"
+TEXT_ORANGE_ON_LIGHT = "#A9401D"  # contrast > 5:1 on off-white
+TEXT_ORANGE_ON_DARK = "#FFAE7A"   # contrast > 6:1 on petrol
+MIN_MOBILE_BODY_PX = 12
 MARGIN = 155
 MAX_RIGHT = W - MARGIN
 MAX_BOTTOM = H - MARGIN
@@ -72,7 +75,7 @@ def _body(draw: ImageDraw.ImageDraw, text: str, x: int, y: int, max_width: int,
           max_height: int, fill: str, preferred: int = 60) -> dict:
     if not text or len(text) > 230:
         raise DesignQualityError("Texto de apoio ausente ou excessivo.")
-    for size in range(preferred, 41, -3):
+    for size in range(max(preferred, MIN_MOBILE_BODY_PX * 6), MIN_MOBILE_BODY_PX * 6 - 1, -3):
         font = _font(size)
         try:
             lines = _text_lines(draw, text, font, max_width)
@@ -114,8 +117,17 @@ def _accent(draw: ImageDraw.ImageDraw, x: int, y: int, width: int = 280) -> None
     draw.rounded_rectangle((x, y, x + width, y + 9), radius=4, fill=ORANGE)
 
 
-def _eyebrow(draw: ImageDraw.ImageDraw, label: str, x: int, y: int, color: str = ORANGE) -> None:
-    draw.text((x, y), label.upper()[:35], font=_font(37, True), fill=color)
+def _eyebrow(draw: ImageDraw.ImageDraw, label: str, x: int, y: int,
+             color: str = TEXT_ORANGE_ON_DARK) -> None:
+    text = label.upper()[:35]
+    if x < MARGIN or y < 140:
+        raise DesignQualityError("Etiqueta editorial fora da área segura.")
+    for size in (66, 63, 60, 57):
+        font = _font(size, True)
+        if x + draw.textlength(text, font=font) <= MAX_RIGHT:
+            draw.text((x, y), text, font=font, fill=color)
+            return
+    raise DesignQualityError("Etiqueta editorial grande demais para o espaço.")
 
 
 def make_frames(brief: dict) -> list[dict]:
@@ -162,17 +174,17 @@ def render_frame(frame: dict, photos: list[Image.Image], index: int, seed: str) 
         textx, textw = (1030, 960) if flip else (155, 990)
         _eyebrow(draw, frame["eyebrow"], textx, 420)
         fields.append(_headline(draw, frame["headline"], textx, 690, textw, 750, WHITE, preferred=115))
-        fields.append(_body(draw, frame["body"], textx, 1660, textw, 520, WHITE, preferred=59))
+        fields.append(_body(draw, frame["body"], textx, 1660, textw, 520, WHITE, preferred=84))
         _accent(draw, textx, 2260)
         _logo(canvas, WHITE)
     elif role == "context":
         canvas = _base(WHITE)
         canvas.paste(_photo(p1, (1150, 290, 2010, 1480)), (1150, 290))
         draw = ImageDraw.Draw(canvas)
-        _eyebrow(draw, frame["eyebrow"], 155, 310)
+        _eyebrow(draw, frame["eyebrow"], 155, 310, color=TEXT_ORANGE_ON_LIGHT)
         fields.append(_headline(draw, frame["headline"], 155, 640, 885, 690, INK, preferred=122))
         _accent(draw, 155, 1440)
-        fields.append(_body(draw, frame["body"], 155, 1670, 1720, 560, INK, preferred=63))
+        fields.append(_body(draw, frame["body"], 155, 1670, 1720, 560, INK, preferred=84))
         _logo(canvas, PETROL)
     elif role == "tension":
         canvas = _base(INK)
@@ -181,16 +193,16 @@ def render_frame(frame: dict, photos: list[Image.Image], index: int, seed: str) 
         draw.rectangle((0, 1400, W, H), fill=INK)
         _eyebrow(draw, frame["eyebrow"], 170, 1550)
         fields.append(_headline(draw, frame["headline"], 170, 1790, 1800, 330, WHITE, preferred=115))
-        fields.append(_body(draw, frame["body"], 170, 2180, 1750, 220, WHITE, preferred=45))
+        fields.append(_body(draw, frame["body"], 170, 2090, 1750, 320, WHITE, preferred=84))
         _logo(canvas, WHITE)
     elif role == "interpretation":
         canvas = _base(WHITE)
         canvas.paste(_photo(p1, (0, 0, 650, H)), (0, 0))
         draw = ImageDraw.Draw(canvas)
-        _eyebrow(draw, frame["eyebrow"], 780, 450)
+        _eyebrow(draw, frame["eyebrow"], 780, 450, color=TEXT_ORANGE_ON_LIGHT)
         fields.append(_headline(draw, frame["headline"], 780, 770, 1220, 520, INK, preferred=115))
         _accent(draw, 780, 1490)
-        fields.append(_body(draw, frame["body"], 780, 1700, 1190, 570, INK, preferred=54))
+        fields.append(_body(draw, frame["body"], 780, 1700, 1190, 570, INK, preferred=84))
         _logo(canvas, PETROL)
     elif role == "turn":
         canvas = _base(PETROL)
@@ -198,15 +210,15 @@ def render_frame(frame: dict, photos: list[Image.Image], index: int, seed: str) 
         draw = ImageDraw.Draw(canvas)
         _eyebrow(draw, frame["eyebrow"], 160, 1360)
         fields.append(_headline(draw, frame["headline"], 160, 1620, 1830, 470, WHITE, preferred=110))
-        fields.append(_body(draw, frame["body"], 160, 2170, 1810, 230, WHITE, preferred=45))
+        fields.append(_body(draw, frame["body"], 160, 2070, 1810, 350, WHITE, preferred=84))
         _logo(canvas, WHITE)
     elif role == "cta":
         canvas = _base(WHITE)
         canvas.paste(_photo(p0, (150, 220, 2010, 1050)), (150, 220))
         draw = ImageDraw.Draw(canvas)
-        _eyebrow(draw, frame["eyebrow"], 170, 1220)
+        _eyebrow(draw, frame["eyebrow"], 170, 1220, color=TEXT_ORANGE_ON_LIGHT)
         fields.append(_headline(draw, frame["headline"], 170, 1510, 1800, 480, INK, preferred=112))
-        fields.append(_body(draw, frame["body"], 170, 2210, 1710, 200, PETROL, preferred=52))
+        fields.append(_body(draw, frame["body"], 170, 2140, 1710, 280, PETROL, preferred=84))
         _accent(draw, 170, 2450, 360)
         _logo(canvas, PETROL)
     else:

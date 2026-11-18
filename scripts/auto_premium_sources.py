@@ -31,8 +31,8 @@ SEARCH_TERMS = {
     "comportamento": ["door", "office desk", "house", "notebook"],
     "erros": ["office desk", "notebook", "door", "house"],
     "preparacao": ["office desk", "notebook", "house", "door"],
-    "posicionamento": ["office desk", "notebook", "door", "house"],
-    "metodo": ["office desk", "notebook", "door", "house"],
+    "posicionamento": ["office desk", "notebook", "desk", "paper"],
+    "metodo": ["office desk", "notebook", "desk", "paper"],
     "pratica": ["house", "office desk", "door", "notebook"],
 }
 DEFAULT_TERMS = ["house", "office desk", "door", "notebook"]

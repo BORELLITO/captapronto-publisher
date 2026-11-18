@@ -53,7 +53,8 @@ def validate_batch(batch: dict) -> list[tuple[Path, str]]:
     media_type = str(batch.get("media_type") or "").upper()
     sequence = batch.get("expected_sequence")
     batch_id = str(batch.get("batch_id") or "")
-    if (batch.get("status") != "HUMAN_APPROVED"
+    automated = batch.get("status") == "AUTO_QA_APPROVED"
+    if (batch.get("status") not in {"HUMAN_APPROVED", "AUTO_QA_APPROVED"}
             or batch.get("account") != "@metodocaptapronto"
             or batch.get("post_id") != f"captapronto-{target}-001"
             or not re.fullmatch(r"CAPTAPRONTO-PREMIUM-\d{4}-\d{2}-\d{2}-V[1-9]\d*", batch_id)
@@ -76,11 +77,15 @@ def validate_batch(batch: dict) -> list[tuple[Path, str]]:
             raise ValueError("Tema ou composição não constam do acervo editorial auditado.")
         if editorial.get("pillar") != topic[1] or editorial.get("series_id") != topic[2]:
             raise ValueError("Pilar/série incompatível com o assunto real do briefing.")
-        approval = batch.get("human_review") or {}
-        if (approval.get("decision") != "APPROVED"
-                or not str(approval.get("review_reference") or "").strip()
-                or not str(approval.get("reviewed_at") or "").strip()):
-            raise ValueError("Novo lote precisa de aprovação visual humana rastreável.")
+        if automated:
+            from scripts.auto_premium import validate_generated_manifest
+            validate_generated_manifest(batch)
+        else:
+            approval = batch.get("human_review") or {}
+            if (approval.get("decision") != "APPROVED"
+                    or not str(approval.get("review_reference") or "").strip()
+                    or not str(approval.get("reviewed_at") or "").strip()):
+                raise ValueError("Novo lote precisa de aprovação visual humana rastreável.")
         design = batch.get("design_qa") or {}
         checks = ("mobile_360px", "text_alignment", "safe_margins", "optical_balance",
                   "proportions_4x5", "brand_logo", "spelling", "rights_review")
@@ -294,7 +299,7 @@ def stage() -> int:
         "visual_fingerprint": visual_fingerprint,
         "caption_fingerprint": caption_fingerprint,
         "approved_batch_id": batch["batch_id"],
-        "generated_by": "human_approved_batch",
+        "generated_by": "automated_premium_batch" if batch.get("status") == "AUTO_QA_APPROVED" else "human_approved_batch",
         "quality_score": 9, "asset_width": 2160, "asset_height": 2700,
     }
     new_post = {
@@ -302,7 +307,7 @@ def stage() -> int:
         "publish_at": publish_at,
         "media_type": batch["media_type"], "image_url": urls[0],
         "media_items": urls, "caption": caption, "editorial": editorial,
-        "visual_approval": "APPROVED_BY_USER",
+        "visual_approval": "APPROVED_BY_AUTOMATED_QA" if batch.get("status") == "AUTO_QA_APPROVED" else "APPROVED_BY_USER",
     }
     validate_content_unit(new_post, config)
     registry = merge_media_registry(registry, entries)

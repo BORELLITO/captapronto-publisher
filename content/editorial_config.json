@@ -469,9 +469,9 @@
       "forbid_reusing_any_approved_base_asset": true,
       "fingerprint_excludes_post_id": true
     },
-    "production_approval_gate": "human_approved_only",
+    "production_approval_gate": "human_or_verified_automation",
     "current_approved_batch": null,
-    "production_gate_note": "Novo dia requer lote original e aprovação visual rastreável; lote de 18/11 é histórico publicado, nunca fonte de reutilização.",
+    "production_gate_note": "Aprovação humana histórica ou criação automática fotográfica licenciada com QA objetivo; não declarar revisão estética humana inexistente; bloquear em falhas.",
     "last_approved_batch": "CAPTAPRONTO-PREMIUM-2026-11-18-V1"
   },
   "archive_policy": {
@@ -516,5 +516,18 @@
     "strict_media_count_from_carousel_rules": true,
     "no_unapproved_style_drift": true,
     "note": "Ao preparar resposta ou conteúdo, consultar o formato e o estado mais recentes: um carrossel com 5 ou 6 artes = um único post e uma única legenda complementar, nunca legendas individuais para cada slide. Não sobrescrever decisões visuais aprovadas."
+  },
+  "auto_publication": {
+    "enabled": true,
+    "engine": "captapronto-auto-photo-editorial-v1",
+    "mode": "one_original_daily_when_source_and_quality_gates_pass",
+    "allow_human_approved_bundles": true,
+    "source_provider": "Wikimedia Commons",
+    "license_policy": "CC0 or explicitly machine-readable public domain only",
+    "factual_policy": "pre-reviewed bounded qualitative editorial phrases; no numeric claims",
+    "design_quality_policy": "geometry, safe margins, official logo, real photos, high resolution and content checks",
+    "credentials_policy": "no new paid API keys",
+    "failure_policy": "no remote POST and preserve unmodified ledger when source/rights/QA unavailable",
+    "publishing_authorization": "user-initiated persistent daily autonomous publication request 2026-11-18"
   }
 }

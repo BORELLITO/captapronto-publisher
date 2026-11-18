@@ -462,7 +462,7 @@ def main() -> int:
         state = load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []})
         published = load_json(PUBLISHED_STATE_PATH, {'published': {}})
         if (REGENERATE_POST_ID and not DRY_RUN
-                and (config.get('visual_engine') or {}).get('production_approval_gate') == 'human_approved_only'):
+                and (config.get('visual_engine') or {}).get('production_approval_gate') in {'human_approved_only', 'human_or_verified_automation'}):
             raise EngineError(
                 'Refresh determinístico antigo desativado em produção premium. '
                 'Prepare novo lote datado, valide as artes e registre aprovação visual rastreável.'
@@ -505,7 +505,7 @@ def main() -> int:
         # Production uses dated premium staging; legacy deterministic visuals are dry-run only.
         # Missing approved artwork is a safe pause, not a reason to fail or publish an inferior asset.
         if (not DRY_RUN and not REGENERATE_POST_ID
-                and (config.get('visual_engine') or {}).get('production_approval_gate') == 'human_approved_only'):
+                and (config.get('visual_engine') or {}).get('production_approval_gate') in {'human_approved_only', 'human_or_verified_automation'}):
             print('PREMIUM_GATE: aguardando lote aprovado; gerador determinístico não faz publicação.')
             return 0
         published_ids = {str(post_id) for post_id in published.get('published', {})}
@@ -543,7 +543,7 @@ def main() -> int:
         if existing_post is not None:
             queue['posts'] = [post for post in queue.get('posts', []) if str(post.get('id', '')).strip() != post_id]
             print(f'Legado detectado para {post_id}; regenerando antes da publicação.')
-        if (config.get('visual_engine', {}).get('production_approval_gate') == 'human_approved_only'
+        if (config.get('visual_engine', {}).get('production_approval_gate') in {'human_approved_only', 'human_or_verified_automation'}
                 and not DRY_RUN):
             raise EngineError('Nenhum lote premium aprovado para esta data: geração determinística antiga bloqueada.')
         post, registry_entries = make_post(config, queue, state, target, slot_index, media_registry)

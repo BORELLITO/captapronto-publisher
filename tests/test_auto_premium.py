@@ -63,6 +63,20 @@ class AutomatedPremiumTests(unittest.TestCase):
             **page, "imageinfo": [{**page["imageinfo"][0], "url": "https://random.invalid/x.jpg"}]
         }, set()))
 
+    def test_every_topic_has_unique_bounded_carousel_story(self):
+        from scripts.editorial_brief import ANGLES
+        from scripts.auto_premium_narrative import TOPIC_SCRIPT
+        self.assertEqual({item[0] for item in ANGLES}, set(TOPIC_SCRIPT))
+        first_headlines = []
+        for topic_id, slides in TOPIC_SCRIPT.items():
+            self.assertEqual(len(slides), 4, topic_id)
+            self.assertEqual(len({part[0] for part in slides}), 4, topic_id)
+            for headline, body in slides:
+                self.assertTrue(8 <= len(headline) <= 85)
+                self.assertTrue(12 <= len(body) <= 200)
+            first_headlines.append(slides[0][0])
+        self.assertEqual(len(first_headlines), len(set(first_headlines)))
+
     def test_original_editorial_renderer_has_one_or_six_files_with_safe_geometry(self):
         samples = [Image.new("RGB", (2350, 2600), color) for color in
                    [(118, 129, 139), (150, 157, 163), (180, 170, 160)]]

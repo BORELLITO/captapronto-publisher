@@ -15,6 +15,9 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from motor_guard import assert_canonical_motor, validate_content_unit
+from scripts.release_guard import (
+    ReleaseHold, check_automated_release, load_visual_review, assert_ig_numeric_binding,
+)
 
 ROOT = Path(__file__).resolve().parent
 assert_canonical_motor()
@@ -230,8 +233,13 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
                     raise PublisherError(f'{post_id}: conteúdo, formato ou sequência divergente do lote aprovado.')
                 try:
                     verified_files = validate_batch(batch)
-                except (OSError, ValueError, KeyError) as exc:
-                    raise PublisherError(f'{post_id}: falha de integridade do lote premium: {exc}') from exc
+                    if source == 'automated_premium_batch':
+                        check_automated_release(
+                            config, batch, verified_files,
+                            load_visual_review(ROOT, match.group(1)),
+                        )
+                except (ReleaseHold, OSError, ValueError, KeyError) as exc:
+                    raise PublisherError(f'{post_id}: PUBLISH_HOLD por QA/arte/manifesto: {exc}') from exc
                 urls = post.get('media_items') or [post.get('image_url')]
                 if len(verified_files) != len(urls):
                     raise PublisherError(f'{post_id}: quantidade de mídias não confere com lote aprovado.')
@@ -569,7 +577,11 @@ def main() -> int:
         normalized_username = username.lstrip('@').strip().lower()
         if normalized_username != EXPECTED_IG_USERNAME:
             raise PublisherError(f'Conta bloqueada: a Meta retornou @{normalized_username or "sem-username"}, esperado @{EXPECTED_IG_USERNAME}.')
-        print(f'Conta selecionada: @{normalized_username}')
+        try:
+            assert_ig_numeric_binding(str(ig_id), os.getenv("CAPTAPRONTO_EXPECTED_IG_ID"))
+        except ReleaseHold as exc:
+            raise PublisherError(str(exc)) from exc
+        print(f'Conta numericamente confirmada: @{normalized_username}')
         for post in sorted(due, key=lambda item: item.get('publish_at') or ''):
             post_id = str(post['id'])
             pending = inflight.get(post_id) or {}

@@ -454,7 +454,12 @@ def finalize_verified_publication(
     editorial = post.get('editorial') or {}
     sequence = editorial.get('sequence')
     if type(sequence) is int and sequence >= 0:
-        editorial_state = load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []})
+        from scripts.editorial_brief import effective_editorial_state
+        editorial_state = effective_editorial_state(
+            load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []}),
+            load_json(QUEUE_PATH, {'posts': []}),
+            state,
+        )
         history = editorial_state.get('history') or []
         if not isinstance(history, list):
             raise PublisherError('Histórico editorial inválido após publicação confirmada.')

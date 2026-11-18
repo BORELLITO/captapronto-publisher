@@ -193,6 +193,16 @@ jobs:
           print(f"Horário diário selecionado: {selected} | fonte={source} | confiança={confidence}")
           print("Evidência: " + " ".join(evidence))
           PY
+      - name: Diagnóstico Meta somente leitura
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true'
+        run: python scripts/meta_preflight.py
+      - name: Arquivar diagnóstico Meta (somente dry-run)
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-meta-readonly-preflight
+          path: reports/meta_preflight.json
+          if-no-files-found: error
       - name: Testar carrossel e registro
         env:
           CONTENT_ENGINE_DRY_RUN: "true"

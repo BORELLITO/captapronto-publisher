@@ -396,10 +396,11 @@ jobs:
       - name: Planejar próximo post
         run: python content_engine.py
       - name: Executar publisher
+        id: publisher
         if: github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == ''
         run: python publisher.py
       - name: Arquivar pacote do post publicado
-        if: success() && env.DRY_RUN != 'true' && env.AUTO_REFRESH_REQUEST != '1' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
+        if: success() && steps.publisher.outputs.published == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: captapronto-post-archive

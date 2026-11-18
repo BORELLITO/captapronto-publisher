@@ -11,6 +11,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from motor_guard import assert_canonical_motor
+from scripts.creative_integrity import (CreativeIntegrityError, check_human_caption, check_novel_concept_source, record_for_post)
 
 ROOT = Path(__file__).resolve().parent
 assert_canonical_motor()
@@ -20,6 +21,7 @@ QUEUE_PATH = ROOT / os.getenv('QUEUE_PATH', 'content/queue.json')
 EDITORIAL_STATE_PATH = ROOT / os.getenv('EDITORIAL_STATE_PATH', 'content/editorial_state.json')
 PUBLISHED_STATE_PATH = ROOT / os.getenv('PUBLISHED_STATE_PATH', 'state/published.json')
 MEDIA_REGISTRY_PATH = ROOT / os.getenv('MEDIA_REGISTRY_PATH', 'content/media_registry.json')
+CREATIVE_LEDGER_PATH = ROOT / 'content/creative_ledger.json'
 DRY_RUN = os.getenv('CONTENT_ENGINE_DRY_RUN', 'false').lower() in {'1', 'true', 'yes'}
 REGENERATE_POST_ID = os.getenv('REGENERATE_POST_ID', '').strip() or os.getenv('AUTO_REFRESH_POST_ID', '').strip()
 REGENERATE_BLUEPRINT_ID = os.getenv('REGENERATE_BLUEPRINT_ID', '').strip()
@@ -48,11 +50,11 @@ BLUEPRINTS = [
     {'id': 'practice-02', 'pillar': 'pratica', 'format': 'contraste', 'stage': 'ação', 'headline': 'ABORDAGEM BOA NÃO PARECE ROTEIRO.', 'body': 'Ela parece atenção aplicada ao momento certo.', 'turn': 'O método dá estrutura sem tirar humanidade da conversa.', 'hashtags': ['#captaçãodeimóveis', '#dicaprofissional', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '🗣️', 'visual_family': 'editorial'},
     {'id': 'errors-02', 'pillar': 'erros', 'format': 'pergunta', 'stage': 'atenção', 'headline': 'VOCÊ ESTÁ OUVINDO OU SÓ ESPERANDO SUA VEZ?', 'body': 'A pressa faz qualquer conversa parecer igual.', 'turn': 'Quem escuta melhor encontra o motivo real antes de oferecer qualquer coisa.', 'hashtags': ['#captaçãodeimóveis', '#comunicação', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '👂', 'visual_family': 'documental'},
     {'id': 'positioning-02', 'pillar': 'posicionamento', 'format': 'impacto', 'stage': 'clareza', 'headline': 'PROFISSIONALISMO É PERCEPÇÃO.', 'body': 'Não basta saber captar. A outra pessoa precisa sentir segurança.', 'turn': 'Cada detalhe da sua presença comunica antes da proposta.', 'hashtags': ['#posicionamentoprofissional', '#captaçãodeimóveis', '#corretordeimóveis', '#metodocaptapronto'], 'emoji': '◼️', 'visual_family': 'objeto'},
-    {'id': 'contexto-01', 'pillar': 'comportamento', 'format': 'cena', 'stage': 'identificação', 'headline': 'O CONTATO NÃO É O COMEÇO.', 'body': 'Antes da mensagem, existe o contexto que você ainda não leu.', 'turn': 'Quem entende o momento chega à conversa com mais respeito e mais chance de ser lembrado.', 'hashtags': ['#captaçãodeimóveis', '#comunicação', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '🧩', 'visual_family': 'documental'},
-    {'id': 'pergunta-03', 'pillar': 'pratica', 'format': 'pergunta', 'stage': 'atenção', 'headline': 'O QUE VOCÊ ESTÁ DEIXANDO SEM RESPOSTA?', 'body': 'Toda conversa interrompida deixa um sinal.', 'turn': 'Organizar o próximo passo evita perder confiança por falta de acompanhamento.', 'hashtags': ['#captaçãodeimóveis', '#dicaprofissional', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '💬', 'visual_family': 'editorial'},
-    {'id': 'street-03', 'pillar': 'rua', 'format': 'observacao', 'stage': 'clareza', 'headline': 'A OPORTUNIDADE NÃO VEM COM PLACA.', 'body': 'Ela aparece nos detalhes que quase todo mundo atravessa sem notar.', 'turn': 'O captador atento transforma observação em conversa — antes que o imóvel vire anúncio.', 'hashtags': ['#captaçãodeimóveis', '#rotinadecaptador', '#mercadoimobiliário', '#metodocaptapronto'], 'emoji': '🔍', 'visual_family': 'objeto'},
-    {'id': 'ebook-01', 'pillar': 'metodo', 'format': 'impacto', 'stage': 'clareza', 'headline': 'UM MÉTODO CABE NA SUA ROTINA.', 'body': 'Você não precisa complicar para começar a captar melhor.', 'turn': 'Precisa de uma estrutura simples o bastante para usar no celular e forte o bastante para sustentar a conversa.', 'hashtags': ['#captaçãodeimóveis', '#organização', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '📱', 'visual_family': 'tipografico'},
-    {'id': 'owner-01', 'pillar': 'posicionamento', 'format': 'reflexao', 'stage': 'desejo', 'headline': 'CONFIANÇA SE CONSTRÓI ANTES DA CHAVE.', 'body': 'O proprietário percebe quando você chega preparado.', 'turn': 'Clareza, presença e acompanhamento valem mais do que uma promessa bonita.', 'hashtags': ['#posicionamentoprofissional', '#captaçãodeimóveis', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '🔑', 'visual_family': 'editorial'},
+    {'id': 'contexto-01', 'pillar': 'comportamento', 'format': 'cena', 'stage': 'identificação', 'headline': 'O CONTATO NÃO É O COMEÇO.', 'body': 'Antes da mensagem, existe o contexto que você ainda não leu.', 'turn': 'Quem entende o momento chega à conversa com mais respeito e mais chance de ser lembrado.', 'hashtags': ['#captaçãodeimóveis', '#comunicação', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '🧩', 'visual_family': 'documental', 'caption_intro': 'Uma mensagem enviada na hora errada pode desperdiçar uma conversa que nem começou.', 'caption_development': 'Antes de abordar alguém, observe o momento e o que essa pessoa já demonstrou precisar. Informação relevante dá sentido ao contato, sem pressão.'},
+    {'id': 'pergunta-03', 'pillar': 'pratica', 'format': 'pergunta', 'stage': 'atenção', 'headline': 'O QUE VOCÊ ESTÁ DEIXANDO SEM RESPOSTA?', 'body': 'Toda conversa interrompida deixa um sinal.', 'turn': 'Organizar o próximo passo evita perder confiança por falta de acompanhamento.', 'hashtags': ['#captaçãodeimóveis', '#dicaprofissional', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '💬', 'visual_family': 'editorial', 'caption_intro': 'Tem contato que não pede insistência: pede atenção ao detalhe que ficou em aberto.', 'caption_development': 'Uma dúvida, uma condição ou um prazo mencionado merecem um retorno claro. Acompanhamento não é repetir a pergunta; é mostrar que você escutou.'},
+    {'id': 'street-03', 'pillar': 'rua', 'format': 'observacao', 'stage': 'clareza', 'headline': 'A OPORTUNIDADE NÃO VEM COM PLACA.', 'body': 'Ela aparece nos detalhes que quase todo mundo atravessa sem notar.', 'turn': 'O captador atento transforma observação em conversa — antes que o imóvel vire anúncio.', 'hashtags': ['#captaçãodeimóveis', '#rotinadecaptador', '#mercadoimobiliário', '#metodocaptapronto'], 'emoji': '🔍', 'visual_family': 'objeto', 'caption_intro': 'Você pode passar pela mesma rua todos os dias e continuar sem perceber o que mudou.', 'caption_development': 'Uma fachada em reforma ou uma mudança de rotina são pistas, não certezas. Registrar contexto ajuda a abordar com respeito e critério.'},
+    {'id': 'ebook-01', 'pillar': 'metodo', 'format': 'impacto', 'stage': 'clareza', 'headline': 'UM MÉTODO CABE NA SUA ROTINA.', 'body': 'Você não precisa complicar para começar a captar melhor.', 'turn': 'Precisa de uma estrutura simples o bastante para usar no celular e forte o bastante para sustentar a conversa.', 'hashtags': ['#captaçãodeimóveis', '#organização', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '📱', 'visual_family': 'tipografico', 'caption_intro': 'Organização só ajuda quando você consegue aplicá-la entre uma visita e outra.', 'caption_development': 'Um registro claro do que foi observado e combinado reduz a necessidade de reconstruir cada conversa. O essencial é tornar o próximo passo mais simples.'},
+    {'id': 'owner-01', 'pillar': 'posicionamento', 'format': 'reflexao', 'stage': 'desejo', 'headline': 'CONFIANÇA SE CONSTRÓI ANTES DA CHAVE.', 'body': 'O proprietário percebe quando você chega preparado.', 'turn': 'Clareza, presença e acompanhamento valem mais do que uma promessa bonita.', 'hashtags': ['#posicionamentoprofissional', '#captaçãodeimóveis', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '🔑', 'visual_family': 'editorial', 'caption_intro': 'Na primeira conversa, a outra pessoa avalia mais do que aquilo que você diz.', 'caption_development': 'Pontualidade, atenção aos detalhes e clareza sobre o próximo passo sinalizam respeito ao tempo do proprietário. Isso não garante a captação, mas fortalece a relação.'},
     {'id': 'followup-01', 'pillar': 'pratica', 'format': 'contraste', 'stage': 'ação', 'headline': 'FOLLOW-UP NÃO É COBRANÇA.', 'body': 'É cuidado com o próximo passo da conversa.', 'turn': 'Quando existe contexto, acompanhar deixa de parecer insistência e passa a transmitir profissionalismo.', 'hashtags': ['#captaçãodeimóveis', '#relacionamento', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '↩️', 'visual_family': 'documental', 'caption_intro': 'Acompanhar uma conversa não significa pressionar por resposta.', 'carousel_slides': [
         {'eyebrow': 'CONTEXTO', 'headline': 'UM RETORNO PODE SER CUIDADO.', 'body': 'A conversa continua melhor quando você lembra do que foi importante para o proprietário.'},
         {'eyebrow': 'O EQUÍVOCO', 'headline': 'COBRAR NÃO É ACOMPANHAR.', 'body': 'Uma mensagem sem contexto pode soar como pressão.'},
@@ -61,7 +63,7 @@ BLUEPRINTS = [
         {'eyebrow': 'PRÓXIMO PASSO', 'headline': 'CLAREZA EM CADA CONTATO.', 'body': 'Conheça o CAPTAPRONTO. Link na bio.'},
     ]},
     {'id': 'fieldnote-01', 'pillar': 'rua', 'format': 'cena', 'stage': 'identificação', 'headline': 'OBSERVAR É UMA FORMA DE PROSPECTAR.', 'body': 'A rua não entrega apenas imóveis; ela entrega mudanças.', 'turn': 'Registre os sinais, entenda o contexto e escolha melhor quando iniciar a conversa.', 'hashtags': ['#captaçãodeimóveis', '#observação', '#rotinadecaptador', '#metodocaptapronto'], 'emoji': '📓', 'visual_family': 'objeto'},
-    {'id': 'conversion-01', 'pillar': 'preparacao', 'format': 'reflexao', 'stage': 'ação', 'headline': 'A ORGANIZAÇÃO APARECE NA CONVERSA.', 'body': 'Ela aparece no que você pergunta, registra e retoma.', 'turn': 'O CAPTAPRONTO foi pensado para transformar intenção em uma rotina de captação mais clara.', 'hashtags': ['#captaçãodeimóveis', '#preparaçãoprofissional', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '✅', 'visual_family': 'editorial'},
+    {'id': 'conversion-01', 'pillar': 'preparacao', 'format': 'reflexao', 'stage': 'ação', 'headline': 'A ORGANIZAÇÃO APARECE NA CONVERSA.', 'body': 'Ela aparece no que você pergunta, registra e retoma.', 'turn': 'O CAPTAPRONTO foi pensado para transformar intenção em uma rotina de captação mais clara.', 'hashtags': ['#captaçãodeimóveis', '#preparaçãoprofissional', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '✅', 'visual_family': 'editorial', 'caption_intro': 'A diferença entre lembrar e acompanhar está no que você registra.', 'caption_development': 'Quando informações importantes não se perdem, você retoma cada contato de forma mais útil e transparente. A proposta do CAPTAPRONTO é ajudar a transformar atenção em rotina.'},
 ]
 
 
@@ -170,11 +172,17 @@ def slot_target(now_local: datetime, slots: list[str], requested: str | None = N
 
 
 def build_caption(blueprint: dict[str, Any], cta: str) -> str:
-    intro = str(blueprint.get('caption_intro') or blueprint['body']).strip()
+    intro = str(blueprint.get('caption_intro') or '').strip()
+    development = str(blueprint.get('caption_development') or blueprint.get('turn') or '').strip()
+    if not intro or not development or not intro.endswith(('.', '!', '?')) or not development.endswith(('.', '!', '?')):
+        raise EngineError('Legenda sem abertura e desenvolvimento exclusivos; escrever copy humana antes da arte.')
+    cta = cta.strip().rstrip('✅').strip()
+    if cta and not cta.endswith(('.', '!', '?')):
+        cta += '.'
     return (f"{intro}\n\n"
-            f"{blueprint['turn']}\n\n"
+            f"{development}\n\n"
             f"{cta}\n\n"
-            f"{' '.join(blueprint['hashtags'][:6])}")
+            f"{' '.join(blueprint['hashtags'][:5])}")
 
 
 def is_canonical_post(post: dict[str, Any]) -> bool:
@@ -206,44 +214,30 @@ def load_history(state: dict[str, Any], queue: dict[str, Any]) -> list[dict[str,
     return history[-30:]
 
 
-def choose_blueprint(history: list[dict[str, Any]], sequence: int) -> dict[str, Any]:
-    recent_ids = {item.get('blueprint_id') for item in history[-8:]}
-    recent_pillars = {item.get('pillar') for item in history[-4:]}
-    recent_formats = {item.get('format') for item in history[-4:]}
-    cycle_reset = load_json(CYCLE_RESET_PATH, {})
-    fresh_ids = {str(value).strip() for value in cycle_reset.get('fresh_blueprint_ids', []) if str(value).strip()}
-    used_ids = {str(item.get('blueprint_id', '')).strip() for item in history if str(item.get('blueprint_id', '')).strip()}
-    fresh_candidates = [item for item in BLUEPRINTS if item['id'] in fresh_ids and item['id'] not in used_ids]
-    if fresh_candidates:
-        return fresh_candidates[sequence % len(fresh_candidates)]
-    offset = sequence % len(BLUEPRINTS)
-    ordered = BLUEPRINTS[offset:] + BLUEPRINTS[:offset]
-
-    def score(item: dict[str, Any]) -> tuple[int, int]:
-        value = (100 if item['id'] not in recent_ids else 0) + (20 if item['pillar'] not in recent_pillars else 0) + (10 if item['format'] not in recent_formats else 0)
-        return value, -ordered.index(item)
-
-    return max(ordered, key=score)
+def choose_blueprint(history: list[dict[str, Any]], sequence: int, ledger: dict | None = None) -> dict[str, Any]:
+    used = {str(item.get('blueprint_id') or '') for item in history + (ledger or {}).get('records', [])}
+    available = [item for item in BLUEPRINTS if item['id'] not in used and item.get('caption_intro') and item.get('caption_development')]
+    if not available:
+        raise CreativeIntegrityError('NEEDS_ORIGINAL_BRIEF: todas as pautas disponíveis já foram utilizadas; criar novas.')
+    offset = sequence % len(available)
+    return available[offset]
 
 
-def choose_asset(assets: list[dict[str, Any]], blueprint: dict[str, Any], history: list[dict[str, Any]], sequence: int, config: dict[str, Any]) -> dict[str, Any]:
-    anti_similarity = (config.get('senior_design_gate') or {}).get('anti_similarity') or {}
-    try:
-        same_asset_gap = max(4, int(anti_similarity.get('same_asset_gap', 4)))
-    except (TypeError, ValueError):
-        same_asset_gap = 4
-    recent_assets = {item.get('asset_id') for item in history[-same_asset_gap:]}
-    recent_families = {item.get('visual_family') for item in history[-3:]}
-    allowed = [asset for asset in assets if blueprint['id'] in asset.get('allowed_blueprints', [])]
-    pool = allowed or assets
-    fresh = [asset for asset in pool if asset.get('id') not in recent_assets]
-    if not fresh and allowed:
-        # Não repete a mesma arte só porque um blueprint ficou com banco restrito.
-        pool = assets
-        fresh = [asset for asset in pool if asset.get('id') not in recent_assets]
-    varied = [asset for asset in fresh if asset.get('visual_family') not in recent_families]
-    candidates = varied or fresh or pool
-    return candidates[sequence % len(candidates)]
+def choose_asset(assets: list[dict[str, Any]], blueprint: dict[str, Any], history: list[dict[str, Any]], sequence: int, config: dict[str, Any], ledger: dict | None = None) -> dict[str, Any]:
+    prior = history + (ledger or {}).get('records', [])
+    used = {str(item.get('base_asset_id') or item.get('asset_id') or '') for item in prior}
+    eligible = [
+        asset for asset in assets
+        if asset.get('approved') is True
+        and asset.get('premium_source') is True
+        and asset.get('id') not in used
+        and asset.get('source_sha256')
+        and asset.get('scene_dhash')
+        and (not asset.get('allowed_blueprints') or blueprint['id'] in asset['allowed_blueprints'])
+    ]
+    if not eligible:
+        raise CreativeIntegrityError('NEEDS_FRESH_APPROVED_MEDIA: nenhuma fotografia inédita aprovada disponível; não reciclar backgrounds.')
+    return eligible[sequence % len(eligible)]
 
 
 def choose_objective(config: dict[str, Any], history: list[dict[str, Any]], sequence: int) -> dict[str, Any]:
@@ -378,13 +372,14 @@ def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]]
 def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, Any], target: datetime, slot_index: int, media_registry: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     assets = load_assets()
     history = load_history(state, queue)
+    ledger = load_json(CREATIVE_LEDGER_PATH, {'records': []})
     sequence = int(REGENERATE_SEQUENCE) if REGENERATE_SEQUENCE else int(state.get('sequence', 0))
     if REGENERATE_BLUEPRINT_ID:
         blueprint = next((item for item in BLUEPRINTS if item.get('id') == REGENERATE_BLUEPRINT_ID), None)
         if blueprint is None:
             raise EngineError(f'Blueprint de substituição inexistente: {REGENERATE_BLUEPRINT_ID}')
     else:
-        blueprint = choose_blueprint(history, sequence)
+        blueprint = choose_blueprint(history, sequence, ledger)
     media_type = REGENERATE_MEDIA_TYPE or choose_media_type(config, slot_index, sequence)
     if media_type not in {'IMAGE', 'CAROUSEL'}:
         raise EngineError(f'Formato de substituição inválido: {media_type}')
@@ -395,12 +390,19 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
         if asset is None:
             raise EngineError(f'Arte de substituição inexistente: {REGENERATE_ASSET_ID}')
     else:
-        asset = choose_asset(assets, blueprint, history, sequence, config)
+        asset = choose_asset(assets, blueprint, history, sequence, config, ledger)
     ctas = config.get('cta_variants') or []
     if not ctas:
         raise EngineError('Nenhum CTA configurado.')
     cta = ctas[sequence % len(ctas)]
     caption = build_caption(blueprint, cta)
+    art_phrases = [blueprint['headline'], blueprint['body']]
+    for slide in blueprint.get('carousel_slides', []):
+        art_phrases.extend([str(slide.get('headline') or ''), str(slide.get('body') or '')])
+    prior_captions = [str(item.get('caption') or '') for item in queue.get('posts', []) if item.get('id') != REGENERATE_POST_ID]
+    prior_captions.extend(str(item.get('caption') or '') for item in ledger.get('records', []) if item.get('post_id') != REGENERATE_POST_ID)
+    check_human_caption(caption, art_phrases, [p for p in prior_captions if p], emoji_limit=1)
+    check_novel_concept_source(blueprint['id'], asset, history, ledger, excluding_post_id=REGENERATE_POST_ID or None)
     caption_fingerprint = hashlib.sha256(' '.join(caption.lower().split()).encode('utf-8')).hexdigest()[:16]
     post_id = f'captapronto-{target.strftime("%Y-%m-%d")}-{slot_index + 1:03d}'
     from carousel_renderer import render_carousel, render_cover
@@ -414,7 +416,8 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
     slide_roles = (config.get('carousel_rules') or {}).get('roles', ['cover', 'context', 'tension', 'interpretation', 'turn', 'cta']) if media_type == 'CAROUSEL' else ['single']
     visual_variant = cover_entry.get('visual_variant') if cover_entry else 'library-fallback-dry-run'
     renderer_hash = hashlib.sha256((ROOT / 'carousel_renderer.py').read_bytes()).hexdigest()[:12]
-    visual_fingerprint = f"{post_id}:{sequence}:{asset['id']}:{visual_variant}:{renderer_hash}"
+    raw_visual_identity = f"{asset['source_sha256']}:{asset['scene_dhash']}:{blueprint['id']}:{visual_variant}:{renderer_hash}"
+    visual_fingerprint = hashlib.sha256(raw_visual_identity.encode('utf-8')).hexdigest()[:24]
     editorial = {
         'brand': 'CAPTAPRONTO', 'account': '@metodocaptapronto', 'sequence': sequence, 'blueprint_id': blueprint['id'],
         'pillar': blueprint['pillar'], 'format': blueprint['format'], 'content_format': media_type.lower(), 'stage': blueprint['stage'],
@@ -423,7 +426,9 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
         'visual_family': asset.get('visual_family', blueprint['visual_family']), 'quality_score': 9,
         'asset_id': asset['id'], 'base_asset_id': asset['id'], 'asset_width': 2160, 'asset_height': 2700,
         'master_size': '2160x2700', 'cta': cta, 'visual_variant': visual_variant, 'visual_fingerprint': visual_fingerprint,
-        'caption_fingerprint': caption_fingerprint,
+        'caption_fingerprint': caption_fingerprint, 'headline': blueprint['headline'],
+        'source_sha256': asset['source_sha256'], 'scene_dhash': asset['scene_dhash'],
+        'premium_integrity_v2': True,
         'generated_by': 'deterministic-visual-engine',
     }
     post = {'id': post_id, 'enabled': True, 'publish_at': target.isoformat(), 'media_type': media_type, 'image_url': cover_url, 'media_items': media_items, 'caption': caption, 'editorial': editorial}
@@ -545,6 +550,9 @@ def main() -> int:
         })
         save_json(QUEUE_PATH, queue)
         save_json(EDITORIAL_STATE_PATH, state)
+        ledger = load_json(CREATIVE_LEDGER_PATH, {'schema_version': 1, 'records': []})
+        ledger.setdefault('records', []).append(record_for_post(post, next(asset for asset in assets if asset['id'] == post['editorial']['base_asset_id'])))
+        save_json(CREATIVE_LEDGER_PATH, ledger)
         if REFRESH_UNPUBLISHED_ONLY and REGENERATE_POST_ID:
             request_path = ROOT / 'content' / 'refresh_request.json'
             refresh = load_json(request_path, {})
@@ -554,6 +562,9 @@ def main() -> int:
                 refresh['new_visual_fingerprint'] = post['editorial']['visual_fingerprint']
                 save_json(request_path, refresh)
         print(f"Criado: {post['id']} | {post['editorial']['pillar']} | {post['editorial']['format']} | deterministic-visual-engine")
+        return 0
+    except CreativeIntegrityError as exc:
+        print(f'CREATIVE_SUPPLY_GATE: {exc} | Nenhum post repetido será criado.', file=sys.stderr)
         return 0
     except (EngineError, KeyError, TypeError, ValueError) as exc:
         print(f'MOTOR BLOQUEADO: {exc}', file=sys.stderr)

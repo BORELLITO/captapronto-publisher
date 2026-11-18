@@ -82,7 +82,7 @@ class MasterV2ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ReleaseHold, "legenda alterada"):
                 check_automated_release(self.config, altered, self.images, review)
             altered = {**self.batch, "account": "@another_account"}
-            with self.assertRaisesRegex(ReleaseHold, "laudo visual"):
+            with self.assertRaisesRegex(ReleaseHold, "conta do lote"):
                 check_automated_release(self.config, altered, self.images, review)
 
     def test_unsigned_forged_or_untrusted_review_rejected(self):

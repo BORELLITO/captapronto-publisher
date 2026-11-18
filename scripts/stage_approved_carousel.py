@@ -9,7 +9,7 @@ import hashlib
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, datetime as stable_datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -87,7 +87,7 @@ def approved_publish_at(config: dict, target_date: str) -> str:
     chosen = str(policy.get("current_slot") or "")
     if policy.get("selected_for_date") != target_date or chosen not in candidates:
         chosen = fallback
-    target = datetime.fromisoformat(f"{target_date}T{chosen}:00-03:00")
+    target = stable_datetime.fromisoformat(f"{target_date}T{chosen}:00-03:00")
     if target.utcoffset().total_seconds() != -10800:
         raise ValueError("Fuso horário de publicação inesperado.")
     return target.isoformat()
@@ -119,7 +119,7 @@ def stage() -> int:
     if now.date().isoformat() != batch["date"]:
         print("Historical/future approval batch: no staging needed on this date.")
         return 0
-    if now >= datetime.fromisoformat(publish_at):
+    if now >= stable_datetime.fromisoformat(publish_at):
         print("BATCH_NOT_ELIGIBLE: janela adaptativa alcançada sem staging aprovado.", file=sys.stderr)
         return 1
 

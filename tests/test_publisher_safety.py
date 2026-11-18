@@ -318,10 +318,9 @@ class PublicationSafetyTests(unittest.TestCase):
 
         workflow = (Path(__file__).resolve().parents[1] /
                     ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
-        self.assertIn('cron: "17 11,14,17 * * *"', workflow)
-        self.assertIn('cron: "0,30 21-23 * * *"', workflow)
-        self.assertIn('cron: "17 22 * * *"', workflow)
-        self.assertIn('cron: "17 0 * * *"', workflow)
+        for window in ("17 11", "37 11", "37 14", "37 17", "37 21", "7 22", "37 23"):
+            self.assertIn(f'cron: "{window} * * *"', workflow)
+        self.assertIn('"19:00"', (Path(__file__).resolve().parents[1] / "content" / "editorial_config.json").read_text(encoding="utf-8"))
         self.assertEqual(workflow.count("      - name: Executar publisher"), 1)
         self.assertNotIn('cron: "0 11 * * *"', workflow)
 
@@ -569,6 +568,22 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertIn("github.event_name != 'push'", wf)
         self.assertIn('branches:\n      - main', wf)
         self.assertIn("published == 'true'", wf)
+
+    def test_approved_batch_schedule_prefers_researched_slot_then_fallback(self):
+        from scripts.stage_approved_carousel import approved_publish_at
+
+        base = {
+            "cadence": {"time_policy": {
+                "selected_for_date": "2026-11-18",
+                "current_slot": "14:30",
+                "candidate_windows": ["08:30", "14:30", "19:00"],
+                "fallback_slot": "19:00",
+            }}
+        }
+        self.assertEqual(approved_publish_at(base, "2026-11-18"), "2026-11-18T14:30:00-03:00")
+        self.assertEqual(approved_publish_at(base, "2026-11-19"), "2026-11-19T19:00:00-03:00")
+        base["cadence"]["time_policy"]["current_slot"] = "13:30"
+        self.assertEqual(approved_publish_at(base, "2026-11-18"), "2026-11-18T19:00:00-03:00")
 
     def test_approved_premium_staging_full_integration_without_external_writes(self):
         from copy import deepcopy

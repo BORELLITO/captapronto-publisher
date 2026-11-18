@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.auto_premium_design import render_approved_media
-from scripts.auto_premium_sources import DEFAULT_TERMS, SEARCH_TERMS, download_photograph, search_sources
+from scripts.auto_premium_sources import DEFAULT_TERMS, SEARCH_TERMS, download_photograph, search_sources, load_usable_photographs
 from scripts.editorial_brief import effective_editorial_state, make_brief, next_available_day
 
 
@@ -36,11 +36,11 @@ def main() -> int:
         sim_state = {"sequence": sequence, "history": state.get("history", [])}
         brief = make_brief(test_date, sim_state, queue, published, config)
         needed = 1 if brief["media_type"] == "IMAGE" else 3
-        sources = search_sources(
+        candidates = search_sources(
             SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS), set(),
             needed, test_date.isoformat()
         )
-        photos = [download_photograph(s) for s in sources]
+        sources, photos = load_usable_photographs(candidates, needed, download_photograph)
         try:
             slides, checks = render_approved_media(
                 brief, photos,

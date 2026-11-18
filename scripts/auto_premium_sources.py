@@ -60,7 +60,9 @@ def clean_text(raw: str, max_chars: int = 120) -> str:
 
 def license_allowed(ext: dict) -> bool:
     short = clean_text((ext.get("LicenseShortName") or {}).get("value", "")).upper()
-    uri = str((ext.get("LicenseUrl") or {}).get("value", ""))
+    uri = str((ext.get("LicenseUrl") or {}).get("value", "")).replace(
+        "http://creativecommons.org/", "https://creativecommons.org/", 1
+    )
     copyright_flag = str((ext.get("Copyrighted") or {}).get("value", "")).lower()
     if short in {"CC0", "CC0 1.0"} and uri.startswith("https://creativecommons.org/publicdomain/zero/1.0"):
         return True
@@ -92,6 +94,9 @@ def candidate_from_api(page: dict, disallowed: set[str]) -> dict | None:
         "portrait", "selfie", "people", "person", "wedding", "woman", "man ",
         "police", "soldier", "child", "face", "crowd", "poster", "logo", "banner",
         "advertisement", "screenshot", "watermark", "album", "newspaper",
+        "mosque", "islamic", "siwa", "fez", "egypt", "morocco", "marrakech",
+        "cathedral", "temple", "church", "medieval", "ancient", "ruin",
+        "allegedly", "human skin", "violence", "hospital", "cemetery",
     )):
         return None
     sha1 = str(info.get("sha1") or "").lower()
@@ -111,7 +116,9 @@ def candidate_from_api(page: dict, disallowed: set[str]) -> dict | None:
         "width": int(info["width"]),
         "height": int(info["height"]),
         "license_name": license_name,
-        "license_url": str((meta.get("LicenseUrl") or {}).get("value") or ""),
+        "license_url": str((meta.get("LicenseUrl") or {}).get("value") or "").replace(
+            "http://creativecommons.org/", "https://creativecommons.org/", 1
+        ),
         "artist": attribution,
         "provider": "Wikimedia Commons",
     }

@@ -92,12 +92,34 @@ RISK_SCENES = {
         "A church, mosque or cathedral with religious architecture.",
         "A religious temple exterior and decorated historic sacred facade.",
     ),
+    "computer_workstation": (
+        "A software developer desk with a large computer monitor showing programming code.",
+        "An office desk with laptop and two computer screens, cables and electronics.",
+    ),
+    "welcome_sign": (
+        "Close-up photo of a large WELCOME sign painted on a white wooden board.",
+        "A decorative Welcome sign attached to a doorway.",
+    ),
+    "ornate_historic_door": (
+        "A tall ornate wooden cathedral door surrounded by ancient stone carvings and statues.",
+        "A historic church or palace entrance with elaborate stone architecture.",
+    ),
+    "barn_padlock": (
+        "An old rusty padlock hanging from a metal latch on a weathered barn door.",
+        "A metal security lock on an ancient rough wooden barn gate.",
+    ),
 }
 
 # Clear policy separation: this threshold is just a *flag* criterion.
 # No score means APPROVED, and no category absence proves absence of a logo.
 MAX_SOURCE_PHOTOS = 8
 MAX_IMAGE_BYTES = 18_000_000
+# Independent metadata cross-check supplements CLIP, never substitutes pixel review.
+KNOWN_SCENE_MISMATCHES = (
+    "welcome sign", "lisbon", "portugal", "barn", "padlock",
+    "ancient door", "cathedral", "computer monitor", "two monitors",
+    "software developer", "programming", "coding workstation",
+)
 
 
 def sha256_image(path: Path) -> str:
@@ -184,11 +206,12 @@ def audit_smoke_report(smoke: list[dict], root: Path,
         paths = entry.get("source_local_paths") or []
         families = entry.get("scene_families") or []
         pages = entry.get("source_pages") or []
-        if not paths or len(paths) != len(families) or len(paths) != len(pages):
+        titles = entry.get("source_titles") or [""] * len(paths)
+        if not paths or not (len(paths) == len(families) == len(pages) == len(titles)):
             raise ValueError("Source photographs must be present and mapped to scene families.")
         if len(paths) > MAX_SOURCE_PHOTOS:
             raise ValueError("Excessive number of images.")
-        for index, (file_name, family, page) in enumerate(zip(paths, families, pages), 1):
+        for index, (file_name, family, page, title) in enumerate(zip(paths, families, pages, titles), 1):
             rel = Path(file_name)
             if rel.is_absolute() or ".." in rel.parts or rel.suffix.lower() not in {".jpg", ".jpeg"}:
                 raise ValueError("Invalid relative source photograph path.")
@@ -202,6 +225,7 @@ def audit_smoke_report(smoke: list[dict], root: Path,
                 "path": rel.as_posix(),
                 "source_sha256": sha,
                 "source_page": str(page),
+                "source_title": str(title)[:180],
                 "family": str(family),
                 "absolute_path": p,
             })
@@ -213,6 +237,15 @@ def audit_smoke_report(smoke: list[dict], root: Path,
     observations = []
     for image_emb, sample in zip(image_embs, samples):
         scored = compare_embedding(list(image_emb), text_embs, sample["family"])
+        title_norm = " ".join(sample["source_title"].lower().replace("_", " ").split())
+        matches = [term for term in KNOWN_SCENE_MISMATCHES if term in title_norm]
+        if matches:
+            scored = {
+                **scored,
+                "finding": "FLAGGED_FOR_REVIEW",
+                "reason": "METADATA_SCENE_CONFLICT",
+                "metadata_match": matches,
+            }
         observations.append({
             **{k: v for k, v in sample.items() if k != "absolute_path"},
             **scored,

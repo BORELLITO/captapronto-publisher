@@ -469,9 +469,9 @@
       "forbid_reusing_any_approved_base_asset": true,
       "fingerprint_excludes_post_id": true
     },
-    "production_approval_gate": "human_or_verified_automation",
+    "production_approval_gate": "human_approved_only",
     "current_approved_batch": null,
-    "production_gate_note": "Aprovação humana histórica ou criação automática fotográfica licenciada com QA objetivo; não declarar revisão estética humana inexistente; bloquear em falhas.",
+    "production_gate_note": "PUBLISH_HOLD for automated art: synthetic CI/geometry is not independently verified visual approval; keep historic HUMAN_APPROVED available, do not regenerate rejected art.",
     "last_approved_batch": "CAPTAPRONTO-PREMIUM-2026-11-18-V1"
   },
   "archive_policy": {
@@ -518,7 +518,7 @@
     "note": "Ao preparar resposta ou conteúdo, consultar o formato e o estado mais recentes: um carrossel com 5 ou 6 artes = um único post e uma única legenda complementar, nunca legendas individuais para cada slide. Não sobrescrever decisões visuais aprovadas."
   },
   "auto_publication": {
-    "enabled": true,
+    "enabled": false,
     "engine": "captapronto-auto-photo-editorial-v1",
     "mode": "one_original_daily_when_source_and_quality_gates_pass",
     "allow_human_approved_bundles": true,
@@ -528,6 +528,8 @@
     "design_quality_policy": "geometry, safe margins, official logo, real photos, high resolution and content checks",
     "credentials_policy": "no new paid API keys",
     "failure_policy": "no remote POST and preserve unmodified ledger when source/rights/QA unavailable",
-    "publishing_authorization": "user-initiated persistent daily autonomous publication request 2026-11-18"
+    "publishing_authorization": "user-initiated persistent daily autonomous publication request 2026-11-18",
+    "hold_reason": "P0 visual authorization and license/source audit, PROMPT MASTER V2, 2026-11-18; no autonomous Instagram POST until image-based QA and identity gates are verified",
+    "hold_scope": "automated_premium_batch_only; approved historic human batches retained"
   }
 }

@@ -465,7 +465,7 @@ jobs:
                     'account':'@metodocaptapronto','scheduled_for':p['publish_at'],
                     'visual_fingerprint':p['editorial']['visual_fingerprint'],
                     'caption':p['caption'], 'media':entries}
-          (root/'media-manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
+          (root/'media-manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           print('MEDIA_QA_PASSED: 6/6, 2160x2700, SHA256 únicos, logo e tipografia verificadas em testes determinísticos.')
           PY
       - name: Guardar pacote de artes da revisão

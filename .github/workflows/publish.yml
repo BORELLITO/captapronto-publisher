@@ -1,6 +1,9 @@
 name: CAPTAPRONTO Publisher
 
 on:
+  push:
+    branches:
+      - fix/2026-11-18-refresh-date-theme
   schedule:
     - cron: "0 11 * * *"
     - cron: "0 14 * * *"
@@ -67,9 +70,9 @@ jobs:
       CLOUDINARY_UPLOAD_PRESET: "captapronto_auto"
       EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
       CAPTAPRONTO_MOTOR_ID: "captapronto-one-engine-v1"
-      DRY_RUN: "${{ inputs.dry_run || 'false' }}"
+      DRY_RUN: "${{ github.event_name == 'push' && 'true' || inputs.dry_run || 'false' }}"
       PUBLISH_NOW: "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' && inputs.refresh_unpublished_post_id == '' }}"
-      CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
+      CONTENT_ENGINE_DRY_RUN: "${{ github.event_name == 'push' && 'true' || inputs.dry_run || 'false' }}"
       REGENERATE_POST_ID: "${{ inputs.refresh_unpublished_post_id || inputs.replacement_post_id || '' }}"
       REFRESH_UNPUBLISHED_ONLY: "${{ github.event_name == 'workflow_dispatch' && inputs.refresh_unpublished_post_id != '' }}"
       REPLACE_REMOTE_ID: "${{ inputs.replacement_remote_id || '' }}"

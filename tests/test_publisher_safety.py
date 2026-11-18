@@ -268,6 +268,29 @@ class PublicationSafetyTests(unittest.TestCase):
             self.assertEqual(publisher.main(), 0)
             do_publish.assert_called_once()
 
+    def test_refresh_contract_preserves_original_subject_and_asset(self):
+        from pathlib import Path
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        for expression in (
+            "REGENERATE_BLUEPRINT_ID={blueprint}",
+            "REGENERATE_ASSET_ID={asset}",
+            "REGENERATE_SEQUENCE={sequence}",
+            "REGENERATE_MEDIA_TYPE={media_type}",
+            "if blueprint != 'followup-01' or media_type != 'CAROUSEL':",
+            "data['status'] = 'EXPIRED'",
+            "env.AUTO_REFRESH_REQUEST != '1'",
+        ):
+            self.assertIn(expression, workflow)
+
+    def test_refresh_requires_new_media_and_six_slides(self):
+        from pathlib import Path
+        engine = (Path(__file__).resolve().parents[1] /
+                  "content_engine.py").read_text(encoding="utf-8")
+        self.assertIn("if new_urls == prior_urls", engine)
+        self.assertIn("len(new_urls) != 6", engine)
+        self.assertIn("post.get('media_type') != replacement.get('media_type')", engine)
+
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}
         post = {"id": "test", "image_url": "https://example.com/image.png",

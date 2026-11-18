@@ -509,6 +509,15 @@ def main() -> int:
             queue['posts'] = [post for post in queue.get('posts', []) if str(post.get('id', '')).strip() != post_id]
             print(f'Legado detectado para {post_id}; regenerando antes da publicação.')
         post, registry_entries = make_post(config, queue, state, target, slot_index, media_registry)
+        if REFRESH_UNPUBLISHED_ONLY and REGENERATE_POST_ID and not DRY_RUN:
+            prior_urls = list(replacement.get('media_items') or [replacement.get('image_url')])
+            new_urls = list(post.get('media_items') or [post.get('image_url')])
+            if post.get('media_type') != replacement.get('media_type'):
+                raise EngineError('Refresh alterou o tipo de mídia aprovado; abortando.')
+            if new_urls == prior_urls or post.get('image_url') == replacement.get('image_url'):
+                raise EngineError('Refresh não produziu novos arquivos: recusar fingerprint sem mídia nova.')
+            if post.get('media_type') == 'CAROUSEL' and len(new_urls) != 6:
+                raise EngineError('Refresh de carrossel precisa entregar seis slides distintos.')
         if DRY_RUN:
             print(json.dumps(post, ensure_ascii=False, indent=2))
             return 0

@@ -523,13 +523,23 @@
     "mode": "one_original_daily_when_source_and_quality_gates_pass",
     "allow_human_approved_bundles": true,
     "source_provider": "Wikimedia Commons",
-    "license_policy": "CC0 or explicitly machine-readable public domain only",
+    "license_policy": "CC0/PD or commercial CC BY with exact attribution and restrictions separately validated; not automatically safe",
     "factual_policy": "pre-reviewed bounded qualitative editorial phrases; no numeric claims",
     "design_quality_policy": "geometry, safe margins, official logo, real photos, high resolution and content checks",
     "credentials_policy": "no new paid API keys",
     "failure_policy": "no remote POST and preserve unmodified ledger when source/rights/QA unavailable",
     "publishing_authorization": "user-initiated persistent daily autonomous publication request 2026-11-18",
     "hold_reason": "P0 visual authorization and license/source audit, PROMPT MASTER V2, 2026-11-18; no autonomous Instagram POST until image-based QA and identity gates are verified",
-    "hold_scope": "automated_premium_batch_only; approved historic human batches retained"
+    "hold_scope": "automated_premium_batch_only; approved historic human batches retained",
+    "release_state": "PUBLISH_HOLD",
+    "release_requirements": [
+      "independent_review_exact_sha256",
+      "approved_caption_sha256",
+      "visual_release_HMAC",
+      "numeric_target_ig_id",
+      "verified_rights_and_personality"
+    ],
+    "require_external_visual_review": true,
+    "rights_policy_note": "Wikimedia metadata is insufficient to confirm privacy/model release, trademarks or scene relevance; independent visual+rights clearance mandatory."
   }
 }

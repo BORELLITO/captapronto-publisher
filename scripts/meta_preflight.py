@@ -39,7 +39,34 @@ def get(path: str, params: dict) -> tuple[dict, dict]:
         return {}, {"status": "UNAVAILABLE", "reason": "REQUEST_FAILED"}
 
 
+def identity_only() -> int:
+    """Read-only token/account binding diagnostic; no media browsing and no secrets."""
+    data, result = get("/me/accounts", {
+        "fields": "id,name,instagram_business_account{id,username}",
+        "limit": "100",
+    })
+    if result.get("status") != "OK":
+        print("TARGET_IG_ID_UNVERIFIED: linked accounts API not available.")
+        return 2
+    matches = [
+        str((item.get("instagram_business_account") or {}).get("id") or "")
+        for item in data.get("data", [])
+        if str((item.get("instagram_business_account") or {}).get("username") or "").lower() == EXPECTED
+    ]
+    if len(matches) != 1 or not matches[0].isdigit():
+        print("TARGET_IG_ID_UNVERIFIED: exact username not uniquely bound to numeric id.")
+        return 2
+    print("TARGET_IG_ID_READ_ONLY: " + json.dumps({
+        "account": EXPECTED,
+        "ig_user_id": matches[0],
+        "mode": "IDENTITY_ONLY_NO_POST",
+    }))
+    return 0
+
+
 def main() -> int:
+    if os.getenv("CAPTAPRONTO_IDENTITY_ONLY") == "1":
+        return identity_only()
     report = {
         "schema": 1,
         "mode": "READ_ONLY",

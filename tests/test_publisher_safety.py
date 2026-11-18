@@ -277,6 +277,7 @@ class PublicationSafetyTests(unittest.TestCase):
             patch.object(publisher, "PUBLISH_NOW", True),
             patch.object(publisher, "DRY_RUN", False),
             patch.object(publisher, "resolve_instagram_user", return_value=("ig-id", "metodocaptapronto")),
+            patch.object(publisher, "assert_ig_numeric_binding"),
             patch.object(publisher, "assert_no_existing_publication_today"),
             patch.object(publisher, "publish_post", return_value="media-id") as do_publish,
             patch.object(publisher, "verify_public_permalink", return_value={
@@ -363,6 +364,7 @@ class PublicationSafetyTests(unittest.TestCase):
             patch.object(publisher,"PUBLISH_NOW",True),
             patch.object(publisher,"DRY_RUN",False),
             patch.object(publisher,"resolve_instagram_user",return_value=("ig-id","metodocaptapronto")),
+            patch.object(publisher,"assert_ig_numeric_binding"),
             patch.object(publisher,"assert_no_existing_publication_today") as precheck,
             patch.object(publisher,"publish_post") as create,
             patch.object(publisher,"verify_public_permalink",return_value={
@@ -388,6 +390,7 @@ class PublicationSafetyTests(unittest.TestCase):
             patch.object(publisher,"PUBLISH_NOW",True),
             patch.object(publisher,"DRY_RUN",False),
             patch.object(publisher,"resolve_instagram_user",return_value=("ig-id","metodocaptapronto")),
+            patch.object(publisher,"assert_ig_numeric_binding"),
             patch.object(publisher,"assert_no_existing_publication_today"),
             patch.object(publisher,"publish_post",return_value="remote-accepted"),
             patch.object(publisher,"verify_public_permalink",side_effect=publisher.PublisherError("VERIFY_PENDING")),
@@ -520,7 +523,7 @@ class PublicationSafetyTests(unittest.TestCase):
 
         cfg = json.loads((Path(__file__).resolve().parents[1] /
                           "content" / "editorial_config.json").read_text(encoding="utf-8"))
-        self.assertEqual(cfg["visual_engine"]["production_approval_gate"], "human_or_verified_automation")
+        self.assertEqual(cfg["visual_engine"]["production_approval_gate"], "human_approved_only")
         post = {
             "id": "new", "enabled": True,
             "image_url": "https://example.com/post.jpg",
@@ -617,6 +620,7 @@ class PublicationSafetyTests(unittest.TestCase):
             patch.object(staged, "load_json", side_effect=fixture_load),
             patch.object(staged, "save_json", side_effect=lambda path, value: writes.update({str(path): value})),
             patch("publisher.resolve_instagram_user", return_value=("ig-123", "metodocaptapronto")),
+            patch("scripts.stage_approved_carousel.assert_ig_numeric_binding"),
             patch("publisher.assert_no_existing_publication_today") as preflight,
             patch("carousel_renderer._upload",
                   side_effect=[f"https://res.cloudinary.com/test/approved{i}.jpg" for i in range(1, 7)]) as uploader,

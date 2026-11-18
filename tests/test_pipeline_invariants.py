@@ -182,6 +182,7 @@ class PipelineInvariants(TestCase):
             patch.object(premium, "validate_batch", return_value=[(Path("slide_01.jpg"), "a" * 64)]),
             patch.object(premium, "save_json", side_effect=lambda p, obj: writes.update({str(p): deepcopy(obj)})),
             patch("publisher.resolve_instagram_user", return_value=("ig-verified", "metodocaptapronto")),
+            patch("scripts.stage_approved_carousel.assert_ig_numeric_binding"),
             patch("publisher.assert_no_existing_publication_today"),
             patch("carousel_renderer._upload", return_value="https://res.cloudinary.com/demo/approved.jpg"),
         ):

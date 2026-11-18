@@ -1,6 +1,6 @@
 # CAPTAPRONTO Publisher
 
-Publicador oficial do Instagram **@metodocaptapronto**, separado do projeto imobiliário **@victorborrelli.imoveis**. O motor transforma atenção em compreensão e compreensão em desejo pelo e-book CAPTAPRONTO.
+Publicador oficial e exclusivo do Instagram **@metodocaptapronto**. O motor transforma atenção em compreensão e compreensão em desejo pelo e-book CAPTAPRONTO. Outros perfis e projetos estão fora de seu escopo.
 
 ## Motor único canônico
 
@@ -38,7 +38,7 @@ Essa política está em `content/editorial_config.json > context_first_contract`
 
 ## Publicação autônoma diária e proteção editorial
 
-- **Modo automático ativo:** `auto_publication.enabled=true` no arquivo `content/editorial_config.json`. Um agendador já existente executa o fluxo diariamente. A meta operacional é **até um post por dia**, sem pedir aprovação a cada arte, alternando `IMAGE → CAROUSEL → IMAGE` após confirmação da Meta.
+- **PUBLISH_HOLD automático em 18/11/2026:** `auto_publication.enabled=false`, `release_state=PUBLISH_HOLD` e `production_approval_gate=human_approved_only`. O agendador continua instalado; o objetivo de um post original por dia permanece, mas novos lotes AUTO não são enviados ao Cloudinary ou Meta sem verificação independente da imagem real e PIN numérico da conta. Aprovações HUMAN_APPROVED históricas não foram anuladas.
 - `scripts/editorial_brief.py` seleciona entre 24 temas reais de captação com prevenção de repetição recente. `scripts/auto_premium_narrative.py` contém progressões específicas de cada pauta.
 - `scripts/auto_premium_sources.py` consulta fotografias reais no Wikimedia Commons, exige metadados de licença CC0/domínio público ou CC BY comercial com autoria, fonte e licença. Fotografia é ilustrativa, nunca apresentada como imóvel à venda; direitos e origem ficam no manifesto e legenda. Se faltar recurso seguro, não publica.
 - `scripts/auto_premium_design.py` cria layouts editoriais fotográficos originais, arquivo JPEG 2160×2700, assinatura e logo oficial discreta, com testes de área segura, hierarquia e geometria. O upload usa o Cloudinary existente.
@@ -46,7 +46,7 @@ Essa política está em `content/editorial_config.json > context_first_contract`
 - O `publisher.py` usa o mesmo gate de hash de mídia, direitos, sequência, idempotência, segurança de conta e permalink. Se a Meta não confirmar a publicação, não registra `PUBLISHED` nem executa novo CREATE arriscado.
 - O PR roda testes e uma **simulação com imagens reais** de um IMAGE e um CAROUSEL sem Cloudinary/Meta POST. Artefatos de preview disponíveis no GitHub Actions. Isso verifica código e geometria, não equivale à garantia de excelência estética.
 - A execução automática depende da disponibilidade do Wikimedia Commons, Cloudinary, credenciais Meta e GitHub Actions. **Não há garantia técnica de postagem em todos os dias** quando essas dependências falham; a política correta é abortar com segurança, sem publicar dados ou artes inadequados.
-- Guia operacional: `docs/PREMIUM_DAILY_RUNBOOK.md`.
+- Protocolo integral vigente: `docs/PROMPT_MASTER_V2_ORIGINAL.txt`; auditoria: `docs/MASTER_V2_AUDIT_2026-11-18.md`; guia operacional: `docs/PREMIUM_DAILY_RUNBOOK.md`.
 
 ## Lote premium aprovado e travas de produção
 
@@ -56,7 +56,7 @@ Essa política está em `content/editorial_config.json > context_first_contract`
 - **Um só post** `captapronto-2026-11-18-001`, formato `CAROUSEL`, uma legenda; confirmado na Meta em **18/11/2026 às 15h08 BRT** (publicação antecipada excepcional autorizada). O slot 19h era planejamento anterior, não o horário efetivo. A arte rejeitada anteriormente jamais deve ser reutilizada.
 - `push` na `main` pode preparar o lote aprovado, **mas não pode publicar no Instagram**. Somente execução agendada e verificada pode enviar POST à Meta.
 - **Anti-repetição real:** o fingerprint visual não contém mais o post ID; o motor recusa reutilizar qualquer foto-base ou blueprint registrado. Sem item novo e aprovado, interrompe geração em vez de produzir visual ruim.
-- **Estado atual:** o renderizador determinístico antigo permanece bloqueado em produção. O novo pipeline `human_or_verified_automation` gera arte original de fotos licenciadas e aplica QA geométrico antes da publicação, sem garantir julgamento estético humano.
+- **Estado atual:** o renderizador antigo segue bloqueado e a geração fotográfica automática pode ser testada apenas sem publicação. O pipeline `human_or_verified_automation` permanece como capacidade não liberada, dependente de laudo visual assinado por SHA, conferência de direitos e ID numérico Meta.
 - Upload do arquivo aprovado ao Drive está comprovado, mas **sincronização automática contínua** de futuros arquivos GitHub → Drive ainda não foi validada.
 - Arquivos ampliados para 2160×2700 são reamostragens dos originais 1122×1402, sem alegar detalhes 4K nativos.
 

@@ -1,0 +1,122 @@
+{
+  "schema_version": 2,
+  "project_id": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
+  "account": "@metodocaptapronto",
+  "motor_id": "captapronto-one-engine-v1",
+  "timestamp_iso_tz": "2026-11-18T19:18:00-03:00",
+  "source_snapshot": {
+    "prompt_original": "docs/PROMPT_MASTER_V2_ORIGINAL.txt",
+    "observed_main_before_hold": "6ce39fc426cdfa6f480263210fe59ae3e51bf962",
+    "emergency_hold_commit": "eab10697d7ae5bd127a4515fe1181a420ab5d9b2",
+    "ledger": "state/published.json",
+    "approval": "content/approved_batches/2026-11-18.json",
+    "editorial": "content/editorial_state.json"
+  },
+  "repository": {
+    "full_name": "BORELLITO/captapronto-publisher",
+    "private": true,
+    "default_branch": "main",
+    "working_branch": "fix/master-v2-release-audit-20261118",
+    "pr": 17,
+    "head_at_checkpoint": "branch_tip_changes_during_review"
+  },
+  "current_phase": "PUBLISH_HOLD_P0_VISUAL_REJECTED_ID_UNKNOWN",
+  "last_verified_output": {
+    "post_id": "captapronto-2026-11-18-001",
+    "remote_id": "18155161003555138",
+    "permalink": "https://www.instagram.com/p/Df5HVD-GpQm/",
+    "ledger_verified": true,
+    "live_meta_get_rechecked_in_this_audit": false,
+    "published_at_utc": "2026-11-18T18:08:48+00:00"
+  },
+  "approved_artifacts_sha": {
+    "batch_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+    "manifest_git_blob_sha": "0b4e1adbbcf6a16a3b54e6b6fdf73c1a354d4908",
+    "slides_git_blob_sha": [
+      "df929edc7fbdaa20b19265c7b2611112838f3675",
+      "4c191de541f129d1a24e152ff03f300f779eb2df",
+      "cb33f1c36572b4563a4d0efd02480521cef2f98a",
+      "c0a26ddc54f72aa46e6643b432d78e27a50c3e47",
+      "f30893a0c6be7f1b56899f0167716f0ebeb5c566",
+      "d9e1e27eb36b49127bfab8baaabe46cc7aaa3776"
+    ]
+  },
+  "blocked_items": [
+    "AUTO_QA_APPROVED without independent real-image review",
+    "target IG numeric ID not pinned to token",
+    "privacy and publicity rights not reviewed on selected photos",
+    "GitHub mandatory branch protection/rulesets unavailable to integration",
+    "Real GitHub artifact visual QA failed: galaxy, foreign institutional facade and orchid unrelated to topic",
+    "Live Wikimedia search after relevance filter: insufficient rights-cleared relevant photos; smoke blocked",
+    "Mobile body text originally below 12px at 360px; geometry/font guard updated but real revised artwork unapproved"
+  ],
+  "issues_p0_p1": [
+    "CP-P0-01",
+    "CP-P0-02",
+    "CP-P0-03",
+    "CP-P1-04",
+    "CP-P1-05",
+    "CP-P1-07",
+    "CP-P1-08",
+    "CP-P0-04",
+    "CP-P0-05"
+  ],
+  "changes_committed": [
+    "P0 emergency hold in main",
+    "new release guard with SHA/HMAC",
+    "runtime numeric identity gate in stage+publisher",
+    "identity-only Meta read probe on trusted main push",
+    "tests for 35-day cadence and tampering",
+    "source prompt copied verbatim",
+    "source-of-truth report/runbook/manifest reconciled"
+  ],
+  "tests_with_evidence": [
+    {
+      "run_id": "44409330526",
+      "type": "pull_request",
+      "result": "success",
+      "tests": 76,
+      "publication": "skipped"
+    },
+    {
+      "run_id": "44410248324",
+      "type": "pull_request",
+      "result": "success",
+      "tests": "verify via final run",
+      "publication": "skipped"
+    },
+    {
+      "run_id": "44411925125",
+      "commit_sha": "9d5f6d9c54acd1557291d6f0a5ed9e39b0db7a96",
+      "type": "pull_request",
+      "result": "CI_SUCCESS_WITH_EXTERNAL_SMOKE_WARNINGS",
+      "unit_tests": 78,
+      "external_source_probe": "FAILED_INSUFFICIENT_RELEVANT_PHOTOS",
+      "real_new_visual_approval": "FAIL_OR_UNKNOWN",
+      "publisher": "SKIPPED"
+    }
+  ],
+  "external_effects_confirmed": {
+    "instagram_new_post": false,
+    "instagram_delete": false,
+    "cloudinary_upload": false,
+    "human_approved_historical_content_mutated": false,
+    "github_commits": true
+  },
+  "permissions": {
+    "github_private_repository_write": true,
+    "github_branch_protection": "403_FORBIDDEN",
+    "rulesets_private": "403_PLAN_LIMITATION",
+    "meta_token_value": "NOT_ACCESSED",
+    "meta_numeric_id": "NOT_YET_VERIFIED_FROM_LIVE_TOKEN",
+    "visual_signing_key": "NOT_CONFIGURED"
+  },
+  "next_single_action": "Reconcile numeric target IG ID through live read-only Meta token binding; keep automatic publication HOLD until independent review of real new image assets.",
+  "policy": {
+    "automatic_release_state": "PUBLISH_HOLD",
+    "manual_historical_approval_preserved": true,
+    "number_of_posts_per_day_max": 1,
+    "next_media_type_after_verified_carousel": "IMAGE",
+    "version": "MASTER_V2_ORIGINAL"
+  }
+}

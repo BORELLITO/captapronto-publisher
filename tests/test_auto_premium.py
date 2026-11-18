@@ -13,7 +13,7 @@ from PIL import Image
 
 from scripts.auto_premium import create_caption, generate_daily, validate_generated_manifest
 from scripts.auto_premium_design import DesignQualityError, render_approved_media
-from scripts.auto_premium_sources import candidate_from_api, license_allowed
+from scripts.auto_premium_sources import candidate_from_api, license_allowed, title_context_relevant
 from scripts import stage_approved_carousel as staging
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,6 +63,19 @@ class AutomatedPremiumTests(unittest.TestCase):
             **page, "imageinfo": [{**page["imageinfo"][0], "url": "https://random.invalid/x.jpg"}]
         }, set()))
 
+    def test_rejected_visual_sources_never_reappear_via_search_titles(self):
+        # Actual bad examples observed in GitHub artifact 14476158668.
+        for filename in (
+            "Milky_Way_IR_Spitzer.jpg",
+            "Entrée_Institut_de_France_23_quai_de_Conti.jpg",
+            "Office_with_orchid.jpg",
+        ):
+            self.assertFalse(title_context_relevant(filename), filename)
+        self.assertTrue(title_context_relevant(
+            "Bohaterów Getta residential area in Tomaszów Mazowiecki.jpg"
+        ))
+        self.assertTrue(title_context_relevant("Office notebook and pen.jpg"))
+
     def test_every_topic_has_unique_bounded_carousel_story(self):
         from scripts.editorial_brief import ANGLES
         from scripts.auto_premium_narrative import TOPIC_SCRIPT
@@ -95,6 +108,10 @@ class AutomatedPremiumTests(unittest.TestCase):
                         self.assertEqual(opened.size, (2160, 2700))
                         self.assertEqual(opened.format, "JPEG")
                 self.assertTrue(all(x["geometry_passed"] for x in layouts))
+                for result in layouts:
+                    # Metrics are for headline + body; body must remain >=12 px
+                    # when the 2160 px master is rendered at 360 px width.
+                    self.assertGreaterEqual(result["typography"][-1]["font_size"], 72)
         for photo in samples:
             photo.close()
 
@@ -109,7 +126,9 @@ class AutomatedPremiumTests(unittest.TestCase):
 
     def test_daily_generator_creates_new_manifest_without_automatic_human_claim(self):
         cfg = json.loads((ROOT / "content/editorial_config.json").read_text(encoding="utf-8"))
-        self.assertTrue(cfg["auto_publication"]["enabled"])
+        self.assertFalse(cfg["auto_publication"]["enabled"])
+        # An isolated fixture may exercise *generation*, not production release.
+        cfg["auto_publication"]["enabled"] = True
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "content").mkdir()
@@ -154,33 +173,23 @@ class AutomatedPremiumTests(unittest.TestCase):
                              {"published": {}})
             self.assertEqual(json.loads((root / "content/queue.json").read_text()),
                              {"posts": []})
-            # Complete flow: automatic batch -> Cloudinary URL simulation -> queue ->
-            # Publisher production validation, with no Meta POST.
-            import publisher
+            # Deliberately do NOT fake independent visual review of a synthetic
+            # image. A valid generated file must never reach Cloudinary/Meta
+            # until a matching external visual review exists.
             with (
                 patch.object(staging, "ROOT", root),
                 patch.object(staging, "DRY_RUN", False),
                 patch.object(staging, "datetime") as clock,
-                patch.object(staging, "QUEUE_PATH", root / "content/queue.json"),
-                patch.object(staging, "REGISTRY_PATH", root / "content/media_registry.json"),
-                patch.object(staging, "EDITORIAL_PATH", root / "content/editorial_state.json"),
-                patch.object(staging, "PUBLISHED_PATH", root / "state/published.json"),
-                patch.object(staging, "INFLIGHT_PATH", root / "state/publishing.json"),
-                patch.object(staging, "REFRESH_PATH", root / "content/refresh_request.json"),
-                patch.object(publisher, "DRY_RUN", False),
-                patch("publisher.resolve_instagram_user", return_value=("fake-ig", "metodocaptapronto")),
-                patch("publisher.assert_no_existing_publication_today"),
-                patch("carousel_renderer._upload", return_value="https://res.cloudinary.com/test/verified.jpg"),
+                patch("carousel_renderer._upload") as uploader,
             ):
                 clock.now.return_value = datetime.fromisoformat("2026-11-19T08:20:00-03:00")
                 self.assertEqual(staging.stage(), 0)
-                queue = json.loads((root / "content/queue.json").read_text(encoding="utf-8"))
-                register = json.loads((root / "content/media_registry.json").read_text(encoding="utf-8"))
-                registry = {x["image_url"]: x for x in register["items"]}
-                self.assertEqual(queue["posts"][0]["visual_approval"], "APPROVED_BY_AUTOMATED_QA")
-                self.assertEqual(queue["posts"][0]["editorial"]["generated_by"], "automated_premium_batch")
-                publisher.validate_queue(queue, {}, registry, set())
-                self.assertEqual(json.loads((root / "content/editorial_state.json").read_text())["sequence"], 48)
+                uploader.assert_not_called()
+            self.assertFalse((root / "content/media_registry.json").exists())
+            self.assertEqual(
+                json.loads((root / "content/queue.json").read_text(encoding="utf-8")),
+                {"posts": []},
+            )
             # Idempotency: no source fetch or file regeneration after successful batch.
             again = generate_daily(root=root, current=datetime.fromisoformat("2026-11-19T08:30:00-03:00"),
                                    search=lambda *_: self.fail("should not call source"),

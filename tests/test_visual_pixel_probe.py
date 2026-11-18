@@ -90,6 +90,36 @@ class VisualPixelProbeTests(unittest.TestCase):
                     sample, root, inference=fake_model_output, cache=root / "empty-cache"
                 )
 
+    def test_known_real_metadata_mismatches_trigger_flag_even_if_clip_is_unconvinced(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            items = []
+            for idx, title in enumerate((
+                "Black and White Screen Door Welcome Sign",
+                "Lisbon, Portugal Door",
+                "Security Lock On An Old Wood Barn Door",
+            ), 1):
+                p = root / f"source_photo_{idx:02d}.jpg"
+                Image.new("RGB", (800, 600), (100, 90, 80)).save(p, "JPEG")
+                items.append((p, title))
+            smoke = [{
+                "status": "SMOKE_ONLY_NO_APPROVAL_NO_PUBLICATION",
+                "post_id": "captapronto-2026-11-20-001",
+                "source_local_paths": [p.name for p, _ in items],
+                "scene_families": ["door"] * len(items),
+                "source_pages": [
+                    "https://wordpress.org/photos/photo/1234567890/"
+                ] * len(items),
+                "source_titles": [title for _, title in items],
+            }]
+            report = audit_smoke_report(
+                smoke, root, inference=fake_model_output, cache=root / "cache"
+            )
+            self.assertEqual(report["flagged_count"], 3)
+            self.assertTrue(all(row["reason"] == "METADATA_SCENE_CONFLICT"
+                                for row in report["findings"]))
+            self.assertFalse(report["can_publish"])
+
     def test_uses_real_pixel_vectors_not_filenames_or_self_attestation(self):
         self.assertGreater(len(all_prompts()), 20)
         self.assertEqual(len(all_prompts()), len(set(all_prompts())))

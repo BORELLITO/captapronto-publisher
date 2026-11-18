@@ -108,6 +108,10 @@ class AutomatedPremiumTests(unittest.TestCase):
                         self.assertEqual(opened.size, (2160, 2700))
                         self.assertEqual(opened.format, "JPEG")
                 self.assertTrue(all(x["geometry_passed"] for x in layouts))
+                self.assertEqual(
+                    [metric["source_photo_index"] for metric in layouts],
+                    [0] if media_type == "IMAGE" else [0, 1, 2, None, None, None],
+                )
                 for result in layouts:
                     # Metrics are for headline + body; body must remain >=12 px
                     # when the 2160 px master is rendered at 360 px width.

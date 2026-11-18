@@ -525,6 +525,9 @@ def main() -> int:
         if existing_post is not None:
             queue['posts'] = [post for post in queue.get('posts', []) if str(post.get('id', '')).strip() != post_id]
             print(f'Legado detectado para {post_id}; regenerando antes da publicação.')
+        if (config.get('visual_engine', {}).get('production_approval_gate') == 'human_approved_only'
+                and not DRY_RUN):
+            raise EngineError('Nenhum lote premium aprovado para esta data: geração determinística antiga bloqueada.')
         post, registry_entries = make_post(config, queue, state, target, slot_index, media_registry)
         if REFRESH_UNPUBLISHED_ONLY and REGENERATE_POST_ID and not DRY_RUN:
             prior_urls = list(replacement.get('media_items') or [replacement.get('image_url')])

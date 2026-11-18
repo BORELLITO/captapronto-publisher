@@ -6,7 +6,7 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -113,6 +113,24 @@ def parse_time(value: str | None) -> datetime | None:
     if parsed.tzinfo is None:
         raise PublisherError(f'publish_at precisa conter fuso horário: {value}')
     return parsed.astimezone(timezone.utc)
+
+
+def due_window_status(post: dict[str, Any], now: datetime, local_today, publish_now: bool = False) -> str:
+    """Return 'DUE', 'FUTURE', 'OVERDUE' or 'OTHER_DAY' for one approved queue entry."""
+    when = parse_time(post.get('publish_at'))
+    if when is None:
+        return 'OTHER_DAY'
+    if when.astimezone(ZoneInfo('America/Sao_Paulo')).date() != local_today:
+        return 'OTHER_DAY'
+    if publish_now:
+        return 'DUE'
+    if when > now:
+        return 'FUTURE'
+    # Github scheduled jobs are best effort, but late morning content must not
+    # appear silently in the evening as if the selected window were respected.
+    if now - when > timedelta(minutes=60):
+        return 'OVERDUE'
+    return 'DUE'
 
 
 def approved_assets() -> dict[str, dict[str, Any]]:
@@ -503,12 +521,18 @@ def main() -> int:
             )
         now = datetime.now(timezone.utc)
         local_today = now.astimezone(ZoneInfo('America/Sao_Paulo')).date()
-        due = [post for post in queue.get('posts', [])
-               if post.get('enabled', True)
-               and str(post.get('id')) not in state['published']
-               and parse_time(post.get('publish_at')) is not None
-               and parse_time(post.get('publish_at')).astimezone(ZoneInfo('America/Sao_Paulo')).date() == local_today
-               and (PUBLISH_NOW or parse_time(post.get('publish_at')) <= now)]
+        due = []
+        overdue = []
+        for post in queue.get('posts', []):
+            if not post.get('enabled', True) or str(post.get('id')) in state['published']:
+                continue
+            eligibility = due_window_status(post, now, local_today, PUBLISH_NOW)
+            if eligibility == 'DUE':
+                due.append(post)
+            elif eligibility == 'OVERDUE':
+                overdue.append(str(post.get('id')))
+        if overdue:
+            print(f"SCHEDULE_WINDOW_MISSED: {', '.join(overdue)}; sem POST automático fora da janela.")
         if len(due) > 1:
             raise PublisherError('Mais de uma publicação elegível no dia: bloquear CREATE para evitar duplicidade.')
         prior_cycle = load_json(ROOT / 'content/cycle_reset.json', {})

@@ -23,6 +23,34 @@ class PipelineInvariants(TestCase):
         self.assertIn("if: github.event_name != 'push' &&", workflow)
         self.assertIn("python publisher.py", workflow)
 
+    def test_publisher_refuses_stale_automatic_window_but_manual_override_is_explicit(self):
+        timestamp = datetime.fromisoformat("2026-11-19T08:30:00-03:00")
+        day = timestamp.date()
+        post = {"publish_at": timestamp.isoformat()}
+        self.assertEqual(
+            publisher.due_window_status(post, timestamp, day), "DUE"
+        )
+        self.assertEqual(
+            publisher.due_window_status(
+                post, datetime.fromisoformat("2026-11-19T09:29:00-03:00"), day
+            ), "DUE"
+        )
+        self.assertEqual(
+            publisher.due_window_status(
+                post, datetime.fromisoformat("2026-11-19T11:30:00-03:00"), day
+            ), "OVERDUE"
+        )
+        self.assertEqual(
+            publisher.due_window_status(
+                post, datetime.fromisoformat("2026-11-19T11:30:00-03:00"),
+                day, publish_now=True
+            ), "DUE"
+        )
+        self.assertEqual(
+            publisher.due_window_status(post, timestamp, date(2026, 11, 20)),
+            "OTHER_DAY",
+        )
+
     def test_researched_slot_and_late_approval_catchup(self):
         cfg = {"cadence": {"time_policy": {
             "selected_for_date": "2026-11-19",

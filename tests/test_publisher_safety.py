@@ -186,6 +186,27 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertIn("REFRESH_PREFLIGHT_OK=1", workflow)
         self.assertIn('REQUIRE_EMPTY_TODAY: "true"', workflow)
 
+    def test_scheduled_refresh_never_calls_publisher(self):
+        with (
+            patch.dict("os.environ", {"AUTO_REFRESH_REQUEST": "1"}),
+            patch.object(publisher, "acquire_lock") as lock_mock,
+            patch.object(publisher, "api") as api_mock,
+        ):
+            self.assertEqual(publisher.main(), 0)
+            lock_mock.assert_not_called()
+            api_mock.assert_not_called()
+
+    def test_scheduled_refresh_is_gated_by_meta_read_only_preflight(self):
+        from pathlib import Path
+
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn("AUTO_REFRESH_REQUEST=1", workflow)
+        self.assertIn("REQUIRE_EMPTY_TODAY", workflow)
+        self.assertIn("subprocess.run(['python', 'scripts/meta_preflight.py']", workflow)
+        self.assertIn("REFRESH_PREFLIGHT_OK=1", workflow)
+        self.assertIn("if now.hour >= 19:", workflow)
+
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}
         post = {"id": "test", "image_url": "https://example.com/image.png",

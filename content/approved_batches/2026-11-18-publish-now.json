@@ -14,5 +14,9 @@
     "published_at": "2026-11-18T15:08:48-03:00",
     "verified": true,
     "workflow_run_id": 44366316212
+  },
+  "validation_request": {
+    "goal": "verify adaptive scheduler regression only; do not publish Instagram",
+    "trigger_revision": 5
   }
 }

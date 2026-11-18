@@ -6,7 +6,9 @@ This file is read-only and never creates endorsements, uploads or posts.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
+import os
 import re
 from pathlib import Path
 
@@ -64,6 +66,17 @@ def check_automated_release(config: dict, batch: dict,
             or review.get("review_reference") == "SELF_ATTESTED"
             or review.get("source_proof") == "GENERATED_FROM_GEOMETRY_ONLY"):
         raise ReleaseHold("PUBLISH_HOLD: autodeclaração do gerador não aprova estética.")
+    signing_key = os.getenv("CAPTAPRONTO_VISUAL_RELEASE_HMAC_KEY", "")
+    if len(signing_key) < 32:
+        raise ReleaseHold("PUBLISH_HOLD: chave independente do revisor não configurada.")
+    signature = review.get("release_signature_sha256")
+    if not isinstance(signature, str) or not re.fullmatch(r"[0-9a-f]{64}", signature):
+        raise ReleaseHold("PUBLISH_HOLD: laudo sem assinatura verificável.")
+    signed_fields = {k: v for k, v in review.items() if k != "release_signature_sha256"}
+    canonical = json.dumps(signed_fields, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    expected = hmac.new(signing_key.encode("utf-8"), canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(signature, expected):
+        raise ReleaseHold("PUBLISH_HOLD: assinatura de aprovação inválida.")
 
 
 def load_visual_review(root: Path, date: str) -> dict | None:

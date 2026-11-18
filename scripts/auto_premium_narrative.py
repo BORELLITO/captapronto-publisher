@@ -49,7 +49,7 @@ TOPIC_SCRIPT = {
         ("ENCONTRE O QUE IMPORTA.", "Organização melhora o repasse de informações verificadas."),
     ],
     "dados-sem-verificar": [
-        ("UM NÚMERO ERRADO PESa.", "Metragem e documentação precisam ter fonte confiável."),
+        ("UM NÚMERO ERRADO PESA.", "Metragem e documentação precisam ter fonte confiável."),
         ("PARE ANTES DE DIVULGAR.", "Uma informação não confirmada não deve virar anúncio."),
         ("REGISTRE A ORIGEM.", "Identifique quem informou e o que ainda exige conferência."),
         ("SÓ CONFIRME O CONFIRMADO.", "Transparência é melhor do que precisão inventada."),

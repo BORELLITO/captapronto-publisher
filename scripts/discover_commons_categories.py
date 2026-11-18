@@ -11,14 +11,16 @@ sys.path.insert(0,str(ROOT))
 from scripts.auto_premium_sources import fetch_json,COMMONS_API,candidate_from_api
 
 CATEGORIES=[
+ "Category:Houses in Brazil",
+ "Category:Custom houses in Brazil",
+ "Category:Interiors of houses in Brazil",
+ "Category:Residential buildings in Brazil",
+ "Category:Apartment buildings in Brazil",
  "Category:Residential buildings",
- "Category:Modern houses",
- "Category:Houses",
+ "Category:Objects on desks",
+ "Category:Desks in use",
+ "Category:Computer desks",
  "Category:Office desks",
- "Category:Notebooks",
- "Category:Doors",
- "Category:Streets",
- "Category:House exteriors",
  "Category:Home offices",
 ]
 def main():

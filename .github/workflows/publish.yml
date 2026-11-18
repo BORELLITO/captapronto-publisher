@@ -400,7 +400,7 @@ jobs:
           python scripts/meta_preflight.py
           echo "REFRESH_PREFLIGHT_OK=1" >> "$GITHUB_ENV"
       - name: Validar disparo imediato excepcional de 18-11
-        if: github.event_name == 'push' && github.event.head_commit.message == 'publish-now: captapronto-2026-11-18-001'
+        if: "${{ github.event_name == 'push' && github.event.head_commit.message == 'publish-now: captapronto-2026-11-18-001' }}"
         env:
           REQUIRE_EMPTY_TODAY: "true"
         run: |
@@ -444,7 +444,7 @@ jobs:
         run: python content_engine.py
       - name: Executar publisher
         id: publisher
-        if: (github.event_name != 'push' || (github.event_name == 'push' && github.event.head_commit.message == 'publish-now: captapronto-2026-11-18-001')) && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
+        if: "${{ (github.event_name != 'push' || (github.event_name == 'push' && github.event.head_commit.message == 'publish-now: captapronto-2026-11-18-001')) && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '') }}"
         run: python publisher.py
       - name: Arquivar pacote do post publicado
         if: success() && steps.publisher.outputs.published == 'true'

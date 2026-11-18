@@ -1,3 +1,32 @@
+# ATUALIZAÇÃO OPERACIONAL — 18/11/2026, APÓS PUBLICAÇÃO (PRIORIDADE)
+Esta seção **substitui o estado temporal** do handoff abaixo; preserve a trilha de auditoria histórica, mas **não** reaplique bloqueios que eram válidos antes da publicação.
+
+## Publicação comprovada
+- Instagram exclusivo: `@metodocaptapronto`.
+- Carrossel premium de 6 slides e uma legenda: `captapronto-2026-11-18-001`, lote `CAPTAPRONTO-PREMIUM-2026-11-18-V1`.
+- **PUBLISHED_REMOTE_CONFIRMED:** 18/11/2026 às **15h08 BRT**, ID `18155161003555138`, link https://www.instagram.com/p/Df5HVD-GpQm/.
+- Fonte primária: `state/published.json` e `archive/2026/11/captapronto-2026-11-18-001/manifest.json`.
+- GitHub Actions publicação real: https://github.com/BORELLITO/captapronto-publisher/actions/runs/44366316212, publisher/arquivo/estado: sucesso; log `PUBLISHED_CONFIRMED`. Não republicar o mesmo ID.
+- O gatilho temporário de publicação imediata por push foi removido após uso. Push normal apenas prepara/testa; agenda ou dispatch autorizado executam publisher. Nenhum DELETE de post remoto foi feito.
+
+## Regra de horário corrigida
+- Válido: um post/dia, alternância IMAGE/CAROUSEL, horário selecionado por evidências diárias, jamais 19h fixo por preferência arbitrária; autorização expressa de POST NOW prevalece para a data corrente.
+- `content/editorial_config.json`: janelas 08h30, 11h30, 14h30, 18h30, 19h e 20h30 (São Paulo), 19h **apenas fallback documentado**, não resultado comprovadamente ótimo.
+- Workflow com pesquisa matinal e despachos nas janelas; `online_followers` agora é interpretado como mapa horário, com conversão de fuso **provisória/baixa confiança**. Se API não retornar dados válidos, documentar o fallback; não alegar otimalidade demonstrada.
+- `scripts/stage_approved_carousel.py` passou a herdar `current_slot` da pesquisa quando válido para a data; sem dados válidos, aplica fallback. Sem novo lote aprovado, não gerar arte antiga automaticamente.
+
+## Validação técnica após mudança
+- Execução segura (sem publisher remoto) https://github.com/BORELLITO/captapronto-publisher/actions/runs/44368845950: **46/46 testes PASS**, validação de sintaxe, verificação de mídia e trilha editorial PASS. Publisher remoto `skipped`.
+- Ledger relido após testes mantém `verified: true` com mesmo ID/link; nenhuma segunda publicação.
+- Melhorias do agendamento **testadas por unidade e inspeção de configuração, mas ainda não testadas ao vivo numa execução agendada com dados de audiência úteis.**
+
+## Pendência crítica para autonomia duradoura
+- Motor atual exige mídia nova premium aprovada; o renderizador determinístico não satisfaz o padrão visual aceito. O estágio premium usado é específico do lote 18/11. **Não afirmar que existe fluxo diário autônomo de arte premium, nem anunciar postagem futura garantida** até existir geração/autorização de lote novo com QA verificável.
+- Não adulterar o ledger/manifesto remoto, não reciclar arte rejeitada, não usar outro perfil, não desabilitar bloqueios para ganhar frequência.
+- Próximo trabalho recomendado: motor de insumos premium por data, QA estético verificável, política explícita de aprovação e testes ponta a ponta com entrada inédita. Preservar motor único.
+
+---
+
 # CAPTAPRONTO — Continuidade fora do Work (18/11/2026)
 
 > Documento de passagem de contexto; **não substitui** `motor_manifest.json`, configuração, fila, código, testes nem o estado remoto da Meta. Data de auditoria: 18/11/2026 (America/Sao_Paulo).

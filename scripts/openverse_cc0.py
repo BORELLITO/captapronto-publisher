@@ -23,6 +23,14 @@ UNSUITABLE_WORDS = (
     "selfie", "portrait", "people", "child", "person", "police",
     "church", "temple", "palace", "cathedral", "mosque",
     "house plant", "houseplant", "orchid", "flower", "bouquet",
+    "decorative houses", "toy", "dollhouse", "miniature", "model house",
+    "christmas", "holiday decoration", "handmade", "craft",
+    "lakeside", "waterside", "waterfront", "lake", "river", "island",
+    "water pond", "shore", "seaside", "cottage miniature",
+    "old house", "old houses", "timber frame", "half timbered", "medieval",
+    "chalet", "temple structure", "european castle",
+    "nepal", "germany", "france", "italy", "norway", "switzerland",
+    "watercolour", "watercolor", "drawing",
     "alligator", "animal", "reptile", "museum", "castle",
     "milky way", "galaxy", "night sky", "graffiti", "historic",
     "ruin", "cemetery", "hospital", "statue", "sculpture",
@@ -69,7 +77,14 @@ def openverse_candidate(row: dict, term: str, blocked: set[str]) -> dict | None:
     if row.get("category") != "photograph":
         return None
     title = text_norm(row.get("title"))
-    if len(title) < 7 or any(w in title for w in UNSUITABLE_WORDS):
+    names = [
+        text_norm(tag.get("name")) for tag in (row.get("tags") or [])[:45]
+        if isinstance(tag, dict)
+    ]
+    # WordPress editorial categories/tags reveal props that titles hide.
+    # E.g. "Decorative houses for Christmas" is a TOY, not real property.
+    metadata = title + " | " + " | ".join(names)
+    if len(title) < 7 or any(w in metadata for w in UNSUITABLE_WORDS):
         return None
     if not any(word in title for word in QUERY_FAMILIES[category]):
         return None
@@ -107,6 +122,7 @@ def openverse_candidate(row: dict, term: str, blocked: set[str]) -> dict | None:
         "license_url": CC0_URL,
         "provider": "WordPress Photo Directory",
         "scene_family": category,
+        "source_tags": names[:20],
         "width": width, "height": height,
     }
 

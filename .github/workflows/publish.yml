@@ -400,7 +400,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == ''
         run: python publisher.py
       - name: Arquivar pacote do post publicado
-        if: success() && env.DRY_RUN != 'true' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
+        if: success() && env.DRY_RUN != 'true' && env.AUTO_REFRESH_REQUEST != '1' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
         uses: actions/upload-artifact@v4
         with:
           name: captapronto-post-archive

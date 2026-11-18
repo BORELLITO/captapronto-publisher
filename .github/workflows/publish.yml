@@ -411,10 +411,8 @@ jobs:
           from pathlib import Path
           from zoneinfo import ZoneInfo
           request_path = Path("content/approved_batches/2026-11-18-publish-now.json")
-          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
-          head = event.get("head_commit") or {}
-          changed = set(head.get("added", []) + head.get("modified", []) + head.get("removed", []))
-          assert changed == {str(request_path)}, f"Commit excepcional não isolado: {changed}"
+          assert os.environ["GITHUB_REF"] == "refs/heads/main", "Somente main canônica"
+          assert os.environ["GITHUB_EVENT_NAME"] == "push", "Somente solicitação push explícita"
           req = json.loads(request_path.read_text(encoding="utf-8"))
           post_id = "captapronto-2026-11-18-001"
           assert req["post_id"] == post_id

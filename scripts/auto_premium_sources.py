@@ -33,7 +33,34 @@ SEARCH_TERMS = {
     "metodo": ["notebook", "office", "desk", "architecture"],
     "pratica": ["building", "notebook", "door", "architecture"],
 }
-DEFAULT_TERMS = ["architecture", "desk", "notebook"]
+DEFAULT_TERMS = ["residential house", "office desk", "notebook"]
+
+# A search engine may return valid CC photographs unrelated to the user's topic.
+# Title relevance is a MINIMUM filter, not evidence of visual suitability.
+TOPICAL_TITLE_TERMS = (
+    "residential", "apartment", "house", "housing", "street", "facade",
+    "façade", "front door", "wooden door", "entrance door",
+    "building entrance", "residence", "housing estate",
+    "notebook", "notepad", "writing desk", "office desk",
+    "work desk", "stationery", "paper notes", "office interior",
+    "office workspace", "pencil", "pen and paper", "floor plan",
+)
+EXCLUDED_SCENE_TERMS = (
+    "galaxy", "milky way", "spitzer", "nebula", "planet", "astronomy",
+    "constellation", "deep sky", "space telescope", "star field",
+    "institut de france", "institute of france", "museum", "cathedral",
+    "orchid", "flower bouquet", "bouquet", "botanical", "medical",
+    "victorian", "monastery", "temple", "ruins", "palace", "tomb",
+    "historic sculpture", "church", "military", "police",
+)
+
+
+def title_context_relevant(title: str) -> bool:
+    """Conservative lexical prefilter; real visual QA remains a separate veto."""
+    normalized = " ".join(str(title or "").casefold().replace("_", " ").split())
+    if any(term in normalized for term in EXCLUDED_SCENE_TERMS):
+        return False
+    return any(term in normalized for term in TOPICAL_TITLE_TERMS)
 
 
 class AssetSourceError(RuntimeError):
@@ -82,6 +109,8 @@ def candidate_from_api(page: dict, disallowed: set[str]) -> dict | None:
     meta = info.get("extmetadata") or {}
     title = str(page.get("title") or "")
     if not title.startswith("File:") or not title.lower().endswith((".jpg", ".jpeg")):
+        return None
+    if not title_context_relevant(title[5:]):
         return None
     if not license_allowed(meta):
         return None

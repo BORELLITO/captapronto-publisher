@@ -15,6 +15,11 @@ on:
         options:
           - "true"
           - "false"
+      refresh_unpublished_post_id:
+        description: "Regenerar apenas a arte do post de hoje ainda NÃO publicado (sem executar publisher)"
+        required: false
+        default: ""
+        type: string
       replacement_post_id:
         description: "ID canônico do post a substituir (somente correção explícita)"
         required: false
@@ -61,9 +66,10 @@ jobs:
       EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
       CAPTAPRONTO_MOTOR_ID: "captapronto-one-engine-v1"
       DRY_RUN: "${{ inputs.dry_run || 'false' }}"
-      PUBLISH_NOW: "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' }}"
+      PUBLISH_NOW: "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' && inputs.refresh_unpublished_post_id == '' }}"
       CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
-      REGENERATE_POST_ID: "${{ inputs.replacement_post_id || '' }}"
+      REGENERATE_POST_ID: "${{ inputs.refresh_unpublished_post_id || inputs.replacement_post_id || '' }}"
+      REFRESH_UNPUBLISHED_ONLY: "${{ github.event_name == 'workflow_dispatch' && inputs.refresh_unpublished_post_id != '' }}"
       REPLACE_REMOTE_ID: "${{ inputs.replacement_remote_id || '' }}"
       REGENERATE_BLUEPRINT_ID: "${{ inputs.replacement_blueprint_id || '' }}"
       REGENERATE_ASSET_ID: "${{ inputs.replacement_asset_id || '' }}"
@@ -305,12 +311,21 @@ jobs:
           name: captapronto-visual-preview
           path: captapronto-visual-preview.png
           if-no-files-found: error
+      - name: Conferir Meta antes de atualizar arte ainda não publicada
+        if: github.event_name == 'workflow_dispatch' && inputs.refresh_unpublished_post_id != '' && inputs.dry_run == 'false'
+        env:
+          REQUIRE_EMPTY_TODAY: "true"
+        run: |
+          test -z "$REPLACE_REMOTE_ID" || { echo "REFRESH_BLOCKED: substituição remota não permitida"; exit 1; }
+          python scripts/meta_preflight.py
+          echo "REFRESH_PREFLIGHT_OK=1" >> "$GITHUB_ENV"
       - name: Planejar próximo post
         run: python content_engine.py
       - name: Executar publisher
+        if: github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == ''
         run: python publisher.py
       - name: Arquivar pacote do post publicado
-        if: always() && env.DRY_RUN != 'true'
+        if: success() && env.DRY_RUN != 'true' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
         uses: actions/upload-artifact@v4
         with:
           name: captapronto-post-archive

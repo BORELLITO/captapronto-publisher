@@ -105,6 +105,7 @@ class RealPremiumFixtureTests(unittest.TestCase):
                 patch("publisher.resolve_instagram_user",
                       return_value=("ig-synthetic", "metodocaptapronto")),
                 patch("publisher.assert_no_existing_publication_today"),
+                patch("scripts.stage_approved_carousel.assert_ig_numeric_binding"),
                 patch("carousel_renderer._upload",
                       return_value="https://res.cloudinary.com/test/only-approved.jpg"),
                 patch.object(publisher, "DRY_RUN", False),

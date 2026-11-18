@@ -3,6 +3,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -186,11 +187,27 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
                 if source != 'human_approved_batch' or post.get('visual_approval') != 'APPROVED_BY_USER':
                     raise PublisherError(f'{post_id}: qualidade visual não aprovada pelo usuário; bloquear publicação.')
                 batch_id = str(editorial.get('approved_batch_id') or '')
-                batch = load_json(ROOT / 'content/approved_batches/2026-11-18.json', {})
-                if batch_id != batch.get('batch_id') or batch.get('status') != 'HUMAN_APPROVED':
+                match = re.fullmatch(r'captapronto-(\d{4}-\d{2}-\d{2})-001', post_id)
+                if not match:
+                    raise PublisherError(f'{post_id}: identificador de lote premium inválido.')
+                # Audit the actual committed binaries, not a mutable label or test result.
+                from scripts.stage_approved_carousel import batch_path_for_date, validate_batch
+                batch = load_json(batch_path_for_date(match.group(1)), {})
+                if (batch_id != batch.get('batch_id') or batch.get('status') != 'HUMAN_APPROVED'
+                        or batch.get('account') != '@metodocaptapronto'):
                     raise PublisherError(f'{post_id}: manifesto de aprovação inexistente ou divergente.')
-                if post.get('id') != batch.get('post_id') or post.get('caption') != batch.get('caption'):
-                    raise PublisherError(f'{post_id}: conteúdo divergente do lote aprovado.')
+                if (post.get('id') != batch.get('post_id')
+                        or post.get('caption') != batch.get('caption')
+                        or post.get('media_type') != batch.get('media_type')
+                        or editorial.get('sequence') != batch.get('expected_sequence')):
+                    raise PublisherError(f'{post_id}: conteúdo, formato ou sequência divergente do lote aprovado.')
+                try:
+                    verified_files = validate_batch(batch)
+                except (OSError, ValueError, KeyError) as exc:
+                    raise PublisherError(f'{post_id}: falha de integridade do lote premium: {exc}') from exc
+                urls = post.get('media_items') or [post.get('image_url')]
+                if len(verified_files) != len(urls):
+                    raise PublisherError(f'{post_id}: quantidade de mídias não confere com lote aprovado.')
             if not str(editorial.get('visual_fingerprint', '')).strip():
                 raise PublisherError(f'{post_id}: fingerprint visual ausente.')
         if alternate_mode and editorial.get('sequence') is not None:

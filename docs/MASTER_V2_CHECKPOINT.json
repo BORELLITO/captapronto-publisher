@@ -20,7 +20,7 @@
     "pr": 17,
     "head_at_checkpoint": "branch_tip_changes_during_review"
   },
-  "current_phase": "PUBLISH_HOLD_AUTOMATED_ART",
+  "current_phase": "PUBLISH_HOLD_P0_VISUAL_REJECTED_ID_UNKNOWN",
   "last_verified_output": {
     "post_id": "captapronto-2026-11-18-001",
     "remote_id": "18155161003555138",
@@ -45,7 +45,10 @@
     "AUTO_QA_APPROVED without independent real-image review",
     "target IG numeric ID not pinned to token",
     "privacy and publicity rights not reviewed on selected photos",
-    "GitHub mandatory branch protection/rulesets unavailable to integration"
+    "GitHub mandatory branch protection/rulesets unavailable to integration",
+    "Real GitHub artifact visual QA failed: galaxy, foreign institutional facade and orchid unrelated to topic",
+    "Live Wikimedia search after relevance filter: insufficient rights-cleared relevant photos; smoke blocked",
+    "Mobile body text originally below 12px at 360px; geometry/font guard updated but real revised artwork unapproved"
   ],
   "issues_p0_p1": [
     "CP-P0-01",
@@ -54,7 +57,9 @@
     "CP-P1-04",
     "CP-P1-05",
     "CP-P1-07",
-    "CP-P1-08"
+    "CP-P1-08",
+    "CP-P0-04",
+    "CP-P0-05"
   ],
   "changes_committed": [
     "P0 emergency hold in main",
@@ -79,6 +84,16 @@
       "result": "success",
       "tests": "verify via final run",
       "publication": "skipped"
+    },
+    {
+      "run_id": "44411925125",
+      "commit_sha": "9d5f6d9c54acd1557291d6f0a5ed9e39b0db7a96",
+      "type": "pull_request",
+      "result": "CI_SUCCESS_WITH_EXTERNAL_SMOKE_WARNINGS",
+      "unit_tests": 78,
+      "external_source_probe": "FAILED_INSUFFICIENT_RELEVANT_PHOTOS",
+      "real_new_visual_approval": "FAIL_OR_UNKNOWN",
+      "publisher": "SKIPPED"
     }
   ],
   "external_effects_confirmed": {
@@ -96,7 +111,7 @@
     "meta_numeric_id": "NOT_YET_VERIFIED_FROM_LIVE_TOKEN",
     "visual_signing_key": "NOT_CONFIGURED"
   },
-  "next_single_action": "Read-only Meta linked IG numeric id via trusted main push and independently validate one exact photo/slide at final resolution before releasing autonomy.",
+  "next_single_action": "Reconcile numeric target IG ID through live read-only Meta token binding; keep automatic publication HOLD until independent review of real new image assets.",
   "policy": {
     "automatic_release_state": "PUBLISH_HOLD",
     "manual_historical_approval_preserved": true,

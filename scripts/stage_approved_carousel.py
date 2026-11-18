@@ -93,8 +93,19 @@ def stage() -> int:
     if DRY_RUN:
         print("DRY_RUN: no Cloudinary uploads, Instagram writes or state changes.")
         return 0
-    if now.date().isoformat() != batch["date"] or now.hour >= 19:
-        print("BATCH_NOT_ELIGIBLE: staging only on its approved date before 19h.", file=sys.stderr)
+    # Already-staged media must remain available when the 19:00 publisher executes.
+    current_queue = load_json(QUEUE_PATH, {"posts": []})
+    already = [p for p in current_queue.get("posts", []) if p.get("id") == post_id]
+    if len(already) == 1 and already[0].get("status") == "READY_USER_APPROVED":
+        if already[0].get("editorial", {}).get("visual_fingerprint") == visual_fingerprint:
+            print("Approved media already staged: keep current queue, never upload twice.")
+            return 0
+        raise ValueError("Approved media conflict: staged fingerprint differs.")
+    if now.date().isoformat() != batch["date"]:
+        print("Historical/future approval batch: no staging needed on this date.")
+        return 0
+    if now.hour >= 19:
+        print("BATCH_NOT_ELIGIBLE: 19h reached without approved staging.", file=sys.stderr)
         return 1
 
     ledger = load_json(PUBLISHED_PATH, {"published": {}})

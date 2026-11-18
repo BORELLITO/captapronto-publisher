@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from scripts.auto_premium_design import DesignQualityError, render_approved_media
 from scripts.auto_premium_sources import (
-    AssetSourceError, SEARCH_TERMS, DEFAULT_TERMS, download_photograph, search_sources,
+    AssetSourceError, SEARCH_TERMS, DEFAULT_TERMS, download_photograph, search_sources, load_usable_photographs,
 )
 from scripts.editorial_brief import effective_editorial_state, make_brief
 
@@ -143,10 +143,10 @@ def generate_daily(*, root: Path = ROOT, current: datetime | None = None,
         raise AutoPremiumError("Motor editorial não produziu briefing.")
     needed = 1 if brief["media_type"] == "IMAGE" else 3
     terms = SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS)
-    sources = search(terms, blocked_source_ids(state), needed, today)
-    if len(sources) != needed:
+    candidates = search(terms, blocked_source_ids(state), needed, today)
+    if len(candidates) < needed:
         raise AutoPremiumError("Fonte não entregou a quantidade exigida de fotos.")
-    photographs = [download(source) for source in sources]
+    sources, photographs = load_usable_photographs(candidates, needed, download)
     # Render all slides in a temporary staging area; no partial approved batch.
     with tempfile.TemporaryDirectory(prefix="captapronto-auto-") as scratch:
         staging = Path(scratch) / today

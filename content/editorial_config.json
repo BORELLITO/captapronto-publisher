@@ -9,7 +9,7 @@
       "19:00"
     ],
     "time_policy": {
-      "mode": "adaptive",
+      "mode": "adaptive_daily",
       "current_slot": "19:00",
       "candidate_windows": [
         "18:30",
@@ -27,7 +27,13 @@
       "fallback_slot": "19:00",
       "decision_rule": "Pesquisar diariamente pela manhã os dados de presença da própria conta; escolher a melhor janela candidata; usar 19:00 somente como fallback documentado quando não houver dados.",
       "daily_research_required": true,
-      "selection_source": "instagram_insights_online_followers_with_fallback"
+      "selection_source": "fallback_sem_dados",
+      "selected_for_date": "2026-11-17",
+      "selection_confidence": "low",
+      "selection_evidence": [
+        "Pesquisa de audiência indisponível: HTTPError; fallback aplicado."
+      ],
+      "last_researched_at": "2026-11-17T23:47:21.387656-03:00"
     }
   },
   "conversion": {

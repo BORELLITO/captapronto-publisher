@@ -1,5 +1,5 @@
 {
-  "sequence": 47,
+  "sequence": 48,
   "history": [
     {
       "id": "captapronto-2026-10-26-001",
@@ -812,6 +812,43 @@
       "visual_variant": 5,
       "visual_fingerprint": "captapronto-2026-11-17-001:46:conversa-comeca-antes-v1:5",
       "caption_fingerprint": "b500b3926ee3ccb0",
+      "generated_by": "deterministic-visual-engine"
+    },
+    {
+      "id": "captapronto-2026-11-18-001",
+      "brand": "CAPTAPRONTO",
+      "account": "@metodocaptapronto",
+      "sequence": 47,
+      "blueprint_id": "followup-01",
+      "pillar": "pratica",
+      "format": "contraste",
+      "content_format": "carousel",
+      "stage": "ação",
+      "objective": "conversion",
+      "objective_label": "Conduzir ao e-book",
+      "series_id": "erro-que-parece-detalhe",
+      "series_label": "O erro que parece detalhe",
+      "visual_mechanism": "mostrar a perda silenciosa por trás de um gesto comum",
+      "slide_roles": [
+        "cover",
+        "context",
+        "tension",
+        "interpretation",
+        "turn",
+        "cta"
+      ],
+      "revelation_level": "teaser",
+      "visual_family": "tipografico",
+      "quality_score": 9,
+      "asset_id": "enquanto-voce-pensa-v2",
+      "base_asset_id": "enquanto-voce-pensa-v2",
+      "asset_width": 2160,
+      "asset_height": 2700,
+      "master_size": "2160x2700",
+      "cta": "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
+      "visual_variant": 2,
+      "visual_fingerprint": "captapronto-2026-11-18-001:47:enquanto-voce-pensa-v2:2",
+      "caption_fingerprint": "8383f3dfb63179d7",
       "generated_by": "deterministic-visual-engine"
     }
   ]

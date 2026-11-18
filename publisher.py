@@ -381,6 +381,17 @@ def main() -> int:
         prior_post_id = str(((prior_cycle.get('publisher_state') or {}).get('last_published') or {}).get('post_id') or '')
         if not DRY_RUN and any(str(post.get('id')) == prior_post_id for post in due):
             raise PublisherError('Mesmo ID consta como publicado no manifesto de reset; reconciliar remoto antes de novo CREATE.')
+        if due and not DRY_RUN:
+            refresh = load_json(ROOT / 'content/refresh_request.json', {})
+            for post in due:
+                if (refresh.get('post_id') == post.get('id')
+                        and refresh.get('target_date') == local_today.isoformat()):
+                    if refresh.get('status') != 'COMPLETED':
+                        raise PublisherError('Arte em revisão ainda não concluída: publicação antiga bloqueada.')
+                    recorded = str(refresh.get('new_visual_fingerprint') or '')
+                    current = str((post.get('editorial') or {}).get('visual_fingerprint') or '')
+                    if not recorded or current != recorded:
+                        raise PublisherError('Refresh não confere com fingerprint da fila; publicação bloqueada.')
         if not due:
             print('Nenhum post pendente para publicar.')
             return 0

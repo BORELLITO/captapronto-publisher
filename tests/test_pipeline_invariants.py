@@ -13,6 +13,16 @@ from scripts.editorial_brief import next_available_day, effective_editorial_stat
 
 
 class PipelineInvariants(TestCase):
+    def test_main_code_changes_run_ci_without_allowing_push_publication(self):
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github/workflows/publish.yml").read_text(encoding="utf-8")
+        for required_path in ('"scripts/**"', '"tests/**"', '"publisher.py"',
+                              '"content_engine.py"', '"motor_guard.py"',
+                              '"carousel_renderer.py"', '".github/workflows/publish.yml"'):
+            self.assertIn(required_path, workflow)
+        self.assertIn("if: github.event_name != 'push' &&", workflow)
+        self.assertIn("python publisher.py", workflow)
+
     def test_open_day_skips_multiple_occupied_dates_and_respects_bound(self):
         first = date(2026, 11, 19)
         queue = {"posts": [{"id": "captapronto-2026-11-19-001"}]}

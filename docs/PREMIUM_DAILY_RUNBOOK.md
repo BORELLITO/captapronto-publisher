@@ -18,6 +18,15 @@ O motor cria **briefing inédito** com rotação de temas reais de captação e 
 6. O único workflow GitHub em `.github/workflows/publish.yml` valida arquivos/hash/dimensão/origem, proíbe repetição de arte, tema e composição recentes, escolhe o horário, confere a Meta somente leitura, prepara as URLs Cloudinary e publica apenas no dia/conta certos.
 7. `publisher.py` confirma ID e permalink remoto antes de marcar como `PUBLISHED`. Em dúvida sobre CREATE anterior, preservar estado `VERIFY_PENDING`; não repetir publicação nem apagar remoto sem reconciliação. O ledger/manifesto e o histórico são permanentes.
 
+## Ordem de persistência e recuperação (corrigido em 18/11)
+
+- **PREPARED NÃO é PUBLISHED:** o estágio salva mídia/fingerprint na fila, mas não avança `content/editorial_state.json`. Se o post não entrar no ar, ele não consome a alternância.
+- Somente após `GET` autenticado de permalink/ID público no Instagram, o Publisher grava `state/published.json`, atualiza o manifesto para `PUBLISHED`, e então registra sequência e histórico editorial.
+- Se o ledger remoto confirmado estiver à frente do histórico devido a interrupção de gravação, o cálculo de sequência recupera apenas postagens com `verified=true` e ID presente na fila; conteúdo preparado, falhado ou rejeitado não é contabilizado.
+- O briefing procura até 31 datas livres, sem alterar o histórico nem criar posts duplicados; lotação gera relatório `NO_FREE_DATE`, não quebra o workflow.
+- `drive_folder_id` é opcional nos lotes novos. Arquivo não sincronizado registra `NOT_CONFIGURED` ou `PENDING_VERIFICATION`; jamais presume backup no Google Drive sem prova externa.
+- Os testes em pull requests usam a próxima data livre, não uma data histórica fixa. São testes **sem token Meta e sem publicação remota**.
+
 ## Checklist mínimo das novas artes
 
 - **Área segura:** respiro lateral e inferior; toda headline/rodapé/logo afastada de bordas.

@@ -68,7 +68,7 @@ jobs:
       REGENERATE_BLUEPRINT_ID: "${{ inputs.replacement_blueprint_id || '' }}"
       REGENERATE_ASSET_ID: "${{ inputs.replacement_asset_id || '' }}"
       REGENERATE_SEQUENCE: "${{ inputs.replacement_sequence || '' }}"
-      REGENERATE_MEDIA_TYPE: "IMAGE"
+      REGENERATE_MEDIA_TYPE: "${{ inputs.replacement_post_id && 'IMAGE' || '' }}"
       ARCHIVE_FOLDER_NAME: "CAPTAPRONTO / POSTS PUBLICADOS"
       PYTHONUNBUFFERED: "1"
     steps:

@@ -66,15 +66,15 @@ def create_caption(brief: dict, sources: list[dict]) -> str:
         "No registro de campo, diferencie observação, relato e informação confirmada. "
         "Isso ajuda a encaminhar os dados com clareza ao corretor responsável.",
         "Conheça o CAPTAPRONTO. Link na bio ✅\n\n"
-        "#captacaodeimoveis #metodocaptapronto",
+        "#captaçãodeimóveis #metodocaptapronto",
         "Fotografias ilustrativas, recortadas/editadas para esta arte; não representam imóveis anunciados. "
         "Fonte: Wikimedia Commons. Créditos e licenças: " + credit + ".",
     ])
     # The CTA/hashtags deliberately belong to the same paragraph for <=5 blocks.
     # Avoid more than 5 blank-line-separated caption blocks in Meta publishing.
     caption = caption.replace(
-        "Conheça o CAPTAPRONTO. Link na bio ✅\n\n#captacaodeimoveis",
-        "Conheça o CAPTAPRONTO. Link na bio ✅\n#captacaodeimoveis",
+        "Conheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis",
+        "Conheça o CAPTAPRONTO. Link na bio ✅\n#captaçãodeimóveis",
     )
     if len(caption) > 2050 or len([p for p in caption.split("\n\n") if p.strip()]) > 5:
         raise AutoPremiumError("Legenda ultrapassou limites editoriais da API.")

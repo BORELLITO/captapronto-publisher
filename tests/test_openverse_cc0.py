@@ -62,6 +62,11 @@ class OpenverseCC0SafetyTests(unittest.TestCase):
             {"title":"Apartment with river waterfront view"},
             {"title":"Office desk", "tags":[{"name":"Christmas decor"},{"name":"desk"}]},
             {"title":"Modern House", "tags":[{"name":"toy"},{"name":"house"}]},
+            {"title":"Black and White Screen Door Welcome Sign"},
+            {"title":"Lisbon, Portugal Door"},
+            {"title":"Security Lock On An Old Wood Barn Door"},
+            {"title":"Office with Two Monitors on a Desk"},
+            {"title":"Software Developer Coding Workstation Office Desk"},
         ):
             with self.subTest(changed=changed):
                 self.assertIsNone(openverse_candidate({**valid,**changed},"office desk",set()))

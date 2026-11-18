@@ -152,7 +152,8 @@ def search_sources(terms: list[str], blocked: set[str], required: int, date_key:
     choices = sorted(found.values(), key=lambda item: hashlib.sha256(
         f"{date_key}:{item['id']}".encode("utf-8")
     ).hexdigest())
-    return choices[:required]
+    # Keep extra candidates so a broken external image does not fail a whole day.
+    return choices[:min(len(choices), required + 5)]
 
 
 def download_photograph(source: dict, opener=urlopen) -> Image.Image:
@@ -172,3 +173,26 @@ def download_photograph(source: dict, opener=urlopen) -> Image.Image:
     if min(image.size) < 950:
         raise AssetSourceError("Imagem de origem com detalhe insuficiente.")
     return image
+
+
+def load_usable_photographs(candidates: list[dict], count: int,
+                            downloader=download_photograph) -> tuple[list[dict], list[Image.Image]]:
+    """Try alternate licensed sources if a provider image fails to download."""
+    selected, images = [], []
+    for source in candidates:
+        if len(images) >= count:
+            break
+        try:
+            image = downloader(source)
+        except (AssetSourceError, HTTPError, URLError, TimeoutError, OSError, ValueError):
+            continue
+        if min(image.size) < 950:
+            image.close()
+            continue
+        selected.append(source)
+        images.append(image)
+    if len(images) != count:
+        for image in images:
+            image.close()
+        raise AssetSourceError("Fotografias licenciadas baixadas insuficientes após tentativas alternativas.")
+    return selected, images

@@ -14,5 +14,32 @@
   ],
   "visual_fingerprint": "captapronto-2026-11-18-001:47:enquanto-voce-pensa-v2:2:e23d95f86ba7",
   "caption_fingerprint": "e99ef989f142a115",
-  "archive_destination": "google_drive"
+  "archive_destination": "google_drive",
+  "media_qa": {
+    "status": "PASS",
+    "github_run_id": 44297553696,
+    "checks": [
+      "6 distinct PNG",
+      "2160x2700 4:5",
+      "SHA256 unique and verified",
+      "visual review: safe margins and official brand"
+    ],
+    "review_iterations": 2
+  },
+  "media_files_sha256": {
+    "01-cover.png": "85be48506439d689bdd99accb0bb2704bcad5d5777c71205118c6f43cf0d1f0f",
+    "02-slide-2.png": "03040c2981af0cd02287fc6a8adc0f67a973676f3e937c19387b785a33006884",
+    "03-slide-3.png": "22fda4b3081bade955fd28bf52c8750abed736e5bdacd604c0dda80331eba52e",
+    "04-slide-4.png": "ed3a1b2095933a17d8e4921d7ac9b9eb01e3c92f5a1d2e676976c6bc49638fad",
+    "05-slide-5.png": "e56574510bd6de22a216ed1317de33a25c4db46e6ee445a87ac4ade88b2cc7d7",
+    "06-slide-6.png": "ed1f16eb145cf3b898ca2284fabae173232f9ebe6a89cb92d99b2ca9fdb27e31"
+  },
+  "drive_backup": {
+    "status": "VERIFIED",
+    "file_id": "1s5Ae4DfGebGAYiOhOMXNHjTYpD2Og2k1",
+    "folder_id": "1sC0lJuV18y9mPTVVoMjkrDQNfwt_PqaJ",
+    "url": "https://drive.google.com/file/d/1s5Ae4DfGebGAYiOhOMXNHjTYpD2Og2k1/view",
+    "filename": "CAPTAPRONTO_18-11-2026_CARROSSEL_FOLLOWUP_6_ARTES_QA.zip",
+    "bytes": 484235
+  }
 }

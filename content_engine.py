@@ -187,7 +187,7 @@ def build_caption(blueprint: dict[str, Any], cta: str) -> str:
 def is_canonical_post(post: dict[str, Any]) -> bool:
     editorial = post.get('editorial') or {}
     return (
-        editorial.get('generated_by') == 'deterministic-visual-engine'
+        editorial.get('generated_by') in {'deterministic-visual-engine', 'human_approved_batch'}
         and editorial.get('sequence') is not None
         and bool(str(post.get('image_url', '')).strip())
         and bool(str(editorial.get('visual_fingerprint', '')).strip())
@@ -210,7 +210,7 @@ def load_history(state: dict[str, Any], queue: dict[str, Any]) -> list[dict[str,
         if post_id and post_id not in known and editorial:
             history.append({'id': post_id, **editorial})
             known.add(post_id)
-    return history[-30:]
+    return history
 
 
 def choose_blueprint(history: list[dict[str, Any]], sequence: int) -> dict[str, Any]:
@@ -230,7 +230,10 @@ def choose_blueprint(history: list[dict[str, Any]], sequence: int) -> dict[str, 
         value = (100 if item['id'] not in recent_ids else 0) + (20 if item['pillar'] not in recent_pillars else 0) + (10 if item['format'] not in recent_formats else 0)
         return value, -ordered.index(item)
 
-    return max(ordered, key=score)
+    novel = [item for item in ordered if item['id'] not in used_ids]
+    if not novel:
+        raise EngineError('Sem pauta inédita: adicionar novo blueprint antes de agendar, sem reciclar textos.')
+    return max(novel, key=score)
 
 
 def choose_asset(assets: list[dict[str, Any]], blueprint: dict[str, Any], history: list[dict[str, Any]], sequence: int, config: dict[str, Any]) -> dict[str, Any]:
@@ -239,17 +242,15 @@ def choose_asset(assets: list[dict[str, Any]], blueprint: dict[str, Any], histor
         same_asset_gap = max(4, int(anti_similarity.get('same_asset_gap', 4)))
     except (TypeError, ValueError):
         same_asset_gap = 4
-    recent_assets = {item.get('asset_id') for item in history[-same_asset_gap:]}
+    used_assets = {str(item.get('asset_id')) for item in history if item.get('asset_id')}
     recent_families = {item.get('visual_family') for item in history[-3:]}
     allowed = [asset for asset in assets if blueprint['id'] in asset.get('allowed_blueprints', [])]
     pool = allowed or assets
-    fresh = [asset for asset in pool if asset.get('id') not in recent_assets]
-    if not fresh and allowed:
-        # Não repete a mesma arte só porque um blueprint ficou com banco restrito.
-        pool = assets
-        fresh = [asset for asset in pool if asset.get('id') not in recent_assets]
+    fresh = [asset for asset in pool if asset.get('id') not in used_assets]
+    if not fresh:
+        raise EngineError('Sem imagem-base inédita aprovada: proibido reciclar cenário/fundo antigo.')
     varied = [asset for asset in fresh if asset.get('visual_family') not in recent_families]
-    candidates = varied or fresh or pool
+    candidates = varied or fresh
     return candidates[sequence % len(candidates)]
 
 
@@ -425,7 +426,8 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
     slide_roles = (config.get('carousel_rules') or {}).get('roles', ['cover', 'context', 'tension', 'interpretation', 'turn', 'cta']) if media_type == 'CAROUSEL' else ['single']
     visual_variant = cover_entry.get('visual_variant') if cover_entry else 'library-fallback-dry-run'
     renderer_hash = hashlib.sha256((ROOT / 'carousel_renderer.py').read_bytes()).hexdigest()[:12]
-    visual_fingerprint = f"{post_id}:{sequence}:{asset['id']}:{visual_variant}:{renderer_hash}"
+    scene_signature = f"{asset['id']}:{blueprint['id']}:{visual_variant}:{renderer_hash}"
+    visual_fingerprint = "visual-scene-sha256:" + hashlib.sha256(scene_signature.encode("utf-8")).hexdigest()
     editorial = {
         'brand': 'CAPTAPRONTO', 'account': '@metodocaptapronto', 'sequence': sequence, 'blueprint_id': blueprint['id'],
         'pillar': blueprint['pillar'], 'format': blueprint['format'], 'content_format': media_type.lower(), 'stage': blueprint['stage'],
@@ -545,7 +547,7 @@ def main() -> int:
         state['sequence'] = int(state.get('sequence', 0)) + 1
         history = [item for item in load_history(state, queue) if str(item.get('id', '')).strip() != post['id']]
         history.append({'id': post['id'], **post['editorial']})
-        state['history'] = history[-30:]
+        state['history'] = history
         archive_root = ROOT / 'archive' / target.strftime('%Y') / target.strftime('%m') / post['id']
         save_json(archive_root / 'manifest.json', {
             'post_id': post['id'],

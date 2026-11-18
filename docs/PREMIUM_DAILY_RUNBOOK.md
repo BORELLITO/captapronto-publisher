@@ -6,17 +6,24 @@
 
 Manter **no máximo um post/dia**, intercalando `IMAGE → CAROUSEL → IMAGE` por sequência persistida. Selecionar janela do dia por evidência disponível; `19:00` é fallback, não regra fixa. Se a mídia não atender à barra premium, **pular o dia com segurança**: não reciclar antigas artes nem alegar postagem executada.
 
-O motor cria **briefing inédito** com rotação de temas reais de captação e layout, porém **não consegue transformar briefing em arte premium, nem verificar visualmente texto rasterizado de maneira autônoma**. O aprovador humano precisa realmente visualizar o arquivo final antes de marcá-lo como `HUMAN_APPROVED`. Valores JSON preenchidos por IA ou testes unitários não constituem aprovação.
+A partir de 18/11, o produtor automático cria **conteúdo e JPEGs inéditos** a partir de fotografias reais licenciadas, com progressão editorial de 24 temas, verificações objetivas de texto, geometria, identidade e direitos. O modo automático registra `AUTO_QA_APPROVED`, **nunca** `HUMAN_APPROVED`. Aprovação automática por QA técnico não equivale a julgamento estético humano; em caso de falha da fonte ou dos gates, interrompe em vez de publicar material inadequado.
 
-## Pipeline único
+## Pipeline único — modo autônomo
 
-1. `scripts/editorial_brief.py` produz `reports/editorial_brief.json`, com tema diverso e layout definido por seed reprodutível. Nada é publicado aqui.
-2. Direção de arte prepara uma ou 5–6 imagens **originais**, coerentes, em JPEG 2160×2700, na pasta `content/approved_media/YYYY-MM-DD/`. O gerador antigo fica restrito a dry-run.
-3. `scripts/premium_preview.py` cria uma folha de contato em escala mobile de 360 px em `reports/`. Revisão real exige checar legibilidade, geometria, contraste, proporções, alinhamento, grid, tipografia e marca (pequena/transparente/sem `06/06`). O preview **não** aprova conteúdo.
-4. Auditoria editorial: uma ideia por post; texto completo, natural, coerente; uma legenda complementar para a publicação inteira; nenhum número/dado factual inventado, promessa financeira ou afirmação não verificada. Função de captador distinta das atividades do corretor; respeitar privacidade e direitos de imagem.
-5. Após aprovação visual explícita, registrar em `content/approved_batches/YYYY-MM-DD.json`: `date`, `post_id`, `batch_id`, `media_type`, `expected_sequence`, `caption_count=1`, `slide_files` com SHA do blob Git, `caption`, `editorial` (inclui `topic_id`, `layout_id`), `human_review`, `design_qa`, `factual_review`, `status=HUMAN_APPROVED`. A aprovação deve corresponder às **exatas artes e legenda**; modificações exigem nova revisão.
-6. O único workflow GitHub em `.github/workflows/publish.yml` valida arquivos/hash/dimensão/origem, proíbe repetição de arte, tema e composição recentes, escolhe o horário, confere a Meta somente leitura, prepara as URLs Cloudinary e publica apenas no dia/conta certos.
-7. `publisher.py` confirma ID e permalink remoto antes de marcar como `PUBLISHED`. Em dúvida sobre CREATE anterior, preservar estado `VERIFY_PENDING`; não repetir publicação nem apagar remoto sem reconciliação. O ledger/manifesto e o histórico são permanentes.
+1. O GitHub Actions seleciona um horário candidato e chama `scripts/editorial_brief.py`. O tema usa histórico confirmado e rotação segura de 24 pautas.
+2. `scripts/auto_premium.py` consulta Wikimedia Commons e seleciona fotos novas de domínio público/CC0 ou CC BY com atribuição e permissão de adaptação comercial; consulta fonte/autor/licença e evita mídias reutilizadas. Não afirma que a imagem ilustra um imóvel anunciado.
+3. `scripts/auto_premium_design.py` compõe um IMAGE ou seis slides CAROUSEL em JPEG 2160×2700. `scripts/auto_premium_narrative.py` oferece texto original específico por tema; logo oficial, área segura, tipografia, hierarquia e cores são verificadas por regras de geometria.
+4. Gera-se manifesto datado com SHA Git de cada mídia, direitos, fonte, legenda complementar única e `status=AUTO_QA_APPROVED`. Esse status significa **QA automático verificável**, sem fingir aprovação humana. Lotes `HUMAN_APPROVED` continuam válidos na via alternativa.
+5. `scripts/stage_approved_carousel.py` valida a estrutura de aprovação, hash, foto, ordem, formato, sequência, campos de direitos e legibilidade geométrica; somente depois envia a mídia para Cloudinary.
+6. `publisher.py` verifica a conta @metodocaptapronto e a ausência de outro post no dia, publica no horário devido e **só confirma após receber ID e permalink público**. Em CREATE incerto usa VERIFY_PENDING, sem segunda postagem automática.
+7. Se Wikimedia, licença, JPEG, Cloudinary, Meta ou GitHub falharem, o motor **não publica** nem recupera templates rejeitados. A programação diária existe, mas o sucesso remoto depende das plataformas externas.
+
+## Testes e aprovação
+
+- Pull requests: testes unitários sem Meta POST, com JPEGs reais simulados e smoke tests de imagens reais abertas no Commons, um IMAGE e um CAROUSEL; artefatos de revisão no GitHub Actions.
+- `AUTO_QA_APPROVED`: autorização operacional de publicação diária concedida pelo usuário, sujeita às travas técnicas; **não é validação estética humana**.
+- `HUMAN_APPROVED`: só pode ser preenchido quando houver aprovação real e rastreável de fotos e legenda.
+- O Drive histórico é privado. A sincronização automática GitHub→Drive ainda não está demonstrada; artefatos locais/GitHub não são backup Drive.
 
 ## Ordem de persistência e recuperação (corrigido em 18/11)
 
@@ -69,7 +76,7 @@ Os campos acima são um **exemplo de estrutura**, não autorização preexistent
 
 - PR GitHub executa testes, syntax checks, preview e briefing **sem token Meta e sem publicador**.
 - `push` na `main` só prepara mídia nova; publicação é evento de agenda ou execução manual expressa.
-- Aprovação visual real e evidência factual continuam humanas, portanto **publicação diária autônoma não está garantida** sem integração de um criador de arte premium e revisor confiável.
+- Criador premium automático com testes objetivos está integrado, mas **qualidade estética subjetiva não pode ser inteiramente provada por testes**; failures de dependência bloqueiam o POST em vez de forçar publicação.
 - O arquivamento automatizado futuro no Google Drive ainda depende da credencial/integração autorizada; arquivos Git/Actions não equivalem a sincronização Drive confirmada.
 - Never change `state/published.json`, `state/publishing.json`, IDs Meta ou mídia já publicada apenas para passar um teste.
 

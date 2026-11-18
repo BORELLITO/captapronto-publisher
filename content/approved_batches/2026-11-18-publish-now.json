@@ -17,6 +17,6 @@
   },
   "validation_request": {
     "goal": "verify adaptive scheduler regression only; do not publish Instagram",
-    "trigger_revision": 5
+    "trigger_revision": 6
   }
 }

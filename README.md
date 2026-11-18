@@ -47,10 +47,10 @@ Essa política está em `content/editorial_config.json > context_first_contract`
 
 ## Lote premium aprovado e travas de produção
 
-- **Lote atual:** `CAPTAPRONTO-PREMIUM-2026-11-18-V1`, seis imagens reais em `content/approved_media/2026-11-18/`, uma legenda em `content/approved_batches/2026-11-18.json`.
+- **Último lote publicado:** `CAPTAPRONTO-PREMIUM-2026-11-18-V1`, seis imagens em `content/approved_media/2026-11-18/`, uma legenda em `content/approved_batches/2026-11-18.json`; preservado como histórico, nunca como lote reutilizável.
 - **Backup privado no Google Drive:** pasta `PREMIUM_APROVADO_2026-11-18`, ID `1NKybEb7HLH_IuZLDhO3Ca5UZNdKjjznQ`; inclui ZIP, manifesto e as seis artes.
 - `scripts/stage_approved_carousel.py` verifica cada arquivo binário usando o SHA do blob Git, dimensões, ordem e repetição. Após conferir que a conta não publicou hoje, faz upload para o Cloudinary, registra seis URLs e libera somente o post original.
-- **Um só post** `captapronto-2026-11-18-001`, formato `CAROUSEL`, uma legenda complementar e slot 19h. A antiga arte de 18/11 foi rejeitada; jamais deve ser reutilizada.
+- **Um só post** `captapronto-2026-11-18-001`, formato `CAROUSEL`, uma legenda; confirmado na Meta em **18/11/2026 às 15h08 BRT** (publicação antecipada excepcional autorizada). O slot 19h era planejamento anterior, não o horário efetivo. A arte rejeitada anteriormente jamais deve ser reutilizada.
 - `push` na `main` pode preparar o lote aprovado, **mas não pode publicar no Instagram**. Somente execução agendada e verificada pode enviar POST à Meta.
 - **Anti-repetição real:** o fingerprint visual não contém mais o post ID; o motor recusa reutilizar qualquer foto-base ou blueprint registrado. Sem item novo e aprovado, interrompe geração em vez de produzir visual ruim.
 - **Limitação conhecida:** o renderizador determinístico ainda não produz autonomamente imagens premium confiáveis. O novo briefing cobre apenas a pauta; arte original, direitos e QA visual ainda exigem origem e revisão verificáveis. `production_approval_gate=human_approved_only` permanece obrigatório.

@@ -24,6 +24,9 @@ from content_engine import (  # noqa: E402
     merge_media_registry,
 )
 from motor_guard import validate_content_unit  # noqa: E402
+from scripts.release_guard import (  # noqa: E402
+    ReleaseHold, check_automated_release, load_visual_review, assert_ig_numeric_binding,
+)
 
 TZ = ZoneInfo("America/Sao_Paulo")
 BATCH_PATH = ROOT / "content/approved_batches/2026-11-18.json"  # historical regression fixture
@@ -173,6 +176,14 @@ def stage() -> int:
     batch = load_json(path, {})
     images = validate_batch(batch)
     config = load_config()
+    if batch.get("status") == "AUTO_QA_APPROVED" and not DRY_RUN:
+        try:
+            check_automated_release(
+                config, batch, images, load_visual_review(ROOT, batch["date"])
+            )
+        except ReleaseHold as exc:
+            print(f"AUTO_PREMIUM_RELEASE_HOLD: {exc}; nenhuma mídia enviada.")
+            return 0
     publish_at = approved_publish_at(config, batch["date"])
     post_id = batch["post_id"]
     caption = batch["caption"].strip()
@@ -252,6 +263,7 @@ def stage() -> int:
     ig_id, username = resolve_instagram_user()
     if username.lstrip("@").lower() != "metodocaptapronto":
         raise ValueError("Conta Instagram alvo não corresponde ao CAPTAPRONTO.")
+    assert_ig_numeric_binding(ig_id, os.getenv("CAPTAPRONTO_EXPECTED_IG_ID"))
     assert_no_existing_publication_today(ig_id, now.date(), ledger.get("published", {}))
 
     from carousel_renderer import _upload

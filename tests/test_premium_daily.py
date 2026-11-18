@@ -43,9 +43,11 @@ class PremiumDailyTests(unittest.TestCase):
         batch = future_batch()
         with self.assertRaisesRegex(ValueError, "briefing"):
             premium.validate_batch(batch)
-        batch["editorial"] = {x: x for x in (
-            "blueprint_id", "pillar", "series_id", "visual_family", "objective"
-        )}
+        batch["editorial"] = {
+            **{x: x for x in ("blueprint_id", "pillar", "series_id", "visual_family", "objective")},
+            "topic_id": "parceria-corretor",
+            "layout_id": "material-macro",
+        }
         with self.assertRaisesRegex(ValueError, "aprovação visual humana"):
             premium.validate_batch(batch)
         batch["human_review"] = {"decision": "APPROVED", "review_reference": "chat:manual",

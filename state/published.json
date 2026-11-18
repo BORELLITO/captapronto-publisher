@@ -321,6 +321,15 @@
       "instagram_username": "metodocaptapronto",
       "latency_seconds": 13.19,
       "asset_id": "chegar-preparado-muda-tudo-v1"
+    },
+    "captapronto-2026-11-18-001": {
+      "remote_id": "18155161003555138",
+      "published_at": "2026-11-18T18:08:48+0000",
+      "instagram_username": "metodocaptapronto",
+      "public_url": "https://www.instagram.com/p/Df5HVD-GpQm/",
+      "verified": true,
+      "latency_seconds": 40.39,
+      "asset_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1"
     }
   }
 }

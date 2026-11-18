@@ -87,7 +87,7 @@ def _draw_discreet_logo(canvas: Image.Image, draw: ImageDraw.ImageDraw, right_x:
 
 
 def _footer(canvas: Image.Image, draw: ImageDraw.ImageDraw, fill: str = OFFWHITE) -> None:
-    """Rodapé canônico: só marca e posicionamento; jamais 01/06 ou números de slides."""
+    """Rodapé canônico: apenas marca e posicionamento, sem paginação."""
     draw.line((150, 2470, 2010, 2470), fill=ORANGE, width=4)
     draw.text((150, 2550), 'E-BOOK PARA CAPTADORES IMOBILIÁRIOS', font=_font(30), fill=fill)
     _draw_discreet_logo(canvas, draw, 2010, 2547, fill)

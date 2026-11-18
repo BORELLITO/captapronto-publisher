@@ -449,6 +449,12 @@ jobs:
               dest.write_bytes(blob)
               digest = hashlib.sha256(blob).hexdigest()
               entries.append({'name':name,'sha256':digest,'bytes':len(blob),'width':img.width,'height':img.height,'source_url':url})
+              if i > 1:
+                  # The selected 18-Nov blueprint uses variant 1 (right accent bar).
+                  # Restrict headline and official brand to the text-safe left region.
+                  for bbox in ((1710,550,1770,1400), (1710,2480,1770,2650)):
+                      colors = img.crop(bbox).getcolors(maxcolors=2)
+                      assert colors is not None and len(colors) == 1, f'slide {i} invade faixa lateral'
               tiles.append(ImageOps.fit(img.convert('RGB'), (324,405), method=Image.Resampling.LANCZOS))
           assert len({x['sha256'] for x in entries}) == 6, 'arquivo repetido'
           sheet = Image.new('RGB', (324*3, 405*2), '#F4F0E8')

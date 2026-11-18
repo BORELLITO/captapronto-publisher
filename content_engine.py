@@ -435,6 +435,11 @@ def main() -> int:
         queue = load_json(QUEUE_PATH, {'posts': []})
         state = load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []})
         published = load_json(PUBLISHED_STATE_PATH, {'published': {}})
+        if REGENERATE_POST_ID and not DRY_RUN:
+            raise EngineError(
+                'Substituição de postagem publicada bloqueada até reconciliação real da Meta. '
+                'Não apagar ledger nem excluir mídia automaticamente; validar remoção e criar uma nova operação segura.'
+            )
         if REGENERATE_POST_ID:
             replacement = next((item for item in queue.get('posts', []) if str(item.get('id', '')).strip() == REGENERATE_POST_ID), None)
             if replacement is None:
@@ -443,8 +448,8 @@ def main() -> int:
             queue['posts'] = [item for item in queue.get('posts', []) if str(item.get('id', '')).strip() != REGENERATE_POST_ID]
             state['history'] = [item for item in state.get('history', []) if str(item.get('id', '')).strip() != REGENERATE_POST_ID]
             state['sequence'] = old_sequence
-            published.get('published', {}).pop(REGENERATE_POST_ID, None)
-            save_json(PUBLISHED_STATE_PATH, published)
+            # Nunca apagar o ledger de publicação durante preparação criativa.
+            # Um post remoto pode continuar visível mesmo após falha de substituição.
             print(f'Substituição controlada preparada: {REGENERATE_POST_ID}')
         published_ids = {str(post_id) for post_id in published.get('published', {})}
         legacy_pending = [post for post in queue.get('posts', []) if post.get('enabled', True) and str(post.get('id', '')).strip() not in published_ids and not is_canonical_post(post)]
@@ -492,7 +497,8 @@ def main() -> int:
         archive_root = ROOT / 'archive' / target.strftime('%Y') / target.strftime('%m') / post['id']
         save_json(archive_root / 'manifest.json', {
             'post_id': post['id'],
-            'published_at': post['publish_at'],
+            'scheduled_for': post['publish_at'],
+            'status': 'PREPARED',
             'media_type': post['media_type'],
             'caption': post['caption'],
             'image_urls': post.get('media_items') or [post.get('image_url')],

@@ -8,6 +8,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -274,7 +275,9 @@ def publish_carousel(ig_id: str, post: dict[str, Any], inflight: dict[str, Any])
     inflight[post_id] = {'status': 'publishing', 'child_ids': child_ids, 'parent_container_id': str(parent_id), 'updated_at': datetime.now(timezone.utc).isoformat()}
     save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
     published = api('POST', f'/{ig_id}/media_publish', params={'creation_id': parent_id})
-    return str(published.get('id', parent_id))
+    if not published.get('id'):
+        raise PublisherError(f'{post_id}: Meta não confirmou ID de publicação do carrossel; manter inflight para reconciliação.')
+    return str(published['id'])
 
 
 def publish_post(ig_id: str, post: dict[str, Any], inflight: dict[str, Any]) -> str:
@@ -301,7 +304,9 @@ def publish_post(ig_id: str, post: dict[str, Any], inflight: dict[str, Any]) -> 
     inflight[post_id] = {'status': 'publishing', 'container_id': str(container_id), 'updated_at': datetime.now(timezone.utc).isoformat()}
     save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
     published = api('POST', f'/{ig_id}/media_publish', params={'creation_id': container_id})
-    return str(published.get('id', container_id))
+    if not published.get('id'):
+        raise PublisherError(f'{post_id}: Meta não confirmou ID de publicação; manter inflight para reconciliação.')
+    return str(published['id'])
 
 
 def acquire_lock():
@@ -321,6 +326,27 @@ def release_lock(handle: int) -> None:
         pass
 
 
+def assert_no_existing_publication_today(ig_id: str, local_today, ledger: dict[str, Any]) -> None:
+    """Fail closed if another post is already published locally or at Instagram."""
+    for entry in ledger.values():
+        stamp = parse_time(str(entry.get("published_at") or ""))
+        if stamp and stamp.astimezone(ZoneInfo("America/Sao_Paulo")).date() == local_today:
+            raise PublisherError("Ledger já contém publicação na data local; bloquear segundo post.")
+
+    response = api("GET", f"/{ig_id}/media", params={
+        "fields": "id,timestamp,permalink", "limit": "50",
+    })
+    rows = response.get("data")
+    if not isinstance(rows, list):
+        raise PublisherError("Não foi possível verificar mídias reais do Instagram; CREATE bloqueado.")
+    for item in rows:
+        stamp = parse_time(str(item.get("timestamp") or ""))
+        if stamp is None:
+            raise PublisherError("Meta retornou mídia sem timestamp; CREATE bloqueado.")
+        if stamp.astimezone(ZoneInfo("America/Sao_Paulo")).date() == local_today:
+            raise PublisherError("Já existe publicação no Instagram nesta data local; não criar duplicata.")
+
+
 def main() -> int:
     lock = None
     try:
@@ -333,8 +359,25 @@ def main() -> int:
         assets = approved_assets()
         media_registry = approved_media_registry()
         validate_queue(queue, assets, media_registry, set(state.get('published', {})))
+        if REPLACE_REMOTE_ID and not DRY_RUN:
+            raise PublisherError(
+                'Exclusão de post antigo via Meta Graph API bloqueada: operação não confirmada/autorizada '
+                'pela conta. Não apagar publicação antiga antes de comprovar a substituição; reconciliar manualmente.'
+            )
         now = datetime.now(timezone.utc)
-        due = [post for post in queue.get('posts', []) if post.get('enabled', True) and str(post.get('id')) not in state['published'] and (PUBLISH_NOW or (parse_time(post.get('publish_at')) is not None and parse_time(post.get('publish_at')) <= now))]
+        local_today = now.astimezone(ZoneInfo('America/Sao_Paulo')).date()
+        due = [post for post in queue.get('posts', [])
+               if post.get('enabled', True)
+               and str(post.get('id')) not in state['published']
+               and parse_time(post.get('publish_at')) is not None
+               and parse_time(post.get('publish_at')).astimezone(ZoneInfo('America/Sao_Paulo')).date() == local_today
+               and (PUBLISH_NOW or parse_time(post.get('publish_at')) <= now)]
+        if len(due) > 1:
+            raise PublisherError('Mais de uma publicação elegível no dia: bloquear CREATE para evitar duplicidade.')
+        prior_cycle = load_json(ROOT / 'content/cycle_reset.json', {})
+        prior_post_id = str(((prior_cycle.get('publisher_state') or {}).get('last_published') or {}).get('post_id') or '')
+        if not DRY_RUN and any(str(post.get('id')) == prior_post_id for post in due):
+            raise PublisherError('Mesmo ID consta como publicado no manifesto de reset; reconciliar remoto antes de novo CREATE.')
         if not due:
             print('Nenhum post pendente para publicar.')
             return 0
@@ -347,10 +390,8 @@ def main() -> int:
         if normalized_username != EXPECTED_IG_USERNAME:
             raise PublisherError(f'Conta bloqueada: a Meta retornou @{normalized_username or "sem-username"}, esperado @{EXPECTED_IG_USERNAME}.')
         print(f'Conta selecionada: @{normalized_username}')
-        if REPLACE_REMOTE_ID:
-            if not REGENERATE_POST_ID:
-                raise PublisherError('REPLACE_REMOTE_ID exige REGENERATE_POST_ID para evitar exclusão ambígua.')
-            delete_replaced_media(REPLACE_REMOTE_ID)
+        assert_no_existing_publication_today(ig_id, local_today, state['published'])
+        # Exclusão automática deliberadamente desativada. O guard acima impede a tentativa remota.
         for post in sorted(due, key=lambda item: item.get('publish_at') or ''):
             post_id = str(post['id'])
             started = time.monotonic()

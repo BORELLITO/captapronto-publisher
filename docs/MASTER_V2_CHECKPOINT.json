@@ -48,7 +48,8 @@
     "Real GitHub artifact visual QA failed: galaxy, foreign institutional facade and orchid unrelated to topic",
     "Live Wikimedia search after relevance filter: insufficient rights-cleared relevant photos; smoke blocked",
     "Mobile body text originally below 12px at 360px; geometry/font guard updated but real revised artwork unapproved",
-    "Instagram numeric ID now verified and pinned in workflow, but visual/release HMAC approval provider remains absent"
+    "Instagram numeric ID now verified and pinned in workflow, but visual/release HMAC approval provider remains absent",
+    "Visual inspection of Openverse-real JPEG smoke still fails: office trademark on desk, tourist/historic doors in carousel"
   ],
   "issues_p0_p1": [
     "CP-P0-01",
@@ -68,7 +69,10 @@
     "identity-only Meta read probe on trusted main push",
     "tests for 35-day cadence and tampering",
     "source prompt copied verbatim",
-    "source-of-truth report/runbook/manifest reconciled"
+    "source-of-truth report/runbook/manifest reconciled",
+    "Openverse WordPress CC0 discovery with provider/URL/license guard, Wikimedia fallback",
+    "Carousel photos used only once; typographic pauses",
+    "Real JPEG smoke: semantic coherence still REJECTED, no public release"
   ],
   "tests_with_evidence": [
     {
@@ -123,7 +127,7 @@
     "meta_numeric_id_source": "trusted main push GitHub Actions run 44412443169, live token-linked GET /me/accounts, exact username matched",
     "meta_numeric_id_secret": false
   },
-  "next_single_action": "Integrate a genuine independent visual/rights reviewer that examines the final specific IMAGE/CAROUSEL and signs the SHA-bound review; keep PUBLISH_HOLD until validated.",
+  "next_single_action": "Validate an independent actual-pixel visual reviewer on rejected/acceptable sample before allowing any signed release; PUBLISH_HOLD remains.",
   "policy": {
     "automatic_release_state": "PUBLISH_HOLD",
     "manual_historical_approval_preserved": true,

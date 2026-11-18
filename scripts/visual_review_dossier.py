@@ -23,8 +23,11 @@ def build_review_dossier(root: Path, day: str, output: Path) -> dict:
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
         raise ValueError("Data inválida.")
     from datetime import date
-    if date.fromisoformat(day).isoformat() != day:
-        raise ValueError("Data inválida.")
+    try:
+        if date.fromisoformat(day).isoformat() != day:
+            raise ValueError("Data inválida.")
+    except ValueError as exc:
+        raise ValueError("Data inválida.") from exc
     batch_file = root / "content" / "approved_batches" / f"{day}.json"
     batch = json.loads(batch_file.read_text(encoding="utf-8"))
     # Use the exact production validator, but temporarily point it at the

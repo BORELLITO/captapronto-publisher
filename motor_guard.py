@@ -68,7 +68,7 @@ def validate_content_unit(post: dict, config: dict) -> None:
         raise ValueError("Publicação sem ID ou formato editorial reconhecido.")
     if not isinstance(caption, str) or not caption.strip():
         raise ValueError("Cada publicação exige exatamente uma legenda textual.")
-    if caption != caption.strip() or "\\n\\n\\n" in caption:
+    if caption != caption.strip() or "\n\n\n" in caption:
         raise ValueError("Legenda precisa de espaçamento regular, sem linhas em branco excessivas.")
     if any(key in post for key in ("captions", "slide_captions", "captions_by_slide", "per_slide_captions")):
         raise ValueError("Carrossel não admite coleção de legendas por slide.")

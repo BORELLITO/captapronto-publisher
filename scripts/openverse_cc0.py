@@ -30,6 +30,9 @@ UNSUITABLE_WORDS = (
     "old house", "old houses", "timber frame", "half timbered", "medieval",
     "chalet", "temple structure", "european castle",
     "nepal", "germany", "france", "italy", "norway", "switzerland",
+    "snow", "winter", "snowy", "lighthouse", "white-washed",
+    "cobbled", "cobblestone", "tourist", "tourism", "holiday",
+    "village", "castle", "old town", "mediterranean", "historical",
     "watercolour", "watercolor", "drawing",
     "alligator", "animal", "reptile", "museum", "castle",
     "milky way", "galaxy", "night sky", "graffiti", "historic",
@@ -153,7 +156,8 @@ def query_openverse(term: str, fetcher=None) -> dict:
 def search_wordpress_cc0(terms: list[str], blocked: set[str], needed: int, date_key: str,
                          *, fetcher=None) -> list[dict]:
     found: dict[str, dict] = {}
-    for term in terms[:4]:
+    ranks: dict[str, int] = {}
+    for rank, term in enumerate(terms[:4]):
         if not query_family(term):
             continue
         try:
@@ -167,11 +171,15 @@ def search_wordpress_cc0(terms: list[str], blocked: set[str], needed: int, date_
             candidate = openverse_candidate(item, term, blocked)
             if candidate is not None:
                 found[candidate["id"]] = candidate
-        if len(found) >= needed + 5:
+                ranks[candidate["id"]] = min(rank, ranks.get(candidate["id"], rank))
+        if len(found) >= needed + 3:
             break
     return sorted(
         found.values(),
-        key=lambda item: hashlib.sha256(
-            (date_key + ":" + item["id"]).encode("utf-8")
-        ).hexdigest(),
+        key=lambda item: (
+            ranks[item["id"]],  # Match most relevant scene term first.
+            hashlib.sha256(
+                (date_key + ":" + item["id"]).encode("utf-8")
+            ).hexdigest(),
+        ),
     )[:needed + 5]

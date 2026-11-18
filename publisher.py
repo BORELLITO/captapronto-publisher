@@ -326,6 +326,27 @@ def release_lock(handle: int) -> None:
         pass
 
 
+def assert_no_existing_publication_today(ig_id: str, local_today, ledger: dict[str, Any]) -> None:
+    """Fail closed if another post is already published locally or at Instagram."""
+    for entry in ledger.values():
+        stamp = parse_time(str(entry.get("published_at") or ""))
+        if stamp and stamp.astimezone(ZoneInfo("America/Sao_Paulo")).date() == local_today:
+            raise PublisherError("Ledger já contém publicação na data local; bloquear segundo post.")
+
+    response = api("GET", f"/{ig_id}/media", params={
+        "fields": "id,timestamp,permalink", "limit": "50",
+    })
+    rows = response.get("data")
+    if not isinstance(rows, list):
+        raise PublisherError("Não foi possível verificar mídias reais do Instagram; CREATE bloqueado.")
+    for item in rows:
+        stamp = parse_time(str(item.get("timestamp") or ""))
+        if stamp is None:
+            raise PublisherError("Meta retornou mídia sem timestamp; CREATE bloqueado.")
+        if stamp.astimezone(ZoneInfo("America/Sao_Paulo")).date() == local_today:
+            raise PublisherError("Já existe publicação no Instagram nesta data local; não criar duplicata.")
+
+
 def main() -> int:
     lock = None
     try:
@@ -369,6 +390,7 @@ def main() -> int:
         if normalized_username != EXPECTED_IG_USERNAME:
             raise PublisherError(f'Conta bloqueada: a Meta retornou @{normalized_username or "sem-username"}, esperado @{EXPECTED_IG_USERNAME}.')
         print(f'Conta selecionada: @{normalized_username}')
+        assert_no_existing_publication_today(ig_id, local_today, state['published'])
         # Exclusão automática deliberadamente desativada. O guard acima impede a tentativa remota.
         for post in sorted(due, key=lambda item: item.get('publish_at') or ''):
             post_id = str(post['id'])

@@ -52,14 +52,16 @@ def create_caption(brief: dict, sources: list[dict]) -> str:
     if not hook or not boundary:
         raise AutoPremiumError("Briefing incompleto: não criar legenda.")
     license_credits = []
+    providers = set()
     for source in sources:
-        # TASL: title, author, source URL and license URL, plus edit notice.
+        providers.add(str(source["provider"]))
         license_credits.append(
             source["title"][:42] + " — " + source["artist"][:55] +
             " (" + source["license_name"][:25] + ") " +
             source["source_page"] + " " + source["license_url"]
         )
     credit = "; ".join(license_credits)
+    source_label = ", ".join(sorted(providers))
     caption = "\n\n".join([
         hook + ". Uma captação responsável pede mais do que uma impressão rápida.",
         boundary + ". O contexto orienta a próxima pergunta; não substitui a confirmação com o responsável.",
@@ -68,7 +70,7 @@ def create_caption(brief: dict, sources: list[dict]) -> str:
         "Conheça o CAPTAPRONTO. Link na bio ✅\n\n"
         "#captaçãodeimóveis #metodocaptapronto",
         "Fotografias ilustrativas, recortadas/editadas para esta arte; não representam imóveis anunciados. "
-        "Fonte: Wikimedia Commons. Créditos e licenças: " + credit + ".",
+        "Fontes: " + source_label + ". Créditos e licenças: " + credit + ".",
     ])
     # The CTA/hashtags deliberately belong to the same paragraph for <=5 blocks.
     # Avoid more than 5 blank-line-separated caption blocks in Meta publishing.
@@ -105,8 +107,19 @@ def validate_generated_manifest(batch: dict) -> None:
                         f"https://creativecommons.org/licenses/by/{version}"
                     )):
                 raise AutoPremiumError("Autoria ou link de licença CC BY ausente.")
-        if not str(item.get("source_page", "")).startswith("https://commons.wikimedia.org/wiki/File:"):
-            raise AutoPremiumError("Fonte sem página de atribuição confiável.")
+        provider = str(item.get("provider") or "")
+        page = str(item.get("source_page") or "")
+        if provider == "Wikimedia Commons":
+            accepted = page.startswith("https://commons.wikimedia.org/wiki/File:")
+        elif provider == "WordPress Photo Directory":
+            import re
+            accepted = re.fullmatch(
+                r"https://wordpress.org/photos/photo/[a-z0-9]+/", page
+            ) is not None and item.get("license_name") == "CC0"
+        else:
+            accepted = False
+        if not accepted:
+            raise AutoPremiumError("Fonte ou página de licença não autorizada.")
     checks = (batch.get("design_qa") or {})
     required = (
         "mobile_360px", "text_alignment", "safe_margins", "optical_balance",

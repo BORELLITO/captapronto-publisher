@@ -165,6 +165,7 @@ def render_frame(frame: dict, photos: list[Image.Image], index: int, seed: str) 
     p0, p1, p2 = photos[0], photos[min(1, len(photos)-1)], photos[min(2, len(photos)-1)]
     role = frame["role"]
     fields = []
+    source_index = {"single": 0, "cover": 0, "context": 1, "tension": 2}.get(role)
     if role in {"single", "cover"}:
         flip = layout_key % 2 == 1
         canvas = _base(PETROL)
@@ -196,29 +197,34 @@ def render_frame(frame: dict, photos: list[Image.Image], index: int, seed: str) 
         fields.append(_body(draw, frame["body"], 170, 2090, 1750, 320, WHITE, preferred=84))
         _logo(canvas, WHITE)
     elif role == "interpretation":
+        # Intentional typographic pause: photo p1 was already used on context.
+        # The former repeated photo made six slides look templated.
         canvas = _base(WHITE)
-        canvas.paste(_photo(p1, (0, 0, 650, H)), (0, 0))
         draw = ImageDraw.Draw(canvas)
+        draw.rectangle((0, 0, 640, H), fill=PETROL)
+        draw.rectangle((520, 850, 526, 1850), fill=ORANGE)
         _eyebrow(draw, frame["eyebrow"], 780, 450, color=TEXT_ORANGE_ON_LIGHT)
         fields.append(_headline(draw, frame["headline"], 780, 770, 1220, 520, INK, preferred=115))
         _accent(draw, 780, 1490)
         fields.append(_body(draw, frame["body"], 780, 1700, 1190, 570, INK, preferred=84))
         _logo(canvas, PETROL)
     elif role == "turn":
+        # A strong editorial interlude, not a second copy of photograph p2.
         canvas = _base(PETROL)
-        canvas.paste(_photo(p2, (140, 250, 2020, 1180)), (140, 250))
         draw = ImageDraw.Draw(canvas)
-        _eyebrow(draw, frame["eyebrow"], 160, 1360)
-        fields.append(_headline(draw, frame["headline"], 160, 1620, 1830, 470, WHITE, preferred=110))
-        fields.append(_body(draw, frame["body"], 160, 2070, 1810, 350, WHITE, preferred=84))
+        draw.rectangle((160, 460, 1970, 470), fill=ORANGE)
+        _eyebrow(draw, frame["eyebrow"], 160, 910)
+        fields.append(_headline(draw, frame["headline"], 160, 1240, 1830, 540, WHITE, preferred=110))
+        fields.append(_body(draw, frame["body"], 160, 1970, 1810, 350, WHITE, preferred=84))
         _logo(canvas, WHITE)
     elif role == "cta":
+        # Final is an uncluttered brand finish; no photo repetition or 06/06.
         canvas = _base(WHITE)
-        canvas.paste(_photo(p0, (150, 220, 2010, 1050)), (150, 220))
         draw = ImageDraw.Draw(canvas)
-        _eyebrow(draw, frame["eyebrow"], 170, 1220, color=TEXT_ORANGE_ON_LIGHT)
-        fields.append(_headline(draw, frame["headline"], 170, 1510, 1800, 480, INK, preferred=112))
-        fields.append(_body(draw, frame["body"], 170, 2140, 1710, 280, PETROL, preferred=84))
+        draw.rectangle((155, 650, 2005, 660), fill=PETROL)
+        _eyebrow(draw, frame["eyebrow"], 170, 950, color=TEXT_ORANGE_ON_LIGHT)
+        fields.append(_headline(draw, frame["headline"], 170, 1310, 1800, 520, INK, preferred=112))
+        fields.append(_body(draw, frame["body"], 170, 2070, 1710, 310, PETROL, preferred=84))
         _accent(draw, 170, 2450, 360)
         _logo(canvas, PETROL)
     else:
@@ -226,7 +232,10 @@ def render_frame(frame: dict, photos: list[Image.Image], index: int, seed: str) 
     if any(box["rect"][0] < MARGIN or box["rect"][2] > MAX_RIGHT
            or box["rect"][3] > 2430 for box in fields):
         raise DesignQualityError("Composição excede a área segura.")
-    return canvas, {"role": role, "typography": fields, "geometry_passed": True}
+    return canvas, {
+        "role": role, "typography": fields, "geometry_passed": True,
+        "source_photo_index": source_index,
+    }
 
 
 def render_approved_media(brief: dict, photos: list[Image.Image], output_dir: Path) -> tuple[list[dict], list[dict]]:

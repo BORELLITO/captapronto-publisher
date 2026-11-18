@@ -18,7 +18,8 @@
     "scripts/auto_premium_sources.py",
     "scripts/auto_premium_design.py",
     "scripts/auto_premium_narrative.py",
-    "scripts/release_guard.py"
+    "scripts/release_guard.py",
+    "scripts/openverse_cc0.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -51,7 +52,7 @@
   "daily_autonomy": {
     "enabled": false,
     "activation": "schedule",
-    "source": "Wikimedia Commons (CC0/PD/CC BY rights-checked)",
+    "source": "Openverse WordPress Photo Directory CC0 (primary); Wikimedia Commons (licensed fallback); independent visual review required",
     "design": "scripts/auto_premium_design.py",
     "approval_status": "AUTO_QA_APPROVED",
     "model": "same canonical motor, not parallel",

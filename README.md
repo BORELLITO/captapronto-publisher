@@ -12,7 +12,7 @@ Publicador oficial do Instagram **@metodocaptapronto**, separado do projeto imob
 
 ## Operação vigente
 
-- Exatamente 1 publicação por dia, no melhor horário definido pela pesquisa matinal.
+- **No máximo 1 publicação por dia**; na ausência de mídia premium realmente aprovada, o dia é ignorado sem publicar artes inferiores.
 - A pesquisa prioriza Insights da própria conta, histórico editorial e benchmarks regionais.
 - O horário é registrado com data, fonte, confiança e evidência antes da geração do post.
 - 19:00 é somente o fallback quando não houver dados utilizáveis; não é horário fixo.
@@ -36,7 +36,7 @@ Antes de redigir, responder ou executar o Publisher, reler a configuração vige
 
 Essa política está em `content/editorial_config.json > context_first_contract` e é fiscalizada por `motor_guard.py`, `content_engine.py` e `publisher.py`. As validações são exercitadas em `tests/test_publisher_safety.py`. Essa regra **não** cria um motor paralelo, um novo scheduler nem altera posts já publicados.
 
-## Lote premium aprovado e travas de produção
+## Ciclo premium reutilizável e proteção de conteúdo\n\n- O briefing editorial de cada dia é gerado por `scripts/editorial_brief.py`: seleção diversificada e reprodutível de 24 situações plausíveis, com prevenção de repetição recente de tema/composição. É apenas um **plano**, não arte nem publicação.\n- `scripts/premium_preview.py` cria uma folha de contato com as artes a **360 px** para revisão humana de tipografia, respiro, alinhamento, equilíbrio, proporções, identidade e legibilidade. O preview não equivale a aprovação estética.\n- A partir de 19/11, cada lote novo possui `content/approved_batches/YYYY-MM-DD.json` e mídias em `content/approved_media/YYYY-MM-DD/`, seja 1 IMAGE ou 5–6 slides CAROUSEL; a sequência publicada define o próximo formato.\n- Antes de staging/publicação: aprovação visual humana rastreável, checklist visual, direitos, auditoria factual, SHA Git de cada arquivo, prevenção de reutilização e consistência tema/pilar/série. A Meta recebe apenas links cujo hash registrado corresponde à arte e à posição aprovadas.\n- O GitHub verifica PRs sem token Meta e sem executar `publisher.py`. Um push comum não publica. A ausência de lote premium aprovado é uma pausa segura, não um erro que justifique arte legada.\n- Guia canônico: `docs/PREMIUM_DAILY_RUNBOOK.md`. **Não existe** geração criativa premium independente com aprovação automática atualmente; esta peça continua pendente de uma integração de imagem sustentável e auditoria visual real.\n\n## Lote premium aprovado e travas de produção
 
 - **Lote atual:** `CAPTAPRONTO-PREMIUM-2026-11-18-V1`, seis imagens reais em `content/approved_media/2026-11-18/`, uma legenda em `content/approved_batches/2026-11-18.json`.
 - **Backup privado no Google Drive:** pasta `PREMIUM_APROVADO_2026-11-18`, ID `1NKybEb7HLH_IuZLDhO3Ca5UZNdKjjznQ`; inclui ZIP, manifesto e as seis artes.
@@ -44,7 +44,7 @@ Essa política está em `content/editorial_config.json > context_first_contract`
 - **Um só post** `captapronto-2026-11-18-001`, formato `CAROUSEL`, uma legenda complementar e slot 19h. A antiga arte de 18/11 foi rejeitada; jamais deve ser reutilizada.
 - `push` na `main` pode preparar o lote aprovado, **mas não pode publicar no Instagram**. Somente execução agendada e verificada pode enviar POST à Meta.
 - **Anti-repetição real:** o fingerprint visual não contém mais o post ID; o motor recusa reutilizar qualquer foto-base ou blueprint registrado. Sem item novo e aprovado, interrompe geração em vez de produzir visual ruim.
-- **Limitação conhecida:** o atual renderizador automático determinístico não reproduz autonomamente o nível premium validado pelo usuário. Por isso, `production_approval_gate=human_approved_only` evita regressões. Para operação editorial autônoma indefinida, falta integrar uma fonte sustentável de novas imagens premium com QA real; não marcar essa etapa como concluída.
+- **Limitação conhecida:** o renderizador determinístico ainda não produz autonomamente imagens premium confiáveis. O novo briefing cobre apenas a pauta; arte original, direitos e QA visual ainda exigem origem e revisão verificáveis. `production_approval_gate=human_approved_only` permanece obrigatório.
 - Upload do arquivo aprovado ao Drive está comprovado, mas **sincronização automática contínua** de futuros arquivos GitHub → Drive ainda não foi validada.
 - Arquivos ampliados para 2160×2700 são reamostragens dos originais 1122×1402, sem alegar detalhes 4K nativos.
 

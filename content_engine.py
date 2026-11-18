@@ -496,6 +496,12 @@ def main() -> int:
             # Nunca apagar o ledger de publicação durante preparação criativa.
             # Um post remoto pode continuar visível mesmo após falha de substituição.
             print(f'Substituição controlada preparada: {REGENERATE_POST_ID}')
+        # Production uses dated premium staging; legacy deterministic visuals are dry-run only.
+        # Missing approved artwork is a safe pause, not a reason to fail or publish an inferior asset.
+        if (not DRY_RUN and not REGENERATE_POST_ID
+                and (config.get('visual_engine') or {}).get('production_approval_gate') == 'human_approved_only'):
+            print('PREMIUM_GATE: aguardando lote aprovado; gerador determinístico não faz publicação.')
+            return 0
         published_ids = {str(post_id) for post_id in published.get('published', {})}
         legacy_pending = [post for post in queue.get('posts', []) if post.get('enabled', True) and str(post.get('id', '')).strip() not in published_ids and not is_canonical_post(post)]
         if legacy_pending:

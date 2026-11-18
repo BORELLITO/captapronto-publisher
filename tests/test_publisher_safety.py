@@ -570,6 +570,42 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertIn('branches:\n      - main', wf)
         self.assertIn("published == 'true'", wf)
 
+    def test_approved_premium_staging_full_integration_without_external_writes(self):
+        from datetime import datetime as real_datetime
+        from scripts import stage_approved_carousel as staged
+        from unittest.mock import Mock
+
+        writes = {}
+        def collect(path, value):
+            writes[str(path)] = value
+
+        fixed_time = real_datetime(2026, 11, 18, 14, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))
+        with (
+            patch.object(staged, "DRY_RUN", False),
+            patch.object(staged, "datetime") as clock,
+            patch.object(staged, "save_json", side_effect=collect),
+            patch("publisher.resolve_instagram_user", return_value=("ig-123", "metodocaptapronto")),
+            patch("publisher.assert_no_existing_publication_today") as preflight,
+            patch("carousel_renderer._upload",
+                  side_effect=[f"https://res.cloudinary.com/test/approved{i}.jpg" for i in range(1, 7)]) as uploader,
+        ):
+            clock.now.return_value = fixed_time
+            self.assertEqual(staged.stage(), 0)
+            self.assertEqual(uploader.call_count, 6)
+            preflight.assert_called_once()
+        self.assertTrue(any("content/queue.json" in path for path in writes))
+        queue = next(value for path, value in writes.items() if path.endswith("content/queue.json"))
+        post = next(p for p in queue["posts"] if p["id"] == "captapronto-2026-11-18-001")
+        self.assertTrue(post["enabled"])
+        self.assertEqual(post["status"], "READY_USER_APPROVED")
+        self.assertEqual(post["media_type"], "CAROUSEL")
+        self.assertEqual(len(post["media_items"]), 6)
+        self.assertEqual(post["editorial"]["caption_unit_count"], 1)
+        self.assertEqual(post["editorial"]["generated_by"], "human_approved_batch")
+        archive = next(value for path, value in writes.items() if path.endswith("/manifest.json"))
+        self.assertEqual(archive["status"], "PREPARED")
+        self.assertNotIn("public_url", archive)
+
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}
         post = {"id": "test", "image_url": "https://example.com/image.png",

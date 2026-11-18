@@ -534,6 +534,14 @@ def main() -> int:
         })
         save_json(QUEUE_PATH, queue)
         save_json(EDITORIAL_STATE_PATH, state)
+        if REFRESH_UNPUBLISHED_ONLY and REGENERATE_POST_ID:
+            request_path = ROOT / 'content' / 'refresh_request.json'
+            refresh = load_json(request_path, {})
+            if refresh.get('post_id') == REGENERATE_POST_ID and refresh.get('status') == 'PENDING':
+                refresh['status'] = 'COMPLETED'
+                refresh['completed_at'] = datetime.now(TIMEZONE).isoformat()
+                refresh['new_visual_fingerprint'] = post['editorial']['visual_fingerprint']
+                save_json(request_path, refresh)
         print(f"Criado: {post['id']} | {post['editorial']['pillar']} | {post['editorial']['format']} | deterministic-visual-engine")
         return 0
     except (EngineError, KeyError, TypeError, ValueError) as exc:

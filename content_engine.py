@@ -513,6 +513,12 @@ def main() -> int:
                 else:
                     print(f'Legado pendente ignorado e aguardando regeneração: {queued_id}')
         now_local = datetime.now(timezone.utc).astimezone(TIMEZONE)
+        # Never let tomorrow's missing creative block today's Meta verification/retry.
+        # Planning the next day happens in its morning window, not after publication.
+        current_slot = parse_slot(config['cadence']['slots'][0])
+        if not DRY_RUN and now_local.time() >= current_slot:
+            print('POST_SLOT_REACHED: hand off to publisher for today; defer tomorrow planning.')
+            return 0
         target, slot_index = slot_target(now_local, config['cadence']['slots'], os.getenv('EDITORIAL_SLOT') or None)
         post_id = f"captapronto-{target.strftime('%Y-%m-%d')}-{slot_index + 1:03d}"
         existing_post = next((post for post in queue.get('posts', []) if str(post.get('id', '')).strip() == post_id), None)

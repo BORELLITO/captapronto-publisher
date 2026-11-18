@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.auto_premium_sources import SEARCH_TERMS, search_sources, AssetSourceError, fetch_json, COMMONS_API
+from scripts.auto_premium_sources import SEARCH_TERMS, search_sources, AssetSourceError, fetch_json, COMMONS_API, download_photograph
 
 
 def main() -> int:
@@ -45,6 +45,13 @@ def main() -> int:
         {"id": x["id"], "license": x["license_name"], "origin": x["source_page"]}
         for x in sources
     ], ensure_ascii=False))
+    try:
+        photo = download_photograph(sources[0])
+        print(f"COMMONS_PHOTO_DOWNLOAD_OK: {photo.width}x{photo.height} RGB")
+        photo.close()
+    except Exception as exc:
+        print(f"COMMONS_PHOTO_DOWNLOAD_FAILED: {exc.__class__.__name__}")
+        return 1
     return 0
 
 

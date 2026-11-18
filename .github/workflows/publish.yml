@@ -73,7 +73,7 @@ jobs:
       EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
       CAPTAPRONTO_MOTOR_ID: "captapronto-one-engine-v1"
       DRY_RUN: "${{ inputs.dry_run || 'false' }}"
-      PUBLISH_NOW: "${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' && inputs.refresh_unpublished_post_id == '') || (github.event_name == 'push' && github.event.head_commit.message == 'publish-now: captapronto-2026-11-18-001') }}"
+      PUBLISH_NOW: "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' && inputs.refresh_unpublished_post_id == '' }}"
       CONTENT_ENGINE_DRY_RUN: "${{ inputs.dry_run || 'false' }}"
       REGENERATE_POST_ID: "${{ inputs.refresh_unpublished_post_id || inputs.replacement_post_id || '' }}"
       REFRESH_UNPUBLISHED_ONLY: "${{ github.event_name == 'workflow_dispatch' && inputs.refresh_unpublished_post_id != '' }}"
@@ -399,42 +399,6 @@ jobs:
           test -z "$REPLACE_REMOTE_ID" || { echo "REFRESH_BLOCKED: substituição remota não permitida"; exit 1; }
           python scripts/meta_preflight.py
           echo "REFRESH_PREFLIGHT_OK=1" >> "$GITHUB_ENV"
-      - name: Validar disparo imediato excepcional de 18-11
-        if: "${{ github.event_name == 'push' && github.event.head_commit.message == 'publish-now: captapronto-2026-11-18-001' }}"
-        env:
-          REQUIRE_EMPTY_TODAY: "true"
-        run: |
-          python - <<'PY'
-          import json
-          import os
-          from datetime import datetime
-          from pathlib import Path
-          from zoneinfo import ZoneInfo
-          request_path = Path("content/approved_batches/2026-11-18-publish-now.json")
-          assert os.environ["GITHUB_REF"] == "refs/heads/main", "Somente main canônica"
-          assert os.environ["GITHUB_EVENT_NAME"] == "push", "Somente solicitação push explícita"
-          req = json.loads(request_path.read_text(encoding="utf-8"))
-          post_id = "captapronto-2026-11-18-001"
-          assert req["post_id"] == post_id
-          assert req["date"] == "2026-11-18" == datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat()
-          assert req["account"] == "@metodocaptapronto" and req["action"] == "PUBLISH_NOW_ONCE"
-          queue = json.loads(Path("content/queue.json").read_text(encoding="utf-8"))
-          posts = [p for p in queue["posts"] if p.get("id") == post_id]
-          assert len(posts) == 1
-          post = posts[0]
-          assert post.get("enabled") is True and post.get("status") == "READY_USER_APPROVED"
-          assert post.get("visual_approval") == "APPROVED_BY_USER" and post.get("media_type") == "CAROUSEL"
-          assert len(post.get("media_items") or []) == 6
-          batch = json.loads(Path("content/approved_batches/2026-11-18.json").read_text(encoding="utf-8"))
-          assert batch["status"] == "HUMAN_APPROVED" and batch["post_id"] == post_id
-          assert post["caption"] == batch["caption"]
-          published = json.loads(Path("state/published.json").read_text(encoding="utf-8"))
-          assert post_id not in published.get("published", {}), "Já publicado"
-          inflight = json.loads(Path("state/publishing.json").read_text(encoding="utf-8"))
-          assert not inflight.get("inflight", {}).get(post_id), "Publicação pendente de reconciliação"
-          print("IMMEDIATE_PUBLISH_VALIDATED: único post aprovado, conta e data verificadas.")
-          PY
-          python scripts/meta_preflight.py
       - name: Validar e preparar artes premium aprovadas
         run: python scripts/stage_approved_carousel.py
       - name: Planejar próximo post
@@ -442,7 +406,7 @@ jobs:
         run: python content_engine.py
       - name: Executar publisher
         id: publisher
-        if: "${{ (github.event_name != 'push' || (github.event_name == 'push' && github.event.head_commit.message == 'publish-now: captapronto-2026-11-18-001')) && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '') }}"
+        if: github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
         run: python publisher.py
       - name: Arquivar pacote do post publicado
         if: success() && steps.publisher.outputs.published == 'true'

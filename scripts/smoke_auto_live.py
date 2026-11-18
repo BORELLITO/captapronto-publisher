@@ -42,9 +42,17 @@ def main() -> int:
         )
         sources, photos = load_usable_photographs(candidates, needed, download_photograph)
         try:
+            preview_dir = ROOT / "reports/auto_live_smoke" / brief["media_type"].lower()
+            preview_dir.mkdir(parents=True, exist_ok=True)
+            local_source_files = []
+            for number, photo in enumerate(photos, 1):
+                source_file = preview_dir / f"source_photo_{number:02d}.jpg"
+                photo.save(source_file, format="JPEG", quality=89, optimize=True)
+                local_source_files.append(
+                    str(source_file.relative_to(ROOT))
+                )
             slides, checks = render_approved_media(
-                brief, photos,
-                ROOT / "reports/auto_live_smoke" / brief["media_type"].lower()
+                brief, photos, preview_dir
             )
         finally:
             for photo in photos:
@@ -57,6 +65,7 @@ def main() -> int:
             "source_pages": [s["source_page"] for s in sources],
             "source_titles": [s["title"] for s in sources],
             "scene_families": [s.get("scene_family") for s in sources],
+            "source_local_paths": local_source_files,
             "licenses": [s["license_name"] for s in sources],
             "preview_paths": [str(Path(s["path"]).relative_to(ROOT)) for s in slides],
             "checks": checks,

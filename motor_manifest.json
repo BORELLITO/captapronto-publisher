@@ -17,7 +17,8 @@
     "scripts/auto_premium.py",
     "scripts/auto_premium_sources.py",
     "scripts/auto_premium_design.py",
-    "scripts/auto_premium_narrative.py"
+    "scripts/auto_premium_narrative.py",
+    "scripts/release_guard.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -48,12 +49,17 @@
   "external_engine_imports_forbidden": true,
   "path_overrides_forbidden": true,
   "daily_autonomy": {
-    "enabled": true,
+    "enabled": false,
     "activation": "schedule",
     "source": "Wikimedia Commons (CC0/PD/CC BY rights-checked)",
     "design": "scripts/auto_premium_design.py",
     "approval_status": "AUTO_QA_APPROVED",
     "model": "same canonical motor, not parallel",
-    "fail_closed": true
-  }
+    "fail_closed": true,
+    "release_status": "PUBLISH_HOLD",
+    "condition": "Only after independently signed image/caption review, numeric Meta identity binding and real visual checks; PR/CI green is insufficient"
+  },
+  "master_operational_protocol": "docs/PROMPT_MASTER_V2_ORIGINAL.txt",
+  "protocol_version": "2.0",
+  "protocol_scope": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO"
 }

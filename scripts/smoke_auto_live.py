@@ -55,6 +55,8 @@ def main() -> int:
             "date": test_date.isoformat(), "post_id": brief["post_id"],
             "format": brief["media_type"], "topic_id": brief["topic_id"],
             "source_pages": [s["source_page"] for s in sources],
+            "source_titles": [s["title"] for s in sources],
+            "scene_families": [s.get("scene_family") for s in sources],
             "licenses": [s["license_name"] for s in sources],
             "preview_paths": [str(Path(s["path"]).relative_to(ROOT)) for s in slides],
             "checks": checks,

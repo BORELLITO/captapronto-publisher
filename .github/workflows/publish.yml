@@ -11,6 +11,8 @@ on:
       - ".github/workflows/publish.yml"
       - "content/approved_media/**"
       - "content/approved_batches/**"
+      - "content/editorial_config.json"
+      - "motor_manifest.json"
       - "scripts/**"
       - "tests/**"
       - "publisher.py"
@@ -125,6 +127,7 @@ jobs:
       CLOUDINARY_CLOUD_NAME: "ka94rkzi"
       CLOUDINARY_UPLOAD_PRESET: "captapronto_auto"
       EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
+      CAPTAPRONTO_EXPECTED_IG_ID: "${{ secrets.CAPTAPRONTO_EXPECTED_IG_ID }}"
       CAPTAPRONTO_MOTOR_ID: "captapronto-one-engine-v1"
       DRY_RUN: "${{ inputs.dry_run || 'false' }}"
       PUBLISH_NOW: "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' && inputs.refresh_unpublished_post_id == '' }}"
@@ -155,6 +158,11 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Validar configuração editorial
         run: python -m json.tool content/editorial_config.json > /dev/null
+      - name: Conferir o IG ID remoto de forma somente leitura (push confiável)
+        if: github.event_name == 'push'
+        env:
+          CAPTAPRONTO_IDENTITY_ONLY: "1"
+        run: python scripts/meta_preflight.py
       - name: Pesquisar e selecionar horário diário
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true')
         run: |

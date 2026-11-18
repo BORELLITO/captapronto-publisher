@@ -567,7 +567,7 @@ class PublicationSafetyTests(unittest.TestCase):
               ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
         self.assertIn("scripts/stage_approved_carousel.py", wf)
         self.assertIn("github.event_name != 'push'", wf)
-        self.assertIn('branches:\\n      - main', wf)
+        self.assertIn('branches:\n      - main', wf)
         self.assertIn("published == 'true'", wf)
 
     def test_missing_publish_id_retains_inflight(self):

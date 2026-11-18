@@ -486,6 +486,8 @@ jobs:
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' && inputs.refresh_unpublished_post_id == '' && inputs.replacement_post_id == '')
         run: python scripts/auto_premium.py
       - name: Validar e preparar artes premium aprovadas
+        env:
+          CAPTAPRONTO_VISUAL_RELEASE_HMAC_KEY: "${{ secrets.CAPTAPRONTO_VISUAL_RELEASE_HMAC_KEY }}"
         run: python scripts/stage_approved_carousel.py
       - name: Planejar próximo post
         if: github.event_name != 'push'
@@ -493,6 +495,8 @@ jobs:
       - name: Executar publisher
         id: publisher
         if: github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
+        env:
+          CAPTAPRONTO_VISUAL_RELEASE_HMAC_KEY: "${{ secrets.CAPTAPRONTO_VISUAL_RELEASE_HMAC_KEY }}"
         run: python publisher.py
       - name: Arquivar pacote do post publicado
         if: success() && steps.publisher.outputs.published == 'true'

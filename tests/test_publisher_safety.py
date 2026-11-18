@@ -408,6 +408,92 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertIn("steps.publisher.outputs.published == 'true'",wf)
         self.assertNotIn("if: always() && env.DRY_RUN != 'true'\n        uses: actions/upload-artifact",wf)
 
+    def test_carousel_six_slides_is_one_post_one_caption(self):
+        import json
+        from pathlib import Path
+        from motor_guard import validate_content_unit
+
+        config = json.loads((Path(__file__).resolve().parents[1] /
+                             "content" / "editorial_config.json").read_text(encoding="utf-8"))
+        urls = [f"https://example.com/slide-{number}.png" for number in range(6)]
+        post = {
+            "id": "captapronto-2026-11-18-001",
+            "media_type": "CAROUSEL",
+            "image_url": urls[0],
+            "media_items": urls,
+            "caption": "Ideia central.\n\nConsequência útil.\n\nConheça o CAPTAPRONTO. Link na bio.",
+            "editorial": {"content_unit_id": "captapronto-2026-11-18-001",
+                          "caption_unit_count": 1, "slide_count": 6,
+                          "slide_roles": ["cover", "context", "tension", "interpretation", "turn", "cta"]},
+        }
+        validate_content_unit(post, config)
+        self.assertEqual(post["editorial"]["caption_unit_count"], 1)
+        self.assertEqual(len(post["media_items"]), 6)
+        post["captions"] = ["seis legendas individuais"] * 6
+        with self.assertRaisesRegex(ValueError, "legendas por slide"):
+            validate_content_unit(post, config)
+
+    def test_carousel_rejects_two_captions_or_duplicate_images(self):
+        import json
+        from pathlib import Path
+        from motor_guard import validate_content_unit
+
+        config = json.loads((Path(__file__).resolve().parents[1] /
+                             "content" / "editorial_config.json").read_text(encoding="utf-8"))
+        urls = [f"https://example.com/slide-{number}.png" for number in range(6)]
+        post = {"id": "one", "media_type": "CAROUSEL", "image_url": urls[0],
+                "media_items": urls, "caption": "Legenda geral.",
+                "editorial": {"caption_unit_count": 2}}
+        with self.assertRaisesRegex(ValueError, "apenas uma legenda"):
+            validate_content_unit(post, config)
+        post["editorial"]["caption_unit_count"] = 1
+        post["media_items"][-1] = post["media_items"][0]
+        with self.assertRaisesRegex(ValueError, "repetir a mesma imagem"):
+            validate_content_unit(post, config)
+
+    def test_single_post_does_not_accept_six_image_carousel(self):
+        import json
+        from pathlib import Path
+        from motor_guard import validate_content_unit
+
+        config = json.loads((Path(__file__).resolve().parents[1] /
+                             "content" / "editorial_config.json").read_text(encoding="utf-8"))
+        urls = [f"https://example.com/slide-{number}.png" for number in range(6)]
+        post = {"id": "one", "media_type": "IMAGE", "image_url": urls[0],
+                "media_items": urls, "caption": "Legenda geral."}
+        with self.assertRaisesRegex(ValueError, "Post único"):
+            validate_content_unit(post, config)
+
+    def test_existing_scheduled_carousel_respects_one_caption(self):
+        import json
+        from pathlib import Path
+        from motor_guard import validate_content_unit
+
+        root = Path(__file__).resolve().parents[1]
+        config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
+        posts = json.loads((root / "content/queue.json").read_text(encoding="utf-8"))["posts"]
+        carousels = [post for post in posts if post.get("media_type") == "CAROUSEL"]
+        self.assertTrue(carousels)
+        for post in carousels:
+            validate_content_unit(post, config)
+            self.assertIsInstance(post["caption"], str)
+            self.assertNotIn("slide_captions", post)
+
+    def test_context_policy_is_active_and_reconciles_current_state(self):
+        import json
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
+        policy = config.get("context_first_contract") or {}
+        self.assertTrue(policy["active"])
+        self.assertTrue(policy["current_state_read_before_creation"])
+        self.assertTrue(policy["respect_current_approved_visuals"])
+        self.assertTrue(policy["carousel_is_one_publication"])
+        self.assertTrue(policy["caption_complements_full_carousel"])
+        self.assertEqual(policy["scope"], "post_not_slide")
+        self.assertEqual(config["caption_rules"]["caption_scope"], "per_post")
+
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}
         post = {"id": "test", "image_url": "https://example.com/image.png",

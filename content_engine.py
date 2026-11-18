@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from motor_guard import assert_canonical_motor
+from motor_guard import assert_canonical_motor, validate_content_unit
 
 ROOT = Path(__file__).resolve().parent
 assert_canonical_motor()
@@ -121,6 +121,13 @@ def load_config() -> dict[str, Any]:
     caption_policy = config.get('caption_rules') or {}
     if caption_policy.get('individual_post_required') is not True or caption_policy.get('unique_caption_fingerprint') is not True:
         raise EngineError('Cada publicação precisa ter contexto individual e fingerprint de legenda único.')
+    context = config.get('context_first_contract') or {}
+    if not (context.get('active') is True
+            and context.get('scope') == 'post_not_slide'
+            and context.get('current_state_read_before_creation') is True
+            and context.get('caption_complements_full_carousel') is True
+            and context.get('one_publication_per_day') is True):
+        raise EngineError('Política CONTEXT_FIRST desatualizada: reler fila, histórico e formato antes da legenda.')
     return config
 
 
@@ -296,6 +303,10 @@ def media_registry_by_url(media_registry: dict[str, Any]) -> dict[str, dict[str,
 
 
 def validate_post(post: dict[str, Any], assets_by_url: dict[str, dict[str, Any]], config: dict[str, Any], media_registry: dict[str, Any] | None = None) -> None:
+    try:
+        validate_content_unit(post, config)
+    except ValueError as exc:
+        raise EngineError(f"Unidade editorial inválida: {exc}") from exc
     post_id = str(post.get('id', '')).strip()
     if not post_id:
         raise EngineError('Post sem id.')
@@ -424,6 +435,10 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
         'asset_id': asset['id'], 'base_asset_id': asset['id'], 'asset_width': 2160, 'asset_height': 2700,
         'master_size': '2160x2700', 'cta': cta, 'visual_variant': visual_variant, 'visual_fingerprint': visual_fingerprint,
         'caption_fingerprint': caption_fingerprint,
+        'content_unit_id': post_id,
+        'caption_unit_count': 1,
+        'slide_count': len(media_items),
+        'context_contract': 'context-first-1.0',
         'generated_by': 'deterministic-visual-engine',
     }
     post = {'id': post_id, 'enabled': True, 'publish_at': target.isoformat(), 'media_type': media_type, 'image_url': cover_url, 'media_items': media_items, 'caption': caption, 'editorial': editorial}

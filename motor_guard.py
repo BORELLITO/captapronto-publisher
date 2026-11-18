@@ -51,6 +51,57 @@ def load_manifest() -> dict:
     return manifest
 
 
+def validate_content_unit(post: dict, config: dict) -> None:
+    """One canonical Instagram publication owns exactly one caption, even with 6 slides."""
+    policy = config.get("context_first_contract") or {}
+    if (policy.get("active") is not True
+            or policy.get("scope") != "post_not_slide"
+            or policy.get("carousel_is_one_publication") is not True
+            or policy.get("single_caption_per_post") is not True
+            or policy.get("no_slide_captions") is not True):
+        raise ValueError("Contrato editorial CONTEXT_FIRST inativo ou inconsistente.")
+
+    post_id = str(post.get("id") or "").strip()
+    media_type = str(post.get("media_type") or "").upper().strip()
+    caption = post.get("caption")
+    if not post_id or media_type not in {"IMAGE", "CAROUSEL"}:
+        raise ValueError("Publicação sem ID ou formato editorial reconhecido.")
+    if not isinstance(caption, str) or not caption.strip():
+        raise ValueError("Cada publicação exige exatamente uma legenda textual.")
+    if caption != caption.strip() or "\n\n\n" in caption:
+        raise ValueError("Legenda precisa de espaçamento regular, sem linhas em branco excessivas.")
+    if any(key in post for key in ("captions", "slide_captions", "captions_by_slide", "per_slide_captions")):
+        raise ValueError("Carrossel não admite coleção de legendas por slide.")
+
+    items = post.get("media_items")
+    if items is not None and (not isinstance(items, list) or any(not isinstance(u, str) or not u.strip() for u in items)):
+        raise ValueError("media_items deve ser uma lista de URLs válidas.")
+    urls = items if items is not None else [post.get("image_url")]
+    if len(urls) != len(set(urls)):
+        raise ValueError("Uma publicação não pode repetir a mesma imagem entre slides.")
+    if media_type == "CAROUSEL":
+        bounds = config.get("carousel_rules") or {}
+        minimum, maximum = int(bounds.get("min_slides", 5)), int(bounds.get("max_slides", 6))
+        if not (minimum <= len(urls) <= maximum):
+            raise ValueError("Carrossel exige quantidade canônica de slides em uma única publicação.")
+        if urls[0] != post.get("image_url"):
+            raise ValueError("A capa do carrossel deve ser o primeiro slide.")
+    elif len(urls) != 1 or urls[0] != post.get("image_url"):
+        raise ValueError("Post único deve conter exatamente uma imagem.")
+
+    editorial = post.get("editorial") or {}
+    if editorial.get("content_unit_id") and editorial["content_unit_id"] != post_id:
+        raise ValueError("ID do conteúdo não corresponde ao ID da publicação.")
+    if "caption_unit_count" in editorial and editorial["caption_unit_count"] != 1:
+        raise ValueError("Uma publicação deve ter apenas uma legenda.")
+    if "slide_count" in editorial and editorial["slide_count"] != len(urls):
+        raise ValueError("Contagem de slides divergente do contexto editorial.")
+    roles = editorial.get("slide_roles")
+    if media_type == "CAROUSEL" and isinstance(roles, list) and len(roles) != len(urls):
+        raise ValueError("Papéis dos slides não correspondem ao carrossel atual.")
+
+
+
 def assert_canonical_motor() -> dict:
     manifest = load_manifest()
 
@@ -108,6 +159,13 @@ def assert_canonical_motor() -> dict:
         visual_config = json.loads(visual_config_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         fail(f"configuração visual inválida: {exc}")
+    context = visual_config.get("context_first_contract") or {}
+    if (context.get("current_state_read_before_creation") is not True
+            or context.get("one_publication_per_day") is not True
+            or context.get("caption_complements_full_carousel") is not True
+            or context.get("caption_not_one_per_slide") is not True):
+        fail("CONTEXT_FIRST deve consultar estado atual: um carrossel = um post = uma legenda.")
+
     brand_mark = ((visual_config.get("visual_rules") or {}).get("brand_mark") or {})
     required_brand_mark = {"required", "replace_date_counter", "no_background", "anchor"}
     if not required_brand_mark.issubset(brand_mark) or any(brand_mark.get(key) is not True for key in {"required", "replace_date_counter", "no_background"}):

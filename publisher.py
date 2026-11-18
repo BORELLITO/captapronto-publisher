@@ -13,7 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from motor_guard import assert_canonical_motor
+from motor_guard import assert_canonical_motor, validate_content_unit
 
 ROOT = Path(__file__).resolve().parent
 assert_canonical_motor()
@@ -173,6 +173,10 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
         if int(asset.get('width', 0)) < 2160 or int(asset.get('height', 0)) < 2700:
             raise PublisherError(f'{post_id}: arte abaixo de 2160x2700.')
         media_type = str(post.get('media_type') or ('CAROUSEL' if post.get('media_items') else 'IMAGE')).upper()
+        try:
+            validate_content_unit(post, config)
+        except ValueError as exc:
+            raise PublisherError(f'{post_id}: unidade editorial inválida: {exc}') from exc
         editorial = post.get('editorial') or {}
         if not DRY_RUN:
             if editorial.get('generated_by') != 'deterministic-visual-engine':

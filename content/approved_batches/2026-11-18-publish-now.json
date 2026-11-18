@@ -18,5 +18,13 @@
   "validation_request": {
     "goal": "verify adaptive scheduler regression only; do not publish Instagram",
     "trigger_revision": 6
+  },
+  "premium_upgrade_validation": {
+    "kind": "CI_ONLY_NO_APPROVAL_NO_POST",
+    "pr": 11,
+    "merged_commit": "7e9f108437a9f72be1a101ae2588bdcdc84426f3",
+    "expected_workflow": "push_tests_and_stage_only",
+    "expected_remote_posts_created": 0,
+    "requirements": "55 PR tests passed before merge; verifying main safely"
   }
 }

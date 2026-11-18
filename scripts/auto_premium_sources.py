@@ -25,15 +25,15 @@ USER_AGENT = ("CaptaProntoPublisher/1.0 (+https://github.com/BORELLITO/captapron
               "licensed-educational-illustrations; automated-request-rate-low)")
 MAX_DOWNLOAD_BYTES = 16_000_000
 SEARCH_TERMS = {
-    "rua": ["urban architecture facade details", "residential house entrance architecture", "building front door"],
-    "comportamento": ["house entrance door architecture", "notebook desk pen", "building details"],
-    "erros": ["architecture entrance detail", "notebook pencil paper", "wooden door architecture"],
-    "preparacao": ["notebook pen desk photography", "city street buildings", "architecture window facade"],
-    "posicionamento": ["notebook desk stationery", "modern residential architecture", "building doorway detail"],
-    "metodo": ["stationery notebook pen", "city residential street", "architecture building entrance"],
-    "pratica": ["architecture residential building", "office notebook pencil", "wood door architectural detail"],
+    "rua": ["residential building", "door", "architecture", "street"],
+    "comportamento": ["door", "notebook", "interior architecture", "street"],
+    "erros": ["notebook", "door", "building", "desk"],
+    "preparacao": ["notebook", "desk", "architecture", "building"],
+    "posicionamento": ["notebook", "architecture", "office", "door"],
+    "metodo": ["notebook", "office", "desk", "architecture"],
+    "pratica": ["building", "notebook", "door", "architecture"],
 }
-DEFAULT_TERMS = ["architectural building details", "notebook pen desk"]
+DEFAULT_TERMS = ["architecture", "desk", "notebook"]
 
 
 class AssetSourceError(RuntimeError):
@@ -66,6 +66,12 @@ def license_allowed(ext: dict) -> bool:
         return True
     if short in {"PUBLIC DOMAIN", "PD", "PD-SELF"} and copyright_flag in {"false", "0"}:
         return True
+    # CC BY permits commercial adaptation with clear author, license, source
+    # and modification notice. Exclude -SA, -ND, -NC and ambiguous labels.
+    if short in {"CC BY 2.0", "CC BY 3.0", "CC BY 4.0"}:
+        version = short.rsplit(" ", 1)[-1]
+        if uri.startswith(f"https://creativecommons.org/licenses/by/{version}"):
+            return bool(str((ext.get("Artist") or {}).get("value") or "").strip())
     return False
 
 
@@ -119,7 +125,7 @@ def search_sources(terms: list[str], blocked: set[str], required: int, date_key:
         try:
             result = fetcher(COMMONS_API, {
                 "action": "query", "format": "json", "formatversion": "2",
-                "generator": "search", "gsrsearch": term + " filetype:bitmap",
+                "generator": "search", "gsrsearch": term,
                 "gsrnamespace": 6, "gsrlimit": 40,
                 "prop": "imageinfo",
                 "iiprop": "url|size|mime|sha1|extmetadata",

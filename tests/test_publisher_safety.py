@@ -160,6 +160,22 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertNotEqual(caption.split("\n\n")[0], blueprint["headline"])
         self.assertLessEqual(len(caption.split("\n\n")), 5)
 
+    def test_visual_safe_area_on_followup_last_slide(self):
+        from carousel_renderer import _render_slide, _wrap, _font
+        from content_engine import BLUEPRINTS
+        from PIL import ImageDraw, Image
+
+        blueprint = next(x for x in BLUEPRINTS if x['id'] == 'followup-01')
+        headline = blueprint['carousel_slides'][-1]['headline']
+        draw = ImageDraw.Draw(Image.new('RGB', (2160, 2700)))
+        lines = _wrap(draw, headline, _font(110, True), 1450)
+        self.assertGreaterEqual(len(lines), 2)
+        image = _render_slide(5, 6, blueprint, 'Conheça o CAPTAPRONTO. Link na bio ✅', variant=1)
+        for bbox in ((1710, 550, 1770, 1400), (1710, 2480, 1770, 2650)):
+            colors = image.crop(bbox).getcolors(maxcolors=2)
+            self.assertIsNotNone(colors, 'Texto ou logo sobrepôs faixa de respiro.')
+            self.assertEqual(len(colors), 1, 'Texto ou logo sobrepôs faixa de respiro.')
+
     def test_renderer_contains_no_legacy_pagination(self):
         from pathlib import Path
 

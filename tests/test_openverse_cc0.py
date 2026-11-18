@@ -67,6 +67,9 @@ class OpenverseCC0SafetyTests(unittest.TestCase):
             {"title":"Security Lock On An Old Wood Barn Door"},
             {"title":"Office with Two Monitors on a Desk"},
             {"title":"Software Developer Coding Workstation Office Desk"},
+            {"title":"Mid-century modern elevator doors"},
+            {"title":"door, push, handle"},
+            {"title":"Commercial storefront door glass push handle"},
         ):
             with self.subTest(changed=changed):
                 self.assertIsNone(openverse_candidate({**valid,**changed},"office desk",set()))

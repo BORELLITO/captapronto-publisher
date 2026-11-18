@@ -11,14 +11,14 @@ from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 
 ROOT=Path(__file__).resolve().parents[1]
-QUERIES=["suburban house","office desk","house entrance"]
+QUERIES=["residential home exterior","office desk","notebook pen","modern house"]
 API="https://api.openverse.org/v1/images/"
 
 def main():
     reports=[]
     for phrase in QUERIES:
         params={"q":phrase,"license":"cc0","category":"photograph",
-                "page_size":"20","source":"wordpress"}
+                "page_size":"20","source":"stocksnap,wordpress"}
         url=API+"?"+urlencode(params)
         try:
             with urlopen(Request(url,headers={"User-Agent":
@@ -28,12 +28,12 @@ def main():
             items=payload.get("results") or []
             reports.append({
                 "query":phrase,"count":payload.get("result_count"),
-                "source":"wordpress","retrieved":len(items),
+                "source":"stocksnap,wordpress","retrieved":len(items),
                 "examples":[{
                     "title":str(x.get("title") or "")[:85],
                     "license":x.get("license"),
                     "license_url":x.get("license_url"),
-                    "creator":str(x.get("creator") or "")[:50],
+                    "creator":str(x.get("creator") or "")[:50], "source":x.get("source"),
                     "width":x.get("width"),"height":x.get("height"),
                     "url_host":urlparse(str(x.get("url") or "")).hostname,
                     "foreign_landing_url":x.get("foreign_landing_url"),

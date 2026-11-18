@@ -6,7 +6,7 @@
 
 Manter **no máximo um post/dia**, intercalando `IMAGE → CAROUSEL → IMAGE` por sequência persistida. Selecionar janela do dia por evidência disponível; `19:00` é fallback, não regra fixa. Se a mídia não atender à barra premium, **pular o dia com segurança**: não reciclar antigas artes nem alegar postagem executada.
 
-A partir de 18/11, o produtor automático cria **conteúdo e JPEGs inéditos** a partir de fotografias reais licenciadas, com progressão editorial de 24 temas, verificações objetivas de texto, geometria, identidade e direitos. O modo automático registra `AUTO_QA_APPROVED`, **nunca** `HUMAN_APPROVED`. Aprovação automática por QA técnico não equivale a julgamento estético humano; em caso de falha da fonte ou dos gates, interrompe em vez de publicar material inadequado.
+A partir de 18/11, foi implementado um produtor de **conteúdo e JPEGs inéditos** a partir de fotografias reais com licenças em metadados, progressão editorial de 24 temas e verificações geométricas. **Estado operacional em 18/11/2026: PUBLISH_HOLD para novos lotes automáticos.** A origem/adequação da cena, direitos de personalidade, legibilidade subjetiva e simetria óptica ainda exigem revisão independente. AUTO_QA_APPROVED **não é** HUMAN_APPROVED nem liberação final.
 
 ## Pipeline único — modo autônomo
 
@@ -14,14 +14,14 @@ A partir de 18/11, o produtor automático cria **conteúdo e JPEGs inéditos** a
 2. `scripts/auto_premium.py` consulta Wikimedia Commons e seleciona fotos novas de domínio público/CC0 ou CC BY com atribuição e permissão de adaptação comercial; consulta fonte/autor/licença e evita mídias reutilizadas. Não afirma que a imagem ilustra um imóvel anunciado.
 3. `scripts/auto_premium_design.py` compõe um IMAGE ou seis slides CAROUSEL em JPEG 2160×2700. `scripts/auto_premium_narrative.py` oferece texto original específico por tema; logo oficial, área segura, tipografia, hierarquia e cores são verificadas por regras de geometria.
 4. Gera-se manifesto datado com SHA Git de cada mídia, direitos, fonte, legenda complementar única e `status=AUTO_QA_APPROVED`. Esse status significa **QA automático verificável**, sem fingir aprovação humana. Lotes `HUMAN_APPROVED` continuam válidos na via alternativa.
-5. `scripts/stage_approved_carousel.py` valida a estrutura de aprovação, hash, foto, ordem, formato, sequência, campos de direitos e legibilidade geométrica; somente depois envia a mídia para Cloudinary.
-6. `publisher.py` verifica a conta @metodocaptapronto e a ausência de outro post no dia, publica no horário devido e **só confirma após receber ID e permalink público**. Em CREATE incerto usa VERIFY_PENDING, sem segunda postagem automática.
+5. `scripts/stage_approved_carousel.py` confere formato, integridade, hash, sequência e direitos declarados; para AUTO também exige laudo em `content/visual_reviews/YYYY-MM-DD.json` vinculado ao SHA da arte e legenda, assinado por revisor independente, liberação VERIFY e ID Meta numérico configurado. **Sem esses gates, não faz upload ao Cloudinary.**
+6. `publisher.py` revalida os mesmos gates, a conta @metodocaptapronto e seu ID numérico, a ausência de outro post no dia e o horário. Só confirma após receber ID e permalink público. Em CREATE incerto mantém VERIFY_PENDING sem segunda postagem automática.
 7. Se Wikimedia, licença, JPEG, Cloudinary, Meta ou GitHub falharem, o motor **não publica** nem recupera templates rejeitados. A programação diária existe, mas o sucesso remoto depende das plataformas externas.
 
 ## Testes e aprovação
 
 - Pull requests: testes unitários sem Meta POST, com JPEGs reais simulados e smoke tests de imagens reais abertas no Commons, um IMAGE e um CAROUSEL; artefatos de revisão no GitHub Actions.
-- `AUTO_QA_APPROVED`: autorização operacional de publicação diária concedida pelo usuário, sujeita às travas técnicas; **não é validação estética humana**.
+- `AUTO_QA_APPROVED`: produto do QA técnico do gerador, **não é** laudo visual independente nem autorização suficiente para Meta POST. O consentimento geral à automação não revoga reprovações de materiais específicos. A emissão do laudo externo deve ser real e assinada por segredo fora do repositório.
 - `HUMAN_APPROVED`: só pode ser preenchido quando houver aprovação real e rastreável de fotos e legenda.
 - O Drive histórico é privado. A sincronização automática GitHub→Drive ainda não está demonstrada; artefatos locais/GitHub não são backup Drive.
 

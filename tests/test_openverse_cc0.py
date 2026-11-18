@@ -55,6 +55,12 @@ class OpenverseCC0SafetyTests(unittest.TestCase):
             {"title":"Milky Way Office Desk Galaxy"},
             {"title":"WordPress Logo on Office Desk"},
             {"title":"Beautiful Orchids and Bouquets"},
+            {"title":"Decorative houses for Christmas"},
+            {"title":"Featuring windows on a old house in Neckargemünd, Germany"},
+            {"title":"A house on a tiny river island"},
+            {"title":"Apartment with river waterfront view"},
+            {"title":"Office desk", "tags":[{"name":"Christmas decor"},{"name":"desk"}]},
+            {"title":"Modern House", "tags":[{"name":"toy"},{"name":"house"}]},
         ):
             with self.subTest(changed=changed):
                 self.assertIsNone(openverse_candidate({**valid,**changed},"office desk",set()))

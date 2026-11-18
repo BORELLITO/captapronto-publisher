@@ -2,12 +2,17 @@
   "schema_version": 1,
   "post_id": "captapronto-2026-11-18-001",
   "target_date": "2026-11-18",
-  "status": "COMPLETED",
-  "reason": "Arte anterior continha paginação legada e slides genéricos; usuário exige marca oficial e conteúdo específico. Refresh autorizado apenas antes da publicação, sem excluir/publicar.",
+  "status": "PENDING",
+  "reason": "Ajuste de hierarquia e faixa lateral: preservar marca, conteúdo e safe margins. Não publicar versão anterior.",
   "expected_format": "CAROUSEL",
   "expected_sequence": 47,
   "no_remote_delete": true,
   "generated_at": "2026-11-18",
-  "completed_at": "2026-11-18T08:35:05.436715-03:00",
-  "new_visual_fingerprint": "captapronto-2026-11-18-001:47:enquanto-voce-pensa-v2:2:e791079b7cda"
+  "previous_failed_qa": {
+    "fingerprint": "captapronto-2026-11-18-001:47:enquanto-voce-pensa-v2:2:e791079b7cda",
+    "reason": "Visual QA: slide 6 headline and official wordmark intruded into orange right-side panel",
+    "completed_at": "2026-11-18T08:35:05.436715-03:00",
+    "artifact_run_id": 44296466162
+  },
+  "review_iteration": 2
 }

@@ -36,14 +36,17 @@ Antes de redigir, responder ou executar o Publisher, reler a configuração vige
 
 Essa política está em `content/editorial_config.json > context_first_contract` e é fiscalizada por `motor_guard.py`, `content_engine.py` e `publisher.py`. As validações são exercitadas em `tests/test_publisher_safety.py`. Essa regra **não** cria um motor paralelo, um novo scheduler nem altera posts já publicados.
 
-## Ciclo premium reutilizável e proteção de conteúdo
+## Publicação autônoma diária e proteção editorial
 
-- O briefing editorial de cada dia é gerado por `scripts/editorial_brief.py`: seleção diversificada e reprodutível de 24 situações plausíveis, com prevenção de repetição recente de tema/composição. É apenas um **plano**, não arte nem publicação.
-- `scripts/premium_preview.py` cria uma folha de contato com as artes a **360 px** para revisão humana de tipografia, respiro, alinhamento, equilíbrio, proporções, identidade e legibilidade. O preview não equivale a aprovação estética.
-- A partir de 19/11, cada lote novo possui `content/approved_batches/YYYY-MM-DD.json` e mídias em `content/approved_media/YYYY-MM-DD/`, seja 1 IMAGE ou 5–6 slides CAROUSEL; a sequência publicada define o próximo formato.
-- Antes de staging/publicação: aprovação visual humana rastreável, checklist visual, direitos, auditoria factual, SHA Git de cada arquivo, prevenção de reutilização e consistência tema/pilar/série. A Meta recebe apenas links cujo hash registrado corresponde à arte e à posição aprovadas.
-- O GitHub verifica PRs sem token Meta e sem executar `publisher.py`. Um push comum não publica. A ausência de lote premium aprovado é uma pausa segura, não um erro que justifique arte legada.
-- Guia canônico: `docs/PREMIUM_DAILY_RUNBOOK.md`. **Não existe** geração criativa premium independente com aprovação automática atualmente; esta peça continua pendente de uma integração de imagem sustentável e auditoria visual real.
+- **Modo automático ativo:** `auto_publication.enabled=true` no arquivo `content/editorial_config.json`. Um agendador já existente executa o fluxo diariamente. A meta operacional é **até um post por dia**, sem pedir aprovação a cada arte, alternando `IMAGE → CAROUSEL → IMAGE` após confirmação da Meta.
+- `scripts/editorial_brief.py` seleciona entre 24 temas reais de captação com prevenção de repetição recente. `scripts/auto_premium_narrative.py` contém progressões específicas de cada pauta.
+- `scripts/auto_premium_sources.py` consulta fotografias reais no Wikimedia Commons, exige metadados de licença CC0/domínio público ou CC BY comercial com autoria, fonte e licença. Fotografia é ilustrativa, nunca apresentada como imóvel à venda; direitos e origem ficam no manifesto e legenda. Se faltar recurso seguro, não publica.
+- `scripts/auto_premium_design.py` cria layouts editoriais fotográficos originais, arquivo JPEG 2160×2700, assinatura e logo oficial discreta, com testes de área segura, hierarquia e geometria. O upload usa o Cloudinary existente.
+- `scripts/auto_premium.py` produz o lote da data `AUTO_QA_APPROVED`, explicitamente **sem alegar revisão estética humana**. Lotes `HUMAN_APPROVED` continuam aceitos separadamente. Nenhuma arte antiga rejeitada volta ao ciclo.
+- O `publisher.py` usa o mesmo gate de hash de mídia, direitos, sequência, idempotência, segurança de conta e permalink. Se a Meta não confirmar a publicação, não registra `PUBLISHED` nem executa novo CREATE arriscado.
+- O PR roda testes e uma **simulação com imagens reais** de um IMAGE e um CAROUSEL sem Cloudinary/Meta POST. Artefatos de preview disponíveis no GitHub Actions. Isso verifica código e geometria, não equivale à garantia de excelência estética.
+- A execução automática depende da disponibilidade do Wikimedia Commons, Cloudinary, credenciais Meta e GitHub Actions. **Não há garantia técnica de postagem em todos os dias** quando essas dependências falham; a política correta é abortar com segurança, sem publicar dados ou artes inadequados.
+- Guia operacional: `docs/PREMIUM_DAILY_RUNBOOK.md`.
 
 ## Lote premium aprovado e travas de produção
 
@@ -53,7 +56,7 @@ Essa política está em `content/editorial_config.json > context_first_contract`
 - **Um só post** `captapronto-2026-11-18-001`, formato `CAROUSEL`, uma legenda; confirmado na Meta em **18/11/2026 às 15h08 BRT** (publicação antecipada excepcional autorizada). O slot 19h era planejamento anterior, não o horário efetivo. A arte rejeitada anteriormente jamais deve ser reutilizada.
 - `push` na `main` pode preparar o lote aprovado, **mas não pode publicar no Instagram**. Somente execução agendada e verificada pode enviar POST à Meta.
 - **Anti-repetição real:** o fingerprint visual não contém mais o post ID; o motor recusa reutilizar qualquer foto-base ou blueprint registrado. Sem item novo e aprovado, interrompe geração em vez de produzir visual ruim.
-- **Limitação conhecida:** o renderizador determinístico ainda não produz autonomamente imagens premium confiáveis. O novo briefing cobre apenas a pauta; arte original, direitos e QA visual ainda exigem origem e revisão verificáveis. `production_approval_gate=human_approved_only` permanece obrigatório.
+- **Estado atual:** o renderizador determinístico antigo permanece bloqueado em produção. O novo pipeline `human_or_verified_automation` gera arte original de fotos licenciadas e aplica QA geométrico antes da publicação, sem garantir julgamento estético humano.
 - Upload do arquivo aprovado ao Drive está comprovado, mas **sincronização automática contínua** de futuros arquivos GitHub → Drive ainda não foi validada.
 - Arquivos ampliados para 2160×2700 são reamostragens dos originais 1122×1402, sem alegar detalhes 4K nativos.
 

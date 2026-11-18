@@ -1,6 +1,5 @@
 {
   "post_id": "captapronto-2026-11-17-001",
-  "published_at": "2026-11-17T19:00:00-03:00",
   "media_type": "IMAGE",
   "caption": "A rua não entrega apenas imóveis; ela entrega mudanças.\n\nRegistre os sinais, entenda o contexto e escolha melhor quando iniciar a conversa.\n\nO próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis #observação #rotinadecaptador #metodocaptapronto",
   "image_urls": [
@@ -8,5 +7,8 @@
   ],
   "visual_fingerprint": "captapronto-2026-11-17-001:46:conversa-comeca-antes-v1:5",
   "caption_fingerprint": "b500b3926ee3ccb0",
-  "archive_destination": "google_drive"
+  "archive_destination": "google_drive",
+  "scheduled_for": "2026-11-17T19:00:00-03:00",
+  "status": "CANCELED_NOT_PUBLISHED",
+  "cancellation_reason": "User rejected creative; Meta deletion/republication did not produce a valid visible post on 17 Nov. Audit verified no post that day."
 }

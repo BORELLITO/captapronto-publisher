@@ -87,10 +87,15 @@ jobs:
       - run: python -m json.tool content/editorial_config.json > /dev/null
       - name: Criar briefing para 19-11 sem publicação
         run: python scripts/editorial_brief.py --date 2026-11-19
+      - name: Simular leitura no celular sem aprovar visual
+        run: python scripts/premium_preview.py
       - uses: actions/upload-artifact@v4
         with:
-          name: captapronto-pr-editorial-brief
-          path: reports/editorial_brief.json
+          name: captapronto-pr-design-review
+          path: |
+            reports/editorial_brief.json
+            reports/premium_mobile_contact_sheet.jpg
+            reports/premium_preview_report.json
           if-no-files-found: error
   publish:
     if: github.event_name != 'pull_request'

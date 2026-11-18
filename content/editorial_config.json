@@ -142,11 +142,11 @@
     }
   ],
   "cta_variants": [
-    "Conheça o CAPTAPRONTO. Link na bio ✅",
-    "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio ✅",
-    "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio ✅",
-    "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio ✅",
-    "Comece pela base. Conheça o CAPTAPRONTO. Link na bio ✅"
+    "Conheça o CAPTAPRONTO. Link na bio.",
+    "O próximo passo é organizar sua captação. Conheça o CAPTAPRONTO. Link na bio.",
+    "Quer captar com mais clareza? Conheça o CAPTAPRONTO. Link na bio.",
+    "Se isso acontece na sua rotina, o CAPTAPRONTO foi feito para você. Link na bio.",
+    "Comece pela base. Conheça o CAPTAPRONTO. Link na bio."
   ],
   "formats": {
     "impacto": {
@@ -177,7 +177,7 @@
   "caption_rules": {
     "max_paragraphs": 5,
     "max_hashtags": 6,
-    "emoji_limit": 2,
+    "emoji_limit": 1,
     "forbidden": [
       "promessa de resultado garantido",
       "renda fácil",
@@ -209,12 +209,24 @@
       ]
     },
     "emoji_policy": {
-      "max": 2,
+      "max": 1,
       "purposeful": true,
-      "no_excess": true
+      "no_excess": true,
+      "prefer_zero": true
     },
     "individual_post_required": true,
-    "unique_caption_fingerprint": true
+    "unique_caption_fingerprint": true,
+    "premium_human_copy_v2": true,
+    "require_complementary_editorial_paragraphs": true,
+    "no_repeated_full_sentence_from_art": true,
+    "no_repeated_copy_from_history": true,
+    "punctuation_rules": {
+      "natural_sentence_endings": true,
+      "forbid_multiple_exclamations": true,
+      "forbid_ellipsis": true,
+      "one_blank_line_between_paragraphs": true,
+      "hashtags_last": true
+    }
   },
   "visual_rules": {
     "size": "2160x2700",
@@ -295,10 +307,14 @@
     "anti_similarity": {
       "human_max": 3,
       "skyline_max": 1,
-      "same_fingerprint_gap": 10,
-      "same_asset_gap": 6,
+      "same_fingerprint_gap": "NEVER",
+      "same_asset_gap": "NEVER",
       "require_unique_art": true,
-      "require_new_composition": true
+      "require_new_composition": true,
+      "text_idea_gap": "NEVER",
+      "require_source_sha256": true,
+      "require_scene_dhash": true,
+      "disable_generic_graphic_cover": true
     }
   },
   "content_objectives": [
@@ -434,28 +450,36 @@
     ],
     "fallback": "approved-library-only-dry-run",
     "approved_direction": {
-      "id": "editorial-documentary-premium-v1",
-      "status": "approved",
-      "anchor": "Sinais antes da placa",
+      "id": "captapronto-premium-editorial-2026-11-18",
+      "status": "HUMAN_APPROVED",
+      "golden_set_manifest": "content/golden_set/manifest.json",
       "principles": [
-        "fotografia documental e objetos de campo",
-        "painel editorial com respiro e hierarquia",
-        "azul-petroleo, off-white e laranja controlado",
-        "gancho curto, específico e sem clichê",
-        "variação real de composição sem perder reconhecimento"
+        "fotografia documental plausível, sem imagem corporativa artificial",
+        "texto serifado com respiro real e linhas bem medidas",
+        "grid de alinhamento óptico e margens consistentes",
+        "fundos distintos em cada publicação",
+        "sem repetição de pauta, imagem-base ou copy",
+        "legenda aprofunda o insight sem duplicar o título",
+        "marca discreta, sem contador ou HUD"
       ],
-      "render_modes": {
-        "documental": "photo_overlay",
-        "editorial": "photo_overlay",
-        "objeto": "photo_overlay",
-        "tipografico": "graphic"
-      }
+      "forbid_as_new_backdrop": [
+        "content/golden_set/2026-11-18/*",
+        "legacy-six-asset-bank"
+      ],
+      "requires_fresh_background_supply": true
     },
     "unique_art_gate": {
       "require_unique_visual_fingerprint": true,
       "require_new_composition": true,
       "require_complementary_caption": true,
-      "source_reuse_gap_posts": 6
+      "source_reuse_gap_posts": 6,
+      "novelty_mode": "PERMANENT_SOURCE_AND_SCENE",
+      "require_source_sha256": true,
+      "require_scene_dhash": true,
+      "do_not_reuse_base_asset_ever": true,
+      "minimum_scene_dhash_distance": 11,
+      "do_not_reuse_blueprint_ever": true,
+      "gate_status_without_stock": "BLOCKED_NEEDS_NEW_APPROVED_MEDIA"
     }
   },
   "archive_policy": {
@@ -477,5 +501,12 @@
     "drive_folder_url": "https://drive.google.com/drive/folders/1yJ_e_3mK8P9bzSavkMZLzAtzZ3VUUJ0g",
     "sync_status": "folder_created_ci_upload_pending",
     "automatic_upload_requires": "authorized GitHub-to-Drive credential"
+  },
+  "creative_supply": {
+    "available_sources_type": "APPROVED_FRESH_PHOTOS_REQUIRED",
+    "golden_set": "REFERENCE_ONLY",
+    "automation_can_generate_new_images": false,
+    "no_auto_publish_when_exhausted": true,
+    "mode": "FAIL_CLOSED_WITHOUT_PRETENDING_ORIGINALITY"
   }
 }

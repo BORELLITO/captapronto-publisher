@@ -8,10 +8,14 @@ on:
       - "content/approved_media/**"
       - "content/approved_batches/**"
   schedule:
-    - cron: "17 11,14,17 * * *"
-    - cron: "0,30 21-23 * * *"
-    - cron: "17 22 * * *"
-    - cron: "17 0 * * *"
+    # Horários UTC para America/Sao_Paulo (UTC-03): pesquisar 08h17 e revisar nos slots.
+    - cron: "17 11 * * *"
+    - cron: "37 11 * * *"
+    - cron: "37 14 * * *"
+    - cron: "37 17 * * *"
+    - cron: "37 21 * * *"
+    - cron: "7 22 * * *"
+    - cron: "37 23 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -107,7 +111,7 @@ jobs:
           python - <<'PY'
           import json
           import os
-          from datetime import datetime
+          from datetime import datetime, time as clock_time
           from pathlib import Path
           from urllib.parse import urlencode
           from urllib.request import Request, urlopen
@@ -168,14 +172,24 @@ jobs:
                       break
               scores = {}
               samples = {}
+              # online_followers retorna value como mapa de 24 horas, não escalar.
+              # A representação horária é tratada provisoriamente em US Pacific.
+              meta_tz = ZoneInfo("America/Los_Angeles")
               for point in values:
                   stamp = point.get("end_time") or point.get("timestamp")
-                  raw_value = point.get("value")
-                  if not stamp or not isinstance(raw_value, (int, float)):
+                  hourly = point.get("value")
+                  if not stamp or not isinstance(hourly, dict):
                       continue
-                  moment = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).astimezone(timezone)
-                  scores[moment.hour] = scores.get(moment.hour, 0.0) + float(raw_value)
-                  samples[moment.hour] = samples.get(moment.hour, 0) + 1
+                  anchor_date = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).astimezone(meta_tz).date()
+                  for hour_key, count in hourly.items():
+                      if not str(hour_key).isdigit() or not isinstance(count, (int, float)):
+                          continue
+                      hour = int(hour_key)
+                      if not 0 <= hour <= 23 or count < 0:
+                          continue
+                      moment = datetime.combine(anchor_date, clock_time(hour, 0), tzinfo=meta_tz).astimezone(timezone)
+                      scores[moment.hour] = scores.get(moment.hour, 0.0) + float(count)
+                      samples[moment.hour] = samples.get(moment.hour, 0) + 1
               parsed_candidates = []
               for slot in candidates:
                   hour = int(slot.split(":", 1)[0])
@@ -184,9 +198,9 @@ jobs:
               if parsed_candidates:
                   parsed_candidates.sort(reverse=True)
                   best_score, selected, sample_count = parsed_candidates[0]
-                  source = "instagram_insights_online_followers"
-                  confidence = "medium" if sample_count >= 3 else "low"
-                  evidence = [f"Maior média de presença entre as janelas candidatas: {selected} ({sample_count} amostras)."]
+                  source = "instagram_online_followers_hourly_pacific_provisional"
+                  confidence = "low"  # Fuso das horas fornecidas pela Meta exige validação antes de confiança alta.
+                  evidence = [f"Maior média entre janelas candidatas: {selected} ({sample_count} amostras).", "Horas da Meta interpretadas provisoriamente em America/Los_Angeles."]
               else:
                   evidence = ["A conta respondeu, mas não houve amostras utilizáveis nas janelas candidatas."]
           except Exception as exc:
@@ -236,6 +250,7 @@ jobs:
           assert selected_slot in candidate_windows
           assert config["cadence"]["slots"] == [selected_slot]
           assert timing_policy["fallback_slot"] in candidate_windows
+          assert any(int(slot.split(":")[0]) < 12 for slot in candidate_windows)
           assert config["format_policy"]["mode"] == "alternate"
           assert config["visual_rules"]["composition_gate"]["safe_area_required"] is True
           assert config["visual_engine"]["unique_art_gate"]["require_unique_visual_fingerprint"] is True

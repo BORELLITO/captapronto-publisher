@@ -1,6 +1,9 @@
 name: CAPTAPRONTO Publisher
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
@@ -65,7 +68,32 @@ permissions:
   contents: write
 
 jobs:
+  verify_pr:
+    name: Verificar alterações sem acesso à Meta
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python motor_guard.py
+      - run: python -m compileall -q motor_guard.py content_engine.py publisher.py carousel_renderer.py scripts
+      - run: python -m unittest discover -s tests -v
+      - run: python -m json.tool content/editorial_config.json > /dev/null
+      - name: Criar briefing para 19-11 sem publicação
+        run: python scripts/editorial_brief.py --date 2026-11-19
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-pr-editorial-brief
+          path: reports/editorial_brief.json
+          if-no-files-found: error
   publish:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -100,7 +128,7 @@ jobs:
       - name: Instalar dependências
         run: python -m pip install -r requirements.txt
       - name: Validar sintaxe
-        run: python -m py_compile motor_guard.py content_engine.py publisher.py carousel_renderer.py scripts/stage_approved_carousel.py
+        run: python -m py_compile motor_guard.py content_engine.py publisher.py carousel_renderer.py scripts/stage_approved_carousel.py scripts/editorial_brief.py
       - name: Testar travas anti-duplicação e substituição segura
         run: python -m unittest discover -s tests -v
       - name: Validar configuração editorial
@@ -332,6 +360,16 @@ jobs:
         with:
           name: captapronto-visual-preview
           path: captapronto-visual-preview.png
+          if-no-files-found: error
+      - name: Planejar próximo conteúdo sem publicar
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true')
+        run: python scripts/editorial_brief.py
+      - name: Guardar briefing para revisão premium
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-editorial-brief
+          path: reports/editorial_brief.json
           if-no-files-found: error
       - name: Revisar arte pendente antes da publicação (solicitação única)
         if: github.event_name == 'schedule'

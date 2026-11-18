@@ -59,3 +59,18 @@ ONE_ENGINE_ONLY = PASS; PROJECT_SCOPE_MATCH = PASS; FORMAT_ALTERNATION_PASS = PA
 - Se a Meta apresentar retorno desconhecido, manter publishing/VERIFY_PENDING e não repetir CREATE sem reconciliação remota.
 - Um teste verde não comprova publicação remota nem aprovação artística. O identificador da Meta usado nos testes é sintético; nunca constitui pin real da conta.
 - Próxima ação prioritária: identificar IG User ID por GET autenticado do token real e integrar revisor de imagem independente, mantendo HOLD até validação externa.
+
+
+## Reprovação visual real — smoke do gerador automático (P0)
+
+**Artefato efetivamente aberto:** GitHub Actions #44410660661, ZIP de preview id 14476158668 (sete JPEGs 2160x2700). Foi criado painel de análise local, não publicado.
+
+- Carrossel sinal-sem-prova: slide 3 e slide 5 exibiram **Milky Way IR Spitzer** (Via Láctea), sem relação com captação de imóveis. Slide 2/4 exibiram **Entrée Institut de France** (fachada institucional francesa). A capa usava quarteirão residencial estrangeiro. Licença e resolução não impediram cenas incoerentes.
+- Post único parceria-corretor: fotografia Office with orchid, cuja planta domina a imagem e não sustenta o conteúdo editorial.
+- Corpo das legendas internas do renderizador: tamanhos 45–63 px no master de 2160 px tornam-se 7,5–10,5 px em largura de 360 px. Não alcançavam leitura mobile confortável. Etiquetas também tinham contraste insuficiente em alguns fundos; laranja #E56A35 / off-white #F5F1E9 ~2,89:1.
+- **Veredito VISUAL_QA_INDEPENDENT: FAIL para as sete imagens smoke**. Nem estas imagens nem os templates visuais rejeitados anteriores estão autorizados a publicar.
+- Correção implementada: lista de exclusão de termos sem pertinência, filtro lexical conservador por título, teste dos três arquivos reprovados e tamanho de corpo mínimo 72 px (12 px mobile), com etiqueta maior e cores de contraste >5:1. Filtro lexical **não constitui** garantia de seleção adequada: nenhuma arte nova pode ser liberada sem inspeção independente da imagem real.
+- Ao tornar a busca conservadora, a sonda Wikimedia Commons passou a retornar acervo insuficiente. A produção continua **PUBLISH_HOLD**. Testes de lógica/segurança bloqueiam PR; disponibilidade externa é registrada como falha de integração, sem liberar produção ou impedir correções P0.
+- A próxima mudança de design deve resultar em preview real de post único e carrossel com fotos diretamente pertinentes à captação, sem textos abaixo do mínimo de leitura. Caso a fonte não forneça fotos adequadas, nenhuma postagem é gerada.
+
+**Novos achados:** CP-P0-04 (coerência fotografia-tema demonstradamente falhou em arte real); CP-P0-05 (legibilidade mobile inadequada). Estado: CONTIDOS por HOLD, regressões de fonte/tamanho adicionadas, reaprovação estética PENDENTE.

@@ -53,7 +53,7 @@ BLUEPRINTS = [
     {'id': 'street-03', 'pillar': 'rua', 'format': 'observacao', 'stage': 'clareza', 'headline': 'A OPORTUNIDADE NÃO VEM COM PLACA.', 'body': 'Ela aparece nos detalhes que quase todo mundo atravessa sem notar.', 'turn': 'O captador atento transforma observação em conversa — antes que o imóvel vire anúncio.', 'hashtags': ['#captaçãodeimóveis', '#rotinadecaptador', '#mercadoimobiliário', '#metodocaptapronto'], 'emoji': '🔍', 'visual_family': 'objeto'},
     {'id': 'ebook-01', 'pillar': 'metodo', 'format': 'impacto', 'stage': 'clareza', 'headline': 'UM MÉTODO CABE NA SUA ROTINA.', 'body': 'Você não precisa complicar para começar a captar melhor.', 'turn': 'Precisa de uma estrutura simples o bastante para usar no celular e forte o bastante para sustentar a conversa.', 'hashtags': ['#captaçãodeimóveis', '#organização', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '📱', 'visual_family': 'tipografico'},
     {'id': 'owner-01', 'pillar': 'posicionamento', 'format': 'reflexao', 'stage': 'desejo', 'headline': 'CONFIANÇA SE CONSTRÓI ANTES DA CHAVE.', 'body': 'O proprietário percebe quando você chega preparado.', 'turn': 'Clareza, presença e acompanhamento valem mais do que uma promessa bonita.', 'hashtags': ['#posicionamentoprofissional', '#captaçãodeimóveis', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '🔑', 'visual_family': 'editorial'},
-    {'id': 'followup-01', 'pillar': 'pratica', 'format': 'contraste', 'stage': 'ação', 'headline': 'FOLLOW-UP NÃO É COBRANÇA.', 'body': 'É cuidado com o próximo passo da conversa.', 'turn': 'Quando existe contexto, acompanhar deixa de parecer insistência e passa a transmitir profissionalismo.', 'hashtags': ['#captaçãodeimóveis', '#relacionamento', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '↩️', 'visual_family': 'documental', 'carousel_slides': [
+    {'id': 'followup-01', 'pillar': 'pratica', 'format': 'contraste', 'stage': 'ação', 'headline': 'FOLLOW-UP NÃO É COBRANÇA.', 'body': 'É cuidado com o próximo passo da conversa.', 'turn': 'Quando existe contexto, acompanhar deixa de parecer insistência e passa a transmitir profissionalismo.', 'hashtags': ['#captaçãodeimóveis', '#relacionamento', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '↩️', 'visual_family': 'documental', 'caption_intro': 'Acompanhar uma conversa não significa pressionar por resposta.', 'carousel_slides': [
         {'eyebrow': 'CONTEXTO', 'headline': 'UM RETORNO PODE SER CUIDADO.', 'body': 'A conversa continua melhor quando você lembra do que foi importante para o proprietário.'},
         {'eyebrow': 'O EQUÍVOCO', 'headline': 'COBRAR NÃO É ACOMPANHAR.', 'body': 'Uma mensagem sem contexto pode soar como pressão.'},
         {'eyebrow': 'A DIFERENÇA', 'headline': 'O CONTEXTO MUDA O TOM.', 'body': 'Retomar uma condição mencionada pelo proprietário demonstra atenção.'},
@@ -170,7 +170,8 @@ def slot_target(now_local: datetime, slots: list[str], requested: str | None = N
 
 
 def build_caption(blueprint: dict[str, Any], cta: str) -> str:
-    return (f"{blueprint['body']}\n\n"
+    intro = str(blueprint.get('caption_intro') or blueprint['body']).strip()
+    return (f"{intro}\n\n"
             f"{blueprint['turn']}\n\n"
             f"{cta}\n\n"
             f"{' '.join(blueprint['hashtags'][:6])}")

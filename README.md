@@ -36,6 +36,18 @@ Antes de redigir, responder ou executar o Publisher, reler a configuração vige
 
 Essa política está em `content/editorial_config.json > context_first_contract` e é fiscalizada por `motor_guard.py`, `content_engine.py` e `publisher.py`. As validações são exercitadas em `tests/test_publisher_safety.py`. Essa regra **não** cria um motor paralelo, um novo scheduler nem altera posts já publicados.
 
+## Lote premium aprovado e travas de produção
+
+- **Lote atual:** `CAPTAPRONTO-PREMIUM-2026-11-18-V1`, seis imagens reais em `content/approved_media/2026-11-18/`, uma legenda em `content/approved_batches/2026-11-18.json`.
+- **Backup privado no Google Drive:** pasta `PREMIUM_APROVADO_2026-11-18`, ID `1NKybEb7HLH_IuZLDhO3Ca5UZNdKjjznQ`; inclui ZIP, manifesto e as seis artes.
+- `scripts/stage_approved_carousel.py` verifica cada arquivo binário usando o SHA do blob Git, dimensões, ordem e repetição. Após conferir que a conta não publicou hoje, faz upload para o Cloudinary, registra seis URLs e libera somente o post original.
+- **Um só post** `captapronto-2026-11-18-001`, formato `CAROUSEL`, uma legenda complementar e slot 19h. A antiga arte de 18/11 foi rejeitada; jamais deve ser reutilizada.
+- `push` na `main` pode preparar o lote aprovado, **mas não pode publicar no Instagram**. Somente execução agendada e verificada pode enviar POST à Meta.
+- **Anti-repetição real:** o fingerprint visual não contém mais o post ID; o motor recusa reutilizar qualquer foto-base ou blueprint registrado. Sem item novo e aprovado, interrompe geração em vez de produzir visual ruim.
+- **Limitação conhecida:** o atual renderizador automático determinístico não reproduz autonomamente o nível premium validado pelo usuário. Por isso, `production_approval_gate=human_approved_only` evita regressões. Para operação editorial autônoma indefinida, falta integrar uma fonte sustentável de novas imagens premium com QA real; não marcar essa etapa como concluída.
+- Upload do arquivo aprovado ao Drive está comprovado, mas **sincronização automática contínua** de futuros arquivos GitHub → Drive ainda não foi validada.
+- Arquivos ampliados para 2160×2700 são reamostragens dos originais 1122×1402, sem alegar detalhes 4K nativos.
+
 ## Fluxo de cada publicação
 
 1. O motor pesquisa o horário do dia e seleciona uma janela com evidência disponível.

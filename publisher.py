@@ -179,8 +179,18 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
             raise PublisherError(f'{post_id}: unidade editorial inválida: {exc}') from exc
         editorial = post.get('editorial') or {}
         if not DRY_RUN:
-            if editorial.get('generated_by') != 'deterministic-visual-engine':
-                raise PublisherError(f'{post_id}: post legado sem renderização visual canônica; regeneração necessária.')
+            source = editorial.get('generated_by')
+            if source not in {'deterministic-visual-engine', 'human_approved_batch'}:
+                raise PublisherError(f'{post_id}: origem visual desconhecida.')
+            if config.get('visual_engine', {}).get('production_approval_gate') == 'human_approved_only':
+                if source != 'human_approved_batch' or post.get('visual_approval') != 'APPROVED_BY_USER':
+                    raise PublisherError(f'{post_id}: qualidade visual não aprovada pelo usuário; bloquear publicação.')
+                batch_id = str(editorial.get('approved_batch_id') or '')
+                batch = load_json(ROOT / 'content/approved_batches/2026-11-18.json', {})
+                if batch_id != batch.get('batch_id') or batch.get('status') != 'HUMAN_APPROVED':
+                    raise PublisherError(f'{post_id}: manifesto de aprovação inexistente ou divergente.')
+                if post.get('id') != batch.get('post_id') or post.get('caption') != batch.get('caption'):
+                    raise PublisherError(f'{post_id}: conteúdo divergente do lote aprovado.')
             if not str(editorial.get('visual_fingerprint', '')).strip():
                 raise PublisherError(f'{post_id}: fingerprint visual ausente.')
         if alternate_mode and editorial.get('sequence') is not None:

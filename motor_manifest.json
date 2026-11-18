@@ -23,7 +23,8 @@
     "content/cycle_reset.json",
     "content/queue.json",
     "state/published.json",
-    "content/refresh_request.json"
+    "content/refresh_request.json",
+    "content/approved_batches/2026-11-18.json"
   ],
   "execution_contract": [
     "motor_guard.py",

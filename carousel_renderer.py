@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import mimetypes
 import base64
 from functools import lru_cache
 import json
@@ -313,7 +314,7 @@ def _upload(path: Path, folder: str) -> str:
     preset = os.getenv('CLOUDINARY_UPLOAD_PRESET', '').strip()
     if not cloud_name or not preset:
         raise RuntimeError('Cloudinary não configurado para renderização de carrossel.')
-    payload, content_type = _multipart({'upload_preset': preset, 'folder': folder}, 'file', path.name, path.read_bytes())
+    payload, content_type = _multipart({'upload_preset': preset, 'folder': folder}, 'file', path.name, path.read_bytes(), mime=mimetypes.guess_type(path.name)[0] or 'application/octet-stream')
     endpoint = CLOUDINARY_UPLOAD.format(cloud_name=cloud_name)
     for attempt in range(3):
         req = request.Request(endpoint, data=payload, headers={'Content-Type': content_type}, method='POST')

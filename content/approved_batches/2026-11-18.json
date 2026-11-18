@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "batch_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+  "post_id": "captapronto-2026-11-18-001",
+  "date": "2026-11-18",
+  "account": "@metodocaptapronto",
+  "status": "HUMAN_APPROVED",
+  "source": "User approval in conversation, 2026-11-18",
+  "media_type": "CAROUSEL",
+  "expected_sequence": 47,
+  "published": false,
+  "original_dimensions": [
+    1122,
+    1402
+  ],
+  "staged_dimensions": [
+    2160,
+    2700
+  ],
+  "resolution_disclosure": "Staged JPGs are high quality resamples, not native 4K detail",
+  "visual_direction": "Premium documentary editorial; petrol/black/white with restrained orange, coherent typography and airy spacing; no slide counters",
+  "slide_titles": [
+    "Captação começa no olhar",
+    "Rota boa poupa energia",
+    "Clareza gera confiança",
+    "Nem todo silêncio é objeção",
+    "Contexto muda tudo",
+    "Postura abre portas"
+  ],
+  "slide_files": [
+    {
+      "index": 1,
+      "path": "content/approved_media/2026-11-18/slide_01.jpg",
+      "git_blob_sha": "df929edc7fbdaa20b19265c7b2611112838f3675",
+      "title": "Captação começa no olhar"
+    },
+    {
+      "index": 2,
+      "path": "content/approved_media/2026-11-18/slide_02.jpg",
+      "git_blob_sha": "4c191de541f129d1a24e152ff03f300f779eb2df",
+      "title": "Rota boa poupa energia"
+    },
+    {
+      "index": 3,
+      "path": "content/approved_media/2026-11-18/slide_03.jpg",
+      "git_blob_sha": "cb33f1c36572b4563a4d0efd02480521cef2f98a",
+      "title": "Clareza gera confiança"
+    },
+    {
+      "index": 4,
+      "path": "content/approved_media/2026-11-18/slide_04.jpg",
+      "git_blob_sha": "c0a26ddc54f72aa46e6643b432d78e27a50c3e47",
+      "title": "Nem todo silêncio é objeção"
+    },
+    {
+      "index": 5,
+      "path": "content/approved_media/2026-11-18/slide_05.jpg",
+      "git_blob_sha": "f30893a0c6be7f1b56899f0167716f0ebeb5c566",
+      "title": "Contexto muda tudo"
+    },
+    {
+      "index": 6,
+      "path": "content/approved_media/2026-11-18/slide_06.jpg",
+      "git_blob_sha": "d9e1e27eb36b49127bfab8baaabe46cc7aaa3776",
+      "title": "Postura abre portas"
+    }
+  ],
+  "caption": "Uma boa captação envolve muito mais do que encontrar um imóvel disponível.\n\nNa rotina de campo, pequenos detalhes podem fazer diferença na qualidade de uma abordagem. A preparação antes de sair, a atenção ao ambiente e a maneira de conduzir uma conversa ajudam a construir relações mais profissionais.\n\nE existe algo importante: nem toda situação pede a mesma atitude. Saber observar, adaptar a comunicação e respeitar o momento de cada proprietário faz parte do desenvolvimento de um bom captador.\n\nQual desses pontos você considera mais importante na sua rotina? Conheça o CAPTAPRONTO. Link na bio ✅\n\n#captaçãodeimóveis #captadordeimóveis #metodocaptapronto",
+  "caption_count": 1,
+  "drive_folder_id": "1NKybEb7HLH_IuZLDhO3Ca5UZNdKjjznQ",
+  "legacy_replaced_status": "REJECTED_VISUAL_NOT_PUBLISHED",
+  "publish_time": "19:00",
+  "safety": {
+    "never_delete_remote": true,
+    "never_use_deterministic_legacy_art": true,
+    "require_remote_readonly_preflight": true,
+    "fail_closed_if_approval_or_media_invalid": true
+  }
+}

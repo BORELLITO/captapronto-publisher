@@ -1,6 +1,12 @@
 name: CAPTAPRONTO Publisher
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "content/approved_media/**"
+      - "content/approved_batches/**"
   schedule:
     - cron: "17 11,14,17 * * *"
     - cron: "0,30 21-23 * * *"
@@ -90,7 +96,7 @@ jobs:
       - name: Instalar dependências
         run: python -m pip install -r requirements.txt
       - name: Validar sintaxe
-        run: python -m py_compile motor_guard.py content_engine.py publisher.py carousel_renderer.py
+        run: python -m py_compile motor_guard.py content_engine.py publisher.py carousel_renderer.py scripts/stage_approved_carousel.py
       - name: Testar travas anti-duplicação e substituição segura
         run: python -m unittest discover -s tests -v
       - name: Validar configuração editorial
@@ -393,11 +399,14 @@ jobs:
           test -z "$REPLACE_REMOTE_ID" || { echo "REFRESH_BLOCKED: substituição remota não permitida"; exit 1; }
           python scripts/meta_preflight.py
           echo "REFRESH_PREFLIGHT_OK=1" >> "$GITHUB_ENV"
+      - name: Validar e preparar artes premium aprovadas
+        run: python scripts/stage_approved_carousel.py
       - name: Planejar próximo post
+        if: github.event_name != 'push'
         run: python content_engine.py
       - name: Executar publisher
         id: publisher
-        if: github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == ''
+        if: github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
         run: python publisher.py
       - name: Arquivar pacote do post publicado
         if: success() && steps.publisher.outputs.published == 'true'

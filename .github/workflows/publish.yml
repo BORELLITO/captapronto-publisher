@@ -99,9 +99,10 @@ jobs:
         run: python scripts/editorial_brief.py
       - name: Verificar inicialização do produtor autônomo sem acessar rede
         run: python scripts/auto_premium.py --dry-run
-      - name: Sondar fotos CC0/PD disponíveis, sem baixar ou publicar (diagnóstico)
-        continue-on-error: true
+      - name: Sondar fotos licenciadas disponíveis, sem publicar
         run: python scripts/probe_commons.py
+      - name: Produzir previews reais IMAGE e CAROUSEL sem Meta/Cloudinary
+        run: python scripts/smoke_auto_live.py
       - name: Simular leitura no celular sem aprovar visual
         run: python scripts/premium_preview.py
       - uses: actions/upload-artifact@v4
@@ -111,6 +112,7 @@ jobs:
             reports/editorial_brief.json
             reports/premium_mobile_contact_sheet.jpg
             reports/premium_preview_report.json
+            reports/auto_live_smoke/
           if-no-files-found: error
   publish:
     if: github.event_name != 'pull_request'

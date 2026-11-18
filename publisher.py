@@ -208,6 +208,14 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
                 urls = post.get('media_items') or [post.get('image_url')]
                 if len(verified_files) != len(urls):
                     raise PublisherError(f'{post_id}: quantidade de mídias não confere com lote aprovado.')
+                for (original_path, digest), url in zip(verified_files, urls):
+                    registered = media_registry.get(url) or {}
+                    if (registered.get('approved_sha256') != digest
+                            or registered.get('post_id') != post_id
+                            or registered.get('approval_id') != batch_id):
+                        raise PublisherError(
+                            f'{post_id}: vínculo mídia/hash/lote divergente para {original_path.name}.'
+                        )
             if not str(editorial.get('visual_fingerprint', '')).strip():
                 raise PublisherError(f'{post_id}: fingerprint visual ausente.')
         if alternate_mode and editorial.get('sequence') is not None:

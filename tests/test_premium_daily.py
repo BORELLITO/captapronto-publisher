@@ -112,6 +112,10 @@ class PremiumDailyTests(unittest.TestCase):
         queue = json.loads((ROOT / "content/queue.json").read_text(encoding="utf-8"))
         original = next(p for p in queue["posts"] if p["id"] == "captapronto-2026-11-18-001")
         altered = deepcopy(original)
+        # Historical production item is now correctly disabled/PUBLISHED.
+        # Reactivate only the isolated fixture to exercise pre-publication validation.
+        altered["enabled"] = True
+        altered["status"] = "READY_USER_APPROVED"
         altered["media_items"][1], altered["media_items"][2] = (
             altered["media_items"][2], altered["media_items"][1]
         )

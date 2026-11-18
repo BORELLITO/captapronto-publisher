@@ -8,7 +8,7 @@
   "source": "User approval in conversation, 2026-11-18",
   "media_type": "CAROUSEL",
   "expected_sequence": 47,
-  "published": false,
+  "published": true,
   "original_dimensions": [
     1122,
     1402
@@ -75,5 +75,8 @@
     "never_use_deterministic_legacy_art": true,
     "require_remote_readonly_preflight": true,
     "fail_closed_if_approval_or_media_invalid": true
-  }
+  },
+  "published_remote_id": "18155161003555138",
+  "published_at": "2026-11-18T18:08:48+0000",
+  "public_url": "https://www.instagram.com/p/Df5HVD-GpQm/"
 }

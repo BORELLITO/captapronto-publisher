@@ -46,8 +46,8 @@
     },
     {
       "id": "captapronto-2026-11-18-001",
-      "enabled": true,
-      "status": "READY_USER_APPROVED",
+      "enabled": false,
+      "status": "PUBLISHED",
       "publish_at": "2026-11-18T19:00:00-03:00",
       "media_type": "CAROUSEL",
       "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1795021607/captapronto/approved/2026-11-18/captapronto-2026-11-18-001/b2lcwe7cxfd78qp1xny1.jpg",

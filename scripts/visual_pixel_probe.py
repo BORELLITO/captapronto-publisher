@@ -108,6 +108,14 @@ RISK_SCENES = {
         "An old rusty padlock hanging from a metal latch on a weathered barn door.",
         "A metal security lock on an ancient rough wooden barn gate.",
     ),
+    "commercial_push_door": (
+        "Close-up of commercial storefront glass doors with a PUSH sign and brass handles.",
+        "An office or shop entry door with a sign saying PUSH near the handle.",
+    ),
+    "elevator_door": (
+        "An ornate metal elevator door inside a historic building.",
+        "Decorated elevator doors with embossed metal panels in a public building.",
+    ),
 }
 
 # Clear policy separation: this threshold is just a *flag* criterion.
@@ -119,6 +127,7 @@ KNOWN_SCENE_MISMATCHES = (
     "welcome sign", "lisbon", "portugal", "barn", "padlock",
     "ancient door", "cathedral", "computer monitor", "two monitors",
     "software developer", "programming", "coding workstation",
+    "elevator", "lift door", "push", "storefront", "commercial door",
 )
 
 

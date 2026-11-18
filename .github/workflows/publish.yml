@@ -1,6 +1,9 @@
 name: CAPTAPRONTO Publisher
 
 on:
+  push:
+    branches:
+      - ops/2026-11-18-refresh-validated
   schedule:
     - cron: "17 11,14,17 * * *"
     - cron: "0,30 21-23 * * *"
@@ -313,7 +316,7 @@ jobs:
           path: captapronto-visual-preview.png
           if-no-files-found: error
       - name: Revisar arte pendente antes da publicação (solicitação única)
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || github.event_name == 'push'
         run: |
           python - <<'PY'
           import json
@@ -396,7 +399,7 @@ jobs:
       - name: Planejar próximo post
         run: python content_engine.py
       - name: Executar publisher
-        if: github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == ''
+        if: github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
         run: python publisher.py
       - name: Arquivar pacote do post publicado
         if: success() && env.DRY_RUN != 'true' && env.AUTO_REFRESH_REQUEST != '1' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')

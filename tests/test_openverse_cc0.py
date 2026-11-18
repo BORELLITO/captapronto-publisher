@@ -70,6 +70,9 @@ class OpenverseCC0SafetyTests(unittest.TestCase):
             {"title":"Mid-century modern elevator doors"},
             {"title":"door, push, handle"},
             {"title":"Commercial storefront door glass push handle"},
+            {"title":"The upper half of a metal blue door with the number 5, and Hebrew text"},
+            {"title":"An interesting door located in the Gothic district of Barcelona, Spain"},
+            {"title":"Ibrahim Sharif’s Office Desk"},
         ):
             with self.subTest(changed=changed):
                 self.assertIsNone(openverse_candidate({**valid,**changed},"office desk",set()))

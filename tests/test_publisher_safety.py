@@ -604,6 +604,10 @@ class PublicationSafetyTests(unittest.TestCase):
             elif path == staged.REGISTRY_PATH:
                 value["items"] = [item for item in value.get("items", [])
                                   if item.get("approval_id") != "CAPTAPRONTO-PREMIUM-2026-11-18-V1"]
+            elif path == staged.PUBLISHED_PATH:
+                # Production has genuinely published this item; fixture must represent
+                # the historical pre-publication baseline without mutating live ledger.
+                value.setdefault("published", {}).pop("captapronto-2026-11-18-001", None)
             return value
 
         fixed_time = real_datetime(2026, 11, 18, 14, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))

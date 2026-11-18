@@ -571,19 +571,32 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertIn("published == 'true'", wf)
 
     def test_approved_premium_staging_full_integration_without_external_writes(self):
+        from copy import deepcopy
         from datetime import datetime as real_datetime
         from scripts import stage_approved_carousel as staged
-        from unittest.mock import Mock
 
         writes = {}
-        def collect(path, value):
-            writes[str(path)] = value
+        real_load = staged.load_json
+
+        def fixture_load(path, default):
+            value = deepcopy(real_load(path, default))
+            if path == staged.QUEUE_PATH:
+                # Simulate the rejected baseline; never depend on the mutable live queue.
+                for post in value.get("posts", []):
+                    if post.get("id") == "captapronto-2026-11-18-001":
+                        post["enabled"] = False
+                        post["status"] = "REJECTED_VISUAL_NOT_PUBLISHED"
+            elif path == staged.REGISTRY_PATH:
+                value["items"] = [item for item in value.get("items", [])
+                                  if item.get("approval_id") != "CAPTAPRONTO-PREMIUM-2026-11-18-V1"]
+            return value
 
         fixed_time = real_datetime(2026, 11, 18, 14, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))
         with (
             patch.object(staged, "DRY_RUN", False),
             patch.object(staged, "datetime") as clock,
-            patch.object(staged, "save_json", side_effect=collect),
+            patch.object(staged, "load_json", side_effect=fixture_load),
+            patch.object(staged, "save_json", side_effect=lambda path, value: writes.update({str(path): value})),
             patch("publisher.resolve_instagram_user", return_value=("ig-123", "metodocaptapronto")),
             patch("publisher.assert_no_existing_publication_today") as preflight,
             patch("carousel_renderer._upload",
@@ -593,7 +606,6 @@ class PublicationSafetyTests(unittest.TestCase):
             self.assertEqual(staged.stage(), 0)
             self.assertEqual(uploader.call_count, 6)
             preflight.assert_called_once()
-        self.assertTrue(any("content/queue.json" in path for path in writes))
         queue = next(value for path, value in writes.items() if path.endswith("content/queue.json"))
         post = next(p for p in queue["posts"] if p["id"] == "captapronto-2026-11-18-001")
         self.assertTrue(post["enabled"])
@@ -605,6 +617,24 @@ class PublicationSafetyTests(unittest.TestCase):
         archive = next(value for path, value in writes.items() if path.endswith("/manifest.json"))
         self.assertEqual(archive["status"], "PREPARED")
         self.assertNotIn("public_url", archive)
+
+    def test_live_approved_batch_idempotent_no_reupload(self):
+        from datetime import datetime as real_datetime
+        from scripts import stage_approved_carousel as staged
+
+        fixed_time = real_datetime(2026, 11, 18, 14, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))
+        with (
+            patch.object(staged, "DRY_RUN", False),
+            patch.object(staged, "datetime") as clock,
+            patch.object(staged, "save_json") as save_mock,
+            patch("publisher.resolve_instagram_user") as meta_lookup,
+            patch("carousel_renderer._upload") as uploader,
+        ):
+            clock.now.return_value = fixed_time
+            self.assertEqual(staged.stage(), 0)
+            meta_lookup.assert_not_called()
+            uploader.assert_not_called()
+            save_mock.assert_not_called()
 
     def test_after_19h_engine_cannot_block_publisher_with_tomorrow_plan(self):
         from datetime import datetime as real_datetime

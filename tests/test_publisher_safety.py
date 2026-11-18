@@ -94,6 +94,14 @@ class PublicationSafetyTests(unittest.TestCase):
             self.assertEqual(publisher.main(), 1)
             api_mock.assert_not_called()
 
+    def test_workflow_does_not_force_image_for_every_run(self):
+        from pathlib import Path
+
+        workflow = (Path(__file__).resolve().parents[1] / ".github" /
+                    "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertNotIn('REGENERATE_MEDIA_TYPE: "IMAGE"', workflow)
+        self.assertIn("inputs.replacement_post_id && 'IMAGE' || ''", workflow)
+
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}
         post = {"id": "test", "image_url": "https://example.com/image.png",

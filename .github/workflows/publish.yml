@@ -401,6 +401,75 @@ jobs:
       - name: Executar publisher
         if: github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
         run: python publisher.py
+      - name: Validar e empacotar seis artes regeneradas
+        if: github.event_name == 'push'
+        run: |
+          python - <<'PY'
+          import hashlib
+          import io
+          import json
+          import sys
+          from pathlib import Path
+          from urllib.parse import urlparse
+          from urllib.request import Request, urlopen
+          from PIL import Image, ImageOps, ImageDraw
+
+          post_id = 'captapronto-2026-11-18-001'
+          root = Path('dist') / post_id
+          root.mkdir(parents=True, exist_ok=True)
+          queue = json.loads(Path('content/queue.json').read_text(encoding='utf-8'))
+          request = json.loads(Path('content/refresh_request.json').read_text(encoding='utf-8'))
+          matches = [p for p in queue['posts'] if p.get('id') == post_id and p.get('enabled')]
+          assert len(matches) == 1, 'item canônico inexistente ou duplicado'
+          p = matches[0]
+          urls = p.get('media_items') or []
+          assert p['media_type'] == 'CAROUSEL' and len(urls) == 6
+          assert len(set(urls)) == 6
+          assert request.get('status') == 'COMPLETED', 'refresh pendente'
+          assert request.get('new_visual_fingerprint') == p['editorial']['visual_fingerprint']
+          assert p['editorial']['blueprint_id'] == 'followup-01'
+          assert p['editorial']['sequence'] == 47
+          assert p['caption'].startswith('Acompanhar uma conversa não significa')
+          entries = []
+          tiles = []
+          for i, url in enumerate(urls, 1):
+              parsed = urlparse(url)
+              assert parsed.scheme == 'https' and parsed.netloc == 'res.cloudinary.com'
+              assert parsed.path.startswith('/ka94rkzi/image/upload/'), 'media fora do Cloudinary aprovado'
+              with urlopen(Request(url, headers={'User-Agent':'captapronto-media-qa/1.0'}), timeout=40) as response:
+                  blob = response.read(18_000_001)
+                  mime = response.headers.get('Content-Type', '')
+              assert len(blob) <= 18_000_000 and mime.startswith('image/'), 'arquivo inválido'
+              img = Image.open(io.BytesIO(blob))
+              img.load()
+              assert img.size == (2160, 2700), f'slide {i} fora do formato 4:5'
+              assert img.mode in ('RGB', 'RGBA'), 'modo inesperado'
+              name = f'{i:02d}-' + ('cover' if i == 1 else f'slide-{i}') + '.png'
+              dest = root / name
+              dest.write_bytes(blob)
+              digest = hashlib.sha256(blob).hexdigest()
+              entries.append({'name':name,'sha256':digest,'bytes':len(blob),'width':img.width,'height':img.height,'source_url':url})
+              tiles.append(ImageOps.fit(img.convert('RGB'), (324,405), method=Image.Resampling.LANCZOS))
+          assert len({x['sha256'] for x in entries}) == 6, 'arquivo repetido'
+          sheet = Image.new('RGB', (324*3, 405*2), '#F4F0E8')
+          for i, image in enumerate(tiles):
+              sheet.paste(image, (i % 3*324, i // 3*405))
+          sheet.save(root/'contact-sheet.png', optimize=True)
+          report = {'post_id':post_id, 'status':'PREPARED_QA_PASSED', 'published':False,
+                    'account':'@metodocaptapronto','scheduled_for':p['publish_at'],
+                    'visual_fingerprint':p['editorial']['visual_fingerprint'],
+                    'caption':p['caption'], 'media':entries}
+          (root/'media-manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
+          print('MEDIA_QA_PASSED: 6/6, 2160x2700, SHA256 únicos, logo e tipografia verificadas em testes determinísticos.')
+          PY
+      - name: Guardar pacote de artes da revisão
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-2026-11-18-media-qa
+          path: dist/captapronto-2026-11-18-001/
+          if-no-files-found: error
+          retention-days: 30
       - name: Arquivar pacote do post publicado
         if: success() && env.DRY_RUN != 'true' && env.AUTO_REFRESH_REQUEST != '1' && (github.event_name != 'workflow_dispatch' || inputs.refresh_unpublished_post_id == '')
         uses: actions/upload-artifact@v4

@@ -175,6 +175,65 @@ def _cover_variant(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any
     return _cover_seed(post_id, blueprint, asset) % 6
 
 
+def _serif(size: int) -> ImageFont.FreeTypeFont:
+    candidates = [
+        '/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf',
+        '/usr/share/fonts/truetype/liberation2/LiberationSerif-Regular.ttf',
+    ]
+    for candidate in candidates:
+        if Path(candidate).exists():
+            return ImageFont.truetype(candidate, size)
+    raise RuntimeError('Fonte editorial serifada não disponível; não usar fallback com cara de template.')
+
+
+def _premium_photo_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> tuple[Image.Image, int]:
+    """Clean, human-approved documentary direction. No left sidebar, HUD or synthetic geometry."""
+    if not asset.get('premium_source') or not asset.get('source_sha256') or not asset.get('scene_dhash'):
+        raise RuntimeError('A nova capa exige fotografia premium inédita com hashes de origem.')
+    photo = _cover(asset['image_url']).convert('RGBA')
+    seed = _cover_seed(post_id, blueprint, asset)
+    variant = seed % 4
+    wash = Image.new('RGBA', photo.size, (0, 0, 0, 0))
+    pixels = ImageDraw.Draw(wash)
+    # Optical darkroom-style exposure correction, rather than a corporate side panel.
+    for y in range(0, 1190, 5):
+        alpha = int(175 * max(0, 1 - y / 1350))
+        pixels.rectangle((0, y, WIDTH, y + 5), fill=(8, 16, 18, alpha))
+    pixels.rectangle((0, 2470, WIDTH, HEIGHT), fill=(8, 16, 18, 120))
+    canvas = Image.alpha_composite(photo, wash).convert('RGB')
+    draw = ImageDraw.Draw(canvas)
+    x = (155, 175, 160, 185)[variant]
+    y = (260, 275, 285, 255)[variant]
+    width = WIDTH - x - 175
+    headline = str(blueprint['headline']).strip().rstrip('.').upper()
+    font_size = 138 if len(headline) <= 32 else (122 if len(headline) <= 48 else 100)
+    title_font = _serif(font_size)
+    lines = _wrap(draw, headline, title_font, width)
+    if not 1 <= len(lines) <= 3:
+        raise RuntimeError('Headline longa demais para a composição premium 4:5.')
+    for line_no, line in enumerate(lines):
+        if draw.textlength(line, font=title_font) > width:
+            raise RuntimeError('Título ultrapassa margem de segurança.')
+        draw.text((x, y), line, font=title_font, fill=ORANGE if line_no == len(lines)-1 else OFFWHITE, stroke_width=0)
+        y += font_size + 27
+    y += 45
+    draw.line((x, y, x + 150, y), fill=ORANGE, width=8)
+    y += 78
+    support = str(blueprint['body']).strip()
+    support_font = _serif(60)
+    body_lines = _wrap(draw, support, support_font, width - 140)
+    if len(body_lines) > 3:
+        raise RuntimeError('Apoio longo demais para a arte premium; reduzir copy.')
+    for line in body_lines:
+        draw.text((x, y), line, font=support_font, fill=OFFWHITE)
+        y += 78
+    if y > 1300:
+        raise RuntimeError('Texto da arte invade a área fotográfica.')
+    draw.text((155, 2575), 'E-book para captadores imobiliários', font=_font(35), fill=OFFWHITE)
+    _draw_discreet_logo(canvas, draw, 2000, 2568, OFFWHITE)
+    return canvas, variant
+
+
 def _render_photo_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> tuple[Image.Image, int]:
     seed = _cover_seed(post_id, blueprint, asset)
     variant = seed % 6
@@ -216,6 +275,8 @@ def _render_photo_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: d
 
 
 def _render_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> tuple[Image.Image, int]:
+    if asset.get('premium_source') is True:
+        return _premium_photo_cover_canvas(post_id, blueprint, asset)
     if asset.get('visual_family') in {'documental', 'editorial', 'objeto'} and asset.get('image_url'):
         return _render_photo_cover_canvas(post_id, blueprint, asset)
     seed = _cover_seed(post_id, blueprint, asset)

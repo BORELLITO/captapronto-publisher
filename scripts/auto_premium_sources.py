@@ -1,7 +1,8 @@
 """Find original-looking reference photography with independently verifiable reuse rights.
 
 This module never publishes anything. Source rights must be verified BEFORE download.
-Only CC0 / documented public-domain sources are allowed. Never assert that a
+WordPress Photo Directory CC0 is preferred; Wikimedia CC0/PD or strictly
+attributed commercial CC BY is a fallback. Never assert that a
 photograph depicts the actual client, property, neighborhood or a Brazilian town.
 """
 from __future__ import annotations
@@ -27,7 +28,7 @@ USER_AGENT = ("CaptaProntoPublisher/1.0 (+https://github.com/BORELLITO/captapron
               "licensed-educational-illustrations; automated-request-rate-low)")
 MAX_DOWNLOAD_BYTES = 16_000_000
 SEARCH_TERMS = {
-    "rua": ["house", "door", "residential", "street"],
+    "rua": ["door", "house", "residential", "street"],
     "comportamento": ["door", "office desk", "house", "notebook"],
     "erros": ["office desk", "notebook", "door", "house"],
     "preparacao": ["office desk", "notebook", "house", "door"],

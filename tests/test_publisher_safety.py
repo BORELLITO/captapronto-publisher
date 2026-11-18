@@ -13,11 +13,11 @@ import publisher
 
 class PublicationSafetyTests(unittest.TestCase):
     @contextmanager
-    def publisher_env(self, queue, published=None, cycle=None, refresh=None):
+    def publisher_env(self, queue, published=None, cycle=None, refresh=None, inflight=None):
         values = [
             {"posts": queue},
             {"published": published or {}},
-            {"inflight": {}},
+            {"inflight": inflight if inflight is not None else {}},
             cycle or {},
             refresh or {},
         ]
@@ -279,6 +279,12 @@ class PublicationSafetyTests(unittest.TestCase):
             patch.object(publisher, "resolve_instagram_user", return_value=("ig-id", "metodocaptapronto")),
             patch.object(publisher, "assert_no_existing_publication_today"),
             patch.object(publisher, "publish_post", return_value="media-id") as do_publish,
+            patch.object(publisher, "verify_public_permalink", return_value={
+                "id":"media-id", "username":"metodocaptapronto",
+                "permalink":"https://www.instagram.com/p/verified/",
+                "timestamp":today.isoformat(),
+            }),
+            patch.object(publisher, "finalize_verified_publication"),
             self.publisher_env(queue, refresh=refresh),
         ):
             self.assertEqual(publisher.main(), 0)
@@ -295,7 +301,7 @@ class PublicationSafetyTests(unittest.TestCase):
             "REGENERATE_MEDIA_TYPE={media_type}",
             "if blueprint != 'followup-01' or media_type != 'CAROUSEL':",
             "data['status'] = 'EXPIRED'",
-            "env.AUTO_REFRESH_REQUEST != '1'",
+            "steps.publisher.outputs.published == 'true'",
         ):
             self.assertIn(expression, workflow)
 
@@ -328,6 +334,79 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertIn('len(matches) != 1', workflow)
         self.assertIn('Instagram alvo não encontrado exclusivamente', workflow)
         self.assertNotIn('pages = matching +', workflow)
+
+    def test_meta_public_permalink_verified_before_acceptance(self):
+        with patch.object(publisher, "api", return_value={
+            "id": "123", "permalink":"https://www.instagram.com/p/REAL/",
+            "username":"metodocaptapronto", "timestamp":"2026-11-18T22:02:00+0000",
+        }) as api_mock:
+            proof = publisher.verify_public_permalink("123", "metodocaptapronto")
+        self.assertEqual(proof["id"], "123")
+        self.assertEqual(api_mock.call_args.args[0], "GET")
+
+    def test_missing_public_permalink_keeps_verify_pending(self):
+        with (
+            patch.object(publisher, "api", return_value={"id":"123", "username":"metodocaptapronto"}),
+            patch.object(publisher.time, "sleep"),
+        ):
+            with self.assertRaises(publisher.PublisherError) as ctx:
+                publisher.verify_public_permalink("123", "metodocaptapronto")
+        self.assertIn("VERIFY_PENDING", str(ctx.exception))
+
+    def test_verify_pending_reconciles_without_new_post(self):
+        today = datetime.now(ZoneInfo("America/Sao_Paulo"))
+        post_id = "captapronto-" + today.date().isoformat() + "-001"
+        queue = [{"id":post_id, "enabled":True,"publish_at":today.isoformat(),
+                  "editorial":{"visual_fingerprint":"valid"}}]
+        pending = {post_id: {"status":"VERIFY_PENDING","remote_id":"remote-1"}}
+        with (
+            patch.object(publisher,"REPLACE_REMOTE_ID",""),
+            patch.object(publisher,"PUBLISH_NOW",True),
+            patch.object(publisher,"DRY_RUN",False),
+            patch.object(publisher,"resolve_instagram_user",return_value=("ig-id","metodocaptapronto")),
+            patch.object(publisher,"assert_no_existing_publication_today") as precheck,
+            patch.object(publisher,"publish_post") as create,
+            patch.object(publisher,"verify_public_permalink",return_value={
+                "id":"remote-1","permalink":"https://www.instagram.com/p/REAL/",
+                "username":"metodocaptapronto","timestamp":today.isoformat(),
+            }),
+            patch.object(publisher,"finalize_verified_publication") as finalize,
+            self.publisher_env(queue, inflight=pending),
+        ):
+            self.assertEqual(publisher.main(),0)
+            create.assert_not_called()
+            precheck.assert_not_called()
+            finalize.assert_called_once()
+
+    def test_new_post_is_verify_pending_when_remote_readback_fails(self):
+        today = datetime.now(ZoneInfo("America/Sao_Paulo"))
+        post_id = "captapronto-" + today.date().isoformat() + "-001"
+        queue = [{"id":post_id,"enabled":True,"publish_at":today.isoformat(),
+                  "editorial":{"visual_fingerprint":"new"}}]
+        pending = {}
+        with (
+            patch.object(publisher,"REPLACE_REMOTE_ID",""),
+            patch.object(publisher,"PUBLISH_NOW",True),
+            patch.object(publisher,"DRY_RUN",False),
+            patch.object(publisher,"resolve_instagram_user",return_value=("ig-id","metodocaptapronto")),
+            patch.object(publisher,"assert_no_existing_publication_today"),
+            patch.object(publisher,"publish_post",return_value="remote-accepted"),
+            patch.object(publisher,"verify_public_permalink",side_effect=publisher.PublisherError("VERIFY_PENDING")),
+            patch.object(publisher,"finalize_verified_publication") as finalize,
+            self.publisher_env(queue, inflight=pending),
+        ):
+            self.assertEqual(publisher.main(),1)
+            self.assertEqual(pending[post_id]["status"],"VERIFY_PENDING")
+            self.assertEqual(pending[post_id]["remote_id"],"remote-accepted")
+            finalize.assert_not_called()
+
+    def test_published_archive_only_after_confirmed_provider_url(self):
+        from pathlib import Path
+        wf = (Path(__file__).resolve().parents[1] / ".github" /
+              "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn("id: publisher",wf)
+        self.assertIn("steps.publisher.outputs.published == 'true'",wf)
+        self.assertNotIn("if: always() && env.DRY_RUN != 'true'\n        uses: actions/upload-artifact",wf)
 
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}

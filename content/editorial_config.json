@@ -12,10 +12,12 @@
       "mode": "adaptive_daily",
       "current_slot": "19:00",
       "candidate_windows": [
+        "08:30",
+        "11:30",
+        "14:30",
         "18:30",
         "19:00",
-        "20:00",
-        "21:00"
+        "20:30"
       ],
       "research_interval_days": 1,
       "minimum_test_posts": 7,
@@ -33,7 +35,10 @@
       "selection_evidence": [
         "Pesquisa de audiência indisponível: HTTPError; fallback aplicado."
       ],
-      "last_researched_at": "2026-11-18T03:55:23.068423-03:00"
+      "last_researched_at": "2026-11-18T03:55:23.068423-03:00",
+      "timezone": "America/Sao_Paulo",
+      "selection_algorithm": "online_followers_hourly_or_documented_fallback",
+      "data_quality_rule": "Não declarar melhor horário comprovado sem amostras válidas da própria conta; registrar origem, confiança e fallback."
     }
   },
   "conversion": {
@@ -402,7 +407,7 @@
     "single_image_share": 0.5,
     "carousel_share": 0.5,
     "evening_carousel_preference": false,
-    "daily_slot": "19:00"
+    "daily_slot": "adaptive_daily"
   },
   "carousel_rules": {
     "min_slides": 5,

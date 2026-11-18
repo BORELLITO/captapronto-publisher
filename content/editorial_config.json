@@ -214,7 +214,10 @@
       "no_excess": true
     },
     "individual_post_required": true,
-    "unique_caption_fingerprint": true
+    "unique_caption_fingerprint": true,
+    "caption_scope": "per_post",
+    "carousel_caption_policy": "single_complementary_caption_for_entire_deck",
+    "no_slide_specific_captions": true
   },
   "visual_rules": {
     "size": "2160x2700",
@@ -477,5 +480,28 @@
     "drive_folder_url": "https://drive.google.com/drive/folders/1yJ_e_3mK8P9bzSavkMZLzAtzZ3VUUJ0g",
     "sync_status": "folder_created_ci_upload_pending",
     "automatic_upload_requires": "authorized GitHub-to-Drive credential"
+  },
+  "context_first_contract": {
+    "version": "1.0",
+    "active": true,
+    "scope": "post_not_slide",
+    "current_state_read_before_creation": true,
+    "state_sources": [
+      "content/editorial_config.json",
+      "content/queue.json",
+      "content/editorial_state.json",
+      "state/published.json",
+      "content/media_registry.json"
+    ],
+    "one_publication_per_day": true,
+    "carousel_is_one_publication": true,
+    "single_caption_per_post": true,
+    "no_slide_captions": true,
+    "caption_complements_full_carousel": true,
+    "caption_not_one_per_slide": true,
+    "respect_current_approved_visuals": true,
+    "strict_media_count_from_carousel_rules": true,
+    "no_unapproved_style_drift": true,
+    "note": "Ao preparar resposta ou conteúdo, consultar o formato e o estado mais recentes: um carrossel com 5 ou 6 artes = um único post e uma única legenda complementar, nunca legendas individuais para cada slide. Não sobrescrever decisões visuais aprovadas."
   }
 }

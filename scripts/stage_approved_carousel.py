@@ -277,10 +277,8 @@ def stage() -> int:
     queue["posts"] = [new_post if p.get("id") == post_id else p for p in queue["posts"]]
     if not existing:
         queue["posts"].append(new_post)
-    editorial_state = load_json(EDITORIAL_PATH, {"sequence": 48, "history": []})
-    editorial_state["history"] = [h for h in editorial_state.get("history", []) if h.get("id") != post_id]
-    editorial_state["history"].append({"id": post_id, **editorial})
-    editorial_state["sequence"] = max(int(editorial_state.get("sequence") or 0), batch["expected_sequence"] + 1)
+    # A sequência editorial acompanha somente a publicação REMOTA confirmada.
+    # Um lote preparado que não for publicado não deve consumir o próximo formato.
     refresh = load_json(REFRESH_PATH, {})
     if refresh.get("post_id") == post_id:
         refresh["status"] = "COMPLETED"
@@ -295,13 +293,13 @@ def stage() -> int:
         "visual_fingerprint": visual_fingerprint,
         "caption_fingerprint": caption_fingerprint,
         "approval_id": batch["batch_id"],
-        "drive_backup_folder_id": batch["drive_folder_id"],
+        "drive_backup_folder_id": batch.get("drive_folder_id"),
+        "drive_sync_status": "PENDING_VERIFICATION" if batch.get("drive_folder_id") else "NOT_CONFIGURED",
         "source_native_4k": False,
     }
     # Persist the approved batch; the Publisher must still confirm PUBLISHED via Meta.
     save_json(REGISTRY_PATH, registry)
     save_json(QUEUE_PATH, queue)
-    save_json(EDITORIAL_PATH, editorial_state)
     save_json(archive, manifest)
     if refresh:
         save_json(REFRESH_PATH, refresh)

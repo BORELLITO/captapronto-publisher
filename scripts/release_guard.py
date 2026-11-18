@@ -38,6 +38,8 @@ def check_automated_release(config: dict, batch: dict,
     """Fail closed before Cloudinary or Meta writes; a visual review must be separate."""
     if batch.get("status") != "AUTO_QA_APPROVED":
         return  # Historical HUMAN_APPROVED has its own existing approval gate.
+    if batch.get("account") != "@metodocaptapronto":
+        raise ReleaseHold("PUBLISH_HOLD: conta do lote automático divergente.")
     policy = config.get("auto_publication") or {}
     if policy.get("enabled") is not True or policy.get("release_state") != "VERIFIED":
         raise ReleaseHold("PUBLISH_HOLD: produtor automático não liberado para publicação.")

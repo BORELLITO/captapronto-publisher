@@ -46,7 +46,7 @@
     },
     {
       "id": "captapronto-2026-11-18-001",
-      "enabled": true,
+      "enabled": false,
       "publish_at": "2026-11-18T19:00:00-03:00",
       "media_type": "CAROUSEL",
       "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1795002193/captapronto/covers/captapronto-2026-11-18-001/kjkmnuzwsumk2k6pkk67.png",
@@ -94,7 +94,10 @@
         "visual_fingerprint": "captapronto-2026-11-18-001:47:enquanto-voce-pensa-v2:2:e23d95f86ba7",
         "caption_fingerprint": "e99ef989f142a115",
         "generated_by": "deterministic-visual-engine"
-      }
+      },
+      "status": "REJECTED_VISUAL_NOT_PUBLISHED",
+      "rejection_reason": "Artes rejeitadas pelo usuário em 18/11/2026; exigir nova revisão visual premium antes de qualquer publicação.",
+      "visual_approval": "REJECTED_BY_USER"
     }
   ]
 }

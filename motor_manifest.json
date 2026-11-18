@@ -13,7 +13,11 @@
   ],
   "supporting_modules": [
     "carousel_renderer.py",
-    "motor_guard.py"
+    "motor_guard.py",
+    "scripts/auto_premium.py",
+    "scripts/auto_premium_sources.py",
+    "scripts/auto_premium_design.py",
+    "scripts/auto_premium_narrative.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -29,7 +33,8 @@
   "execution_contract": [
     "motor_guard.py",
     "content_engine.py",
-    "publisher.py"
+    "publisher.py",
+    "scripts/auto_premium.py"
   ],
   "forbidden_runtime_patterns": [
     "*legacy*.py",
@@ -41,5 +46,14 @@
   ],
   "single_workflow_required": true,
   "external_engine_imports_forbidden": true,
-  "path_overrides_forbidden": true
+  "path_overrides_forbidden": true,
+  "daily_autonomy": {
+    "enabled": true,
+    "activation": "schedule",
+    "source": "Wikimedia Commons (CC0/PD/CC BY rights-checked)",
+    "design": "scripts/auto_premium_design.py",
+    "approval_status": "AUTO_QA_APPROVED",
+    "model": "same canonical motor, not parallel",
+    "fail_closed": true
+  }
 }

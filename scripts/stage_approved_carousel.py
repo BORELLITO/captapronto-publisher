@@ -10,7 +10,7 @@ import json
 import os
 import re
 import sys
-from datetime import date, datetime, datetime as stable_datetime
+from datetime import date, datetime, datetime as stable_datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -122,17 +122,40 @@ def validate_batch(batch: dict) -> list[tuple[Path, str]]:
     return result
 
 
-def approved_publish_at(config: dict, target_date: str) -> str:
-    """Use selected audience window only when researched for this date; 19h is fallback."""
+def approved_publish_at(config: dict, target_date: str, now: datetime | None = None) -> str:
+    """Select researched slot; for late approvals use next feasible candidate.
+
+    A late-approval fallback is not called the statistically best posting time.
+    If all windows ended, fail closed (no backdated scheduling).
+    """
     policy = (config.get("cadence") or {}).get("time_policy") or {}
     fallback = str(policy.get("fallback_slot") or "19:00")
-    candidates = set(str(v) for v in policy.get("candidate_windows") or [])
+    candidates = sorted(set(str(v) for v in policy.get("candidate_windows") or []))
     chosen = str(policy.get("current_slot") or "")
     if policy.get("selected_for_date") != target_date or chosen not in candidates:
         chosen = fallback
-    target = stable_datetime.fromisoformat(f"{target_date}T{chosen}:00-03:00")
-    if target.utcoffset().total_seconds() != -10800:
+    try:
+        target = stable_datetime.fromisoformat(f"{target_date}T{chosen}:00-03:00")
+    except ValueError as exc:
+        raise ValueError("Horário de publicação inválido.") from exc
+    if target.utcoffset() != timedelta(hours=-3):
         raise ValueError("Fuso horário de publicação inesperado.")
+    if now is not None:
+        current = now.astimezone(TZ)
+        if current.date().isoformat() == target_date:
+            min_preparation = current + timedelta(minutes=8)
+            if target < min_preparation:
+                available = []
+                for slot in candidates:
+                    try:
+                        candidate = stable_datetime.fromisoformat(f"{target_date}T{slot}:00-03:00")
+                    except ValueError as exc:
+                        raise ValueError(f"Janela candidata inválida: {slot}") from exc
+                    if candidate >= min_preparation:
+                        available.append(candidate)
+                if not available:
+                    raise ValueError("TODAY_WINDOWS_EXHAUSTED: última janela editorial do dia já passou.")
+                target = min(available)
     return target.isoformat()
 
 
@@ -170,9 +193,15 @@ def stage() -> int:
     if now.date().isoformat() != batch["date"]:
         print("Historical/future approval batch: no staging needed on this date.")
         return 0
-    if now >= stable_datetime.fromisoformat(publish_at):
-        print("BATCH_NOT_ELIGIBLE: janela adaptativa alcançada sem staging aprovado.", file=sys.stderr)
-        return 1
+    try:
+        publish_at = approved_publish_at(config, batch["date"], now=now)
+    except ValueError as exc:
+        if str(exc).startswith("TODAY_WINDOWS_EXHAUSTED"):
+            print(f"PREMIUM_DEFERRED: {exc}; nenhuma publicação disparada.")
+            return 0
+        raise
+    if publish_at != approved_publish_at(config, batch["date"]):
+        print(f"LATE_APPROVAL_CATCHUP: próxima janela viável {publish_at}, não declarar melhor horário comprovado.")
 
     inflight = load_json(INFLIGHT_PATH, {"inflight": {}})
     if (inflight.get("inflight", {}).get(post_id) or {}).get("status") in {"VERIFY_PENDING", "publishing"}:

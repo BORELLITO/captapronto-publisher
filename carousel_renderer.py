@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import io
+import base64
+from functools import lru_cache
 import json
 import os
 import tempfile
@@ -59,25 +61,36 @@ def _draw_wrapped(draw: ImageDraw.ImageDraw, text: str, xy: tuple[int, int], fon
     return y
 
 
-def _draw_discreet_logo(draw: ImageDraw.ImageDraw, right_x: int, y: int, fill: str) -> None:
-    """Marca CAPTAPRONTO discreta, sem placa, fundo ou contador de página."""
+@lru_cache(maxsize=1)
+def _official_brand_icon() -> Image.Image:
+    """Derive the official CP icon from the approved CAPTAPRONTO avatar, without a background."""
+    encoded = (Path(__file__).resolve().parent / 'content' / 'brand_avatar.png.b64').read_text(encoding='ascii').strip()
+    original = Image.open(io.BytesIO(base64.b64decode(encoded))).convert('RGBA')
+    if original.size != (1080, 1080):
+        raise RuntimeError('Logo oficial CAPTAPRONTO não tem as dimensões aprovadas.')
+    icon = original.crop((310, 265, 771, 726))
+    alpha = Image.new('L', icon.size, 0)
+    ImageDraw.Draw(alpha).rounded_rectangle((1, 1, icon.width - 2, icon.height - 2), radius=122, fill=255)
+    icon.putalpha(alpha)
+    return icon.resize((64, 64), Image.Resampling.LANCZOS)
+
+
+def _draw_discreet_logo(canvas: Image.Image, draw: ImageDraw.ImageDraw, right_x: int, y: int, fill: str) -> None:
+    """Marca oficial derivada do avatar aprovado: ícone CP + wordmark, sem placa ou contador."""
+    icon = _official_brand_icon()
     wordmark = 'CAPTAPRONTO'
-    mark = 'CP'
-    word_font = _font(23, True)
-    mark_font = _font(30, True)
-    gap = 10
-    word_width = int(draw.textlength(wordmark, font=word_font))
-    mark_width = int(draw.textlength(mark, font=mark_font))
-    start_x = right_x - word_width - gap - mark_width
-    draw.text((start_x, y), wordmark, font=word_font, fill=fill)
-    draw.text((start_x + word_width + gap, y - 2), mark, font=mark_font, fill=ORANGE)
+    font = _font(32, True)
+    word_width = int(draw.textlength(wordmark, font=font))
+    left = right_x - icon.width - 16 - word_width
+    canvas.paste(icon, (left, y - 12), icon)
+    draw.text((left + icon.width + 16, y + 2), wordmark, font=font, fill=fill)
 
 
-def _footer(draw: ImageDraw.ImageDraw, number: int, total: int, fill: str = OFFWHITE) -> None:
-    draw.line((150, 2505, 2010, 2505), fill=ORANGE, width=6)
-    draw.text((150, 2550), 'CAPTAPRONTO', font=_font(42, True), fill=fill)
-    draw.text((150, 2610), 'E-BOOK PARA CAPTADORES IMOBILIÁRIOS', font=_font(26), fill=fill)
-    draw.text((1950, 2560), f'{number:02d}/{total:02d}', font=_font(34, True), fill=fill, anchor='ra')
+def _footer(canvas: Image.Image, draw: ImageDraw.ImageDraw, fill: str = OFFWHITE) -> None:
+    """Rodapé canônico: só marca e posicionamento; jamais 01/06 ou números de slides."""
+    draw.line((150, 2470, 2010, 2470), fill=ORANGE, width=4)
+    draw.text((150, 2550), 'E-BOOK PARA CAPTADORES IMOBILIÁRIOS', font=_font(30), fill=fill)
+    _draw_discreet_logo(canvas, draw, 2010, 2547, fill)
 
 
 def _cover(asset_url: str) -> Image.Image:
@@ -107,44 +120,43 @@ def _slide_base(index: int, variant: int = 0) -> tuple[Image.Image, ImageDraw.Im
 
 
 def _render_slide(index: int, total: int, blueprint: dict[str, Any], cta: str, variant: int = 0) -> Image.Image:
+    """Single-topic editorial slide. Every claim comes from the selected blueprint."""
     canvas, draw, foreground = _slide_base(index, variant)
-    headline = str(blueprint.get('headline', '')).strip()
-    body = str(blueprint.get('body', '')).strip()
-    turn = str(blueprint.get('turn', '')).strip()
-    if index == 1:
-        draw.text((150, 160), 'CONTEXTO', font=_font(34, True), fill=ORANGE)
-        _draw_wrapped(draw, 'ANTES DO CONTATO, EXISTE UMA LEITURA.', (150, 420), _font(108, True), foreground, 1650, 24)
-        _draw_wrapped(draw, body, (150, 1250), _font(60), foreground, 1420, 20)
-        draw.line((150, 1730, 980, 1730), fill=ORANGE, width=10)
-        _draw_wrapped(draw, 'A cena muda quando você percebe o que veio antes dela.', (150, 1810), _font(46), foreground, 1350, 16)
-    elif index == 2:
-        draw.text((150, 160), 'O DETALHE QUE PASSA', font=_font(34, True), fill=ORANGE)
-        draw.ellipse((1470, 260, 1900, 690), outline=ORANGE, width=8)
-        draw.line((1600, 475, 1950, 475), fill=ORANGE, width=8)
-        _draw_wrapped(draw, headline, (150, 640), _font(126, True), foreground, 1560, 26)
-        _draw_wrapped(draw, 'A pressa transforma sinal em ruído.', (150, 1750), _font(54), foreground, 1380, 18)
-    elif index == 3:
-        draw.text((150, 160), 'INTERPRETAÇÃO', font=_font(34, True), fill=ORANGE)
-        draw.rectangle((150, 420, 2010, 930), outline=ORANGE, width=6)
-        draw.text((210, 510), 'OLHAR APRESSADO', font=_font(36, True), fill=ORANGE)
-        _draw_wrapped(draw, 'vê apenas o imóvel', (210, 620), _font(86, True), foreground, 1350, 18)
-        draw.text((210, 1100), 'OLHAR PROFISSIONAL', font=_font(36, True), fill=ORANGE)
-        _draw_wrapped(draw, 'lê o momento que o imóvel revela', (210, 1210), _font(86, True), foreground, 1650, 18)
-        _draw_wrapped(draw, turn, (210, 1860), _font(48), foreground, 1500, 16)
-    elif index == 4:
-        draw.text((150, 160), 'A VIRADA', font=_font(34, True), fill=ORANGE)
-        draw.text((150, 470), 'MUDAR O OLHAR', font=_font(138, True), fill=foreground)
-        draw.text((150, 720), 'MUDA A CONVERSA.', font=_font(138, True), fill=ORANGE)
-        _draw_wrapped(draw, 'Captação não começa na oferta. Começa na presença, na escuta e no preparo.', (150, 1250), _font(60), foreground, 1500, 20)
-        draw.line((150, 2050, 1780, 2050), fill=ORANGE, width=10)
+    frames = blueprint.get('carousel_slides')
+    if isinstance(frames, list) and len(frames) == total - 1:
+        frame = frames[index - 1]
     else:
-        draw.text((150, 160), 'PRÓXIMO PASSO', font=_font(34, True), fill=ORANGE)
-        _draw_wrapped(draw, 'CHEGUE MELHOR AO PRÓXIMO CONTATO.', (150, 530), _font(105, True), foreground, 1700, 22)
-        _draw_wrapped(draw, cta.replace(' ✅', ''), (150, 1510), _font(62, True), foreground, 1450, 20)
-        draw.text((150, 2070), 'CAPTAPRONTO', font=_font(48, True), fill=ORANGE)
-    _footer(draw, index + 1, total, foreground)
-    return canvas
+        headline = str(blueprint.get('headline', '')).strip()
+        body = str(blueprint.get('body', '')).strip()
+        turn = str(blueprint.get('turn', '')).strip()
+        fallback = [
+            {'eyebrow': 'CONTEXTO', 'headline': body, 'body': headline},
+            {'eyebrow': 'O PONTO CENTRAL', 'headline': headline, 'body': body},
+            {'eyebrow': 'A LEITURA', 'headline': turn, 'body': body},
+            {'eyebrow': 'A VIRADA', 'headline': headline, 'body': turn},
+            {'eyebrow': 'PRÓXIMO PASSO', 'headline': 'CONTINUE COM MAIS CLAREZA.', 'body': cta.replace(' ✅', '')},
+        ]
+        frame = fallback[index - 1]
 
+    eyebrow = str(frame.get('eyebrow') or 'CAPTAPRONTO').upper().strip()
+    headline = str(frame.get('headline') or '').strip()
+    body = str(frame.get('body') or '').strip()
+    if not headline:
+        raise RuntimeError('Slide sem headline individualizada.')
+    left, max_width = 160, 1680
+    draw.text((left, 220), eyebrow[:40], font=_font(38, True), fill=ORANGE)
+    draw.line((left, 340, 900, 340), fill=ORANGE, width=8)
+    main_end = _draw_wrapped(draw, headline, (left, 565), _font(110, True), foreground, max_width, 28)
+    if main_end > 1410:
+        raise RuntimeError('Headline de slide ultrapassou a área segura.')
+    if body:
+        body_start = max(1520, main_end + 130)
+        body_end = _draw_wrapped(draw, body, (left, body_start), _font(57), foreground, max_width - 140, 22)
+        if body_end > 2320:
+            raise RuntimeError('Texto de apoio ultrapassou a área segura.')
+    draw.line((left, 2250, 760, 2250), fill=ORANGE, width=7)
+    _footer(canvas, draw, foreground)
+    return canvas
 
 
 def _cover_seed(post_id: str, blueprint: dict[str, Any], asset: dict[str, Any]) -> int:
@@ -192,7 +204,7 @@ def _render_photo_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: d
     draw.line((text_x, rule_y, min(text_x + 610 + (seed % 180), panel_right - 120), rule_y), fill=ORANGE, width=9)
     draw.text((text_x, rule_y + 78), 'CAPTAPRONTO', font=_font(48, True), fill=OFFWHITE)
     draw.text((text_x, rule_y + 148), 'MÉTODO PARA CAPTADORES IMOBILIÁRIOS', font=_font(25), fill=OFFWHITE)
-    _draw_discreet_logo(draw, panel_right - 120, 2550, OFFWHITE)
+    _draw_discreet_logo(canvas, draw, panel_right - 120, 2550, OFFWHITE)
     return canvas, variant
 
 
@@ -255,7 +267,7 @@ def _render_cover_canvas(post_id: str, blueprint: dict[str, Any], asset: dict[st
     draw.line((margin, rule_y, margin + 520 + (seed % 220), rule_y), fill=accent, width=line_width + 3)
     draw.text((margin, rule_y + 80), 'CAPTAPRONTO', font=_font(48, True), fill=foreground)
     draw.text((margin, rule_y + 150), 'MÉTODO PARA CAPTADORES IMOBILIÁRIOS', font=_font(26), fill=foreground)
-    _draw_discreet_logo(draw, 2010, 2550, foreground)
+    _draw_discreet_logo(canvas, draw, 2010, 2550, foreground)
     return canvas, variant
 
 

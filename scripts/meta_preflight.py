@@ -56,6 +56,10 @@ def identity_only() -> int:
     if len(matches) != 1 or not matches[0].isdigit():
         print("TARGET_IG_ID_UNVERIFIED: exact username not uniquely bound to numeric id.")
         return 2
+    expected_ig_id = os.getenv("CAPTAPRONTO_EXPECTED_IG_ID", "").strip()
+    if not expected_ig_id.isdigit() or expected_ig_id != matches[0]:
+        print("TARGET_IG_ID_MISMATCH: linked IG User ID differs from canonical pin; no POST.")
+        return 2
     print("TARGET_IG_ID_READ_ONLY: " + json.dumps({
         "account": EXPECTED,
         "ig_user_id": matches[0],

@@ -133,14 +133,25 @@ class MasterV2ReleaseTests(unittest.TestCase):
             {"instagram_business_account": {"id": "17841450000000001", "username": "metodocaptapronto"}},
             {"instagram_business_account": {"id": "17841450000000002", "username": "other"}},
         ]}
-        with patch.object(meta_preflight, "get", return_value=(mock_pages, {"status": "OK"})) as call:
+        with (
+            patch.dict("os.environ", {"CAPTAPRONTO_EXPECTED_IG_ID": "17841450000000001"}),
+            patch.object(meta_preflight, "get", return_value=(mock_pages, {"status": "OK"})) as call,
+        ):
             self.assertEqual(meta_preflight.identity_only(), 0)
             self.assertEqual(call.call_count, 1)
             self.assertEqual(call.call_args.args[0], "/me/accounts")
+        with (
+            patch.dict("os.environ", {"CAPTAPRONTO_EXPECTED_IG_ID": "17841450000000002"}),
+            patch.object(meta_preflight, "get", return_value=(mock_pages, {"status": "OK"})),
+        ):
+            self.assertEqual(meta_preflight.identity_only(), 2)
         mock_pages["data"].append({
             "instagram_business_account": {"id": "17841450000000003", "username": "metodocaptapronto"}
         })
-        with patch.object(meta_preflight, "get", return_value=(mock_pages, {"status": "OK"})):
+        with (
+            patch.dict("os.environ", {"CAPTAPRONTO_EXPECTED_IG_ID": "17841450000000001"}),
+            patch.object(meta_preflight, "get", return_value=(mock_pages, {"status": "OK"})),
+        ):
             self.assertEqual(meta_preflight.identity_only(), 2)
 
     def test_35_day_alternation_only_consumes_verified_remote_posts(self):

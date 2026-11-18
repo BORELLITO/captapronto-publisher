@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent
 assert_canonical_motor()
 QUEUE_PATH = ROOT / os.getenv('QUEUE_PATH', 'content/queue.json')
 STATE_PATH = ROOT / os.getenv('STATE_PATH', 'state/published.json')
+EDITORIAL_STATE_PATH = ROOT / 'content/editorial_state.json'
 INFLIGHT_PATH = ROOT / os.getenv('INFLIGHT_PATH', 'state/publishing.json')
 ASSETS_PATH = ROOT / 'content/assets.json'
 MEDIA_REGISTRY_PATH = ROOT / 'content/media_registry.json'
@@ -448,6 +449,23 @@ def finalize_verified_publication(
         'published_at': published_at, 'public_url': public_url,
     })
     save_json(archive_path, archive)
+    # Só uma confirmação pública da Meta consome a posição na alternância.
+    # Ledger/manifesto são persistidos antes de atualizar o histórico editorial.
+    editorial = post.get('editorial') or {}
+    sequence = editorial.get('sequence')
+    if type(sequence) is int and sequence >= 0:
+        editorial_state = load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []})
+        history = editorial_state.get('history') or []
+        if not isinstance(history, list):
+            raise PublisherError('Histórico editorial inválido após publicação confirmada.')
+        old = [item for item in history if item.get('id') == post_id]
+        if old and any(item.get('visual_fingerprint') not in {None, editorial.get('visual_fingerprint')}
+                       for item in old):
+            raise PublisherError('Conflito no histórico do ID confirmado; ledger preservado.')
+        editorial_state['history'] = [item for item in history if item.get('id') != post_id]
+        editorial_state['history'].append({'id': post_id, **editorial})
+        editorial_state['sequence'] = max(int(editorial_state.get('sequence') or 0), sequence + 1)
+        save_json(EDITORIAL_STATE_PATH, editorial_state)
     inflight.pop(post_id, None)
     save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
     outcome_path = os.getenv('GITHUB_OUTPUT')

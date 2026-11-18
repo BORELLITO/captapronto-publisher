@@ -277,6 +277,7 @@ class PublicationSafetyTests(unittest.TestCase):
             patch.object(publisher, "PUBLISH_NOW", True),
             patch.object(publisher, "DRY_RUN", False),
             patch.object(publisher, "resolve_instagram_user", return_value=("ig-id", "metodocaptapronto")),
+            patch.object(publisher, "assert_ig_numeric_binding"),
             patch.object(publisher, "assert_no_existing_publication_today"),
             patch.object(publisher, "publish_post", return_value="media-id") as do_publish,
             patch.object(publisher, "verify_public_permalink", return_value={
@@ -363,6 +364,7 @@ class PublicationSafetyTests(unittest.TestCase):
             patch.object(publisher,"PUBLISH_NOW",True),
             patch.object(publisher,"DRY_RUN",False),
             patch.object(publisher,"resolve_instagram_user",return_value=("ig-id","metodocaptapronto")),
+            patch.object(publisher,"assert_ig_numeric_binding"),
             patch.object(publisher,"assert_no_existing_publication_today") as precheck,
             patch.object(publisher,"publish_post") as create,
             patch.object(publisher,"verify_public_permalink",return_value={
@@ -388,6 +390,7 @@ class PublicationSafetyTests(unittest.TestCase):
             patch.object(publisher,"PUBLISH_NOW",True),
             patch.object(publisher,"DRY_RUN",False),
             patch.object(publisher,"resolve_instagram_user",return_value=("ig-id","metodocaptapronto")),
+            patch.object(publisher,"assert_ig_numeric_binding"),
             patch.object(publisher,"assert_no_existing_publication_today"),
             patch.object(publisher,"publish_post",return_value="remote-accepted"),
             patch.object(publisher,"verify_public_permalink",side_effect=publisher.PublisherError("VERIFY_PENDING")),

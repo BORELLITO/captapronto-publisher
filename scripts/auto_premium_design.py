@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from carousel_renderer import _font, _official_brand_icon
+from scripts.auto_premium_narrative import topic_frames
 
 W, H = 2160, 2700
 PETROL = "#123B43"
@@ -125,18 +126,22 @@ def make_frames(brief: dict) -> list[dict]:
     if brief["media_type"] == "IMAGE":
         return [{"role": "single", "eyebrow": "UM OLHAR DE CAMPO",
                  "headline": hook, "body": boundary}]
+    details = topic_frames(brief["topic_id"])
+    if len(details) != 4:
+        raise DesignQualityError("Progressão editorial incompleta.")
     return [
         {"role": "cover", "eyebrow": "ANTES DA PRÓXIMA CAPTAÇÃO", "headline": hook,
-         "body": "O contexto vem antes da conclusão."},
-        {"role": "context", "eyebrow": "O QUE OBSERVAR", "headline": "LEIA O CONTEXTO.",
          "body": boundary},
-        {"role": "tension", "eyebrow": "UM CUIDADO ESSENCIAL", "headline": "SINAL NÃO É PROVA.",
-         "body": "Não transforme uma impressão de campo em informação confirmada."},
-        {"role": "interpretation", "eyebrow": "O MÉTODO NA PRÁTICA", "headline": "SEPARE AS FONTES.",
-         "body": "O que você viu, o que ouviu e o que verificou são informações diferentes."},
-        {"role": "turn", "eyebrow": "POSTURA PROFISSIONAL", "headline": "MENOS SUPOSIÇÕES.",
-         "body": "Registrar contexto e respeitar limites ajuda a construir uma abordagem melhor."},
-        {"role": "cta", "eyebrow": "CAPTAPRONTO", "headline": "MAIS CRITÉRIO. MENOS IMPROVISO.",
+        {"role": "context", "eyebrow": "O QUE OBSERVAR",
+         "headline": details[0][0], "body": details[0][1]},
+        {"role": "tension", "eyebrow": "UM CUIDADO ESSENCIAL",
+         "headline": details[1][0], "body": details[1][1]},
+        {"role": "interpretation", "eyebrow": "O MÉTODO NA PRÁTICA",
+         "headline": details[2][0], "body": details[2][1]},
+        {"role": "turn", "eyebrow": "POSTURA PROFISSIONAL",
+         "headline": details[3][0], "body": details[3][1]},
+        {"role": "cta", "eyebrow": "CAPTAPRONTO",
+         "headline": "MAIS CRITÉRIO. MENOS IMPROVISO.",
          "body": "Explore o método CAPTAPRONTO. Link na bio."},
     ]
 

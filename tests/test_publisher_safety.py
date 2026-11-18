@@ -494,6 +494,82 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertEqual(policy["scope"], "post_not_slide")
         self.assertEqual(config["caption_rules"]["caption_scope"], "per_post")
 
+    def test_approved_premium_sources_have_verified_binary_integrity(self):
+        from scripts.stage_approved_carousel import BATCH_PATH, validate_batch
+        import json
+
+        manifest = json.loads(BATCH_PATH.read_text(encoding="utf-8"))
+        checked = validate_batch(manifest)
+        self.assertEqual(len(checked), 6)
+        self.assertEqual(len(set(sha for _file, sha in checked)), 6)
+        self.assertEqual(manifest["caption_count"], 1)
+
+    def test_approved_batch_dry_run_never_writes_or_uploads(self):
+        from scripts import stage_approved_carousel as approved
+        with (
+            patch.object(approved, "DRY_RUN", True),
+            patch.object(approved, "save_json") as save_mock,
+            patch("carousel_renderer._upload") as upload_mock,
+        ):
+            self.assertEqual(approved.stage(), 0)
+            save_mock.assert_not_called()
+            upload_mock.assert_not_called()
+
+    def test_approval_gate_refuses_old_deterministic_visuals(self):
+        import json
+        from pathlib import Path
+
+        cfg = json.loads((Path(__file__).resolve().parents[1] /
+                          "content" / "editorial_config.json").read_text(encoding="utf-8"))
+        self.assertEqual(cfg["visual_engine"]["production_approval_gate"], "human_approved_only")
+        post = {
+            "id": "new", "enabled": True,
+            "image_url": "https://example.com/post.jpg",
+            "media_items": ["https://example.com/post.jpg"],
+            "publish_at": datetime.now(ZoneInfo("America/Sao_Paulo")).isoformat(),
+            "media_type": "IMAGE", "caption": "A single caption.",
+            "editorial": {
+                "sequence": 46, "generated_by": "deterministic-visual-engine",
+                "visual_fingerprint": "content-hash",
+            },
+        }
+        approved = {"https://example.com/post.jpg": {
+            "approved": True, "width": 2160, "height": 2700
+        }}
+        with patch.object(publisher, "DRY_RUN", False):
+            with self.assertRaisesRegex(publisher.PublisherError, "não aprovada"):
+                publisher.validate_queue({"posts": [post]}, approved, {})
+
+    def test_approved_batch_is_single_post_with_single_caption(self):
+        from scripts.stage_approved_carousel import BATCH_PATH
+        import json
+
+        data = json.loads(BATCH_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(data["media_type"], "CAROUSEL")
+        self.assertEqual(data["caption_count"], 1)
+        self.assertEqual(data["status"], "HUMAN_APPROVED")
+        self.assertEqual(len(data["slide_files"]), 6)
+        self.assertNotIn("slide_captions", data)
+        self.assertIn("Conheça o CAPTAPRONTO. Link na bio", data["caption"])
+
+    def test_unique_assets_never_recycle_legacy_backgrounds(self):
+        from content_engine import choose_asset, load_assets, EngineError
+
+        assets = load_assets()
+        used = [{"asset_id": item["id"], "visual_family": item.get("visual_family")} for item in assets]
+        with self.assertRaisesRegex(EngineError, "Sem imagem-base inédita"):
+            choose_asset(assets, {"id": "method-01"}, used, 49, {"senior_design_gate": {"anti_similarity": {}}})
+
+    def test_github_push_stages_only_while_schedule_publishes(self):
+        from pathlib import Path
+
+        wf = (Path(__file__).resolve().parents[1] /
+              ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn("scripts/stage_approved_carousel.py", wf)
+        self.assertIn("github.event_name != 'push'", wf)
+        self.assertIn('branches:\\n      - main', wf)
+        self.assertIn("published == 'true'", wf)
+
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}
         post = {"id": "test", "image_url": "https://example.com/image.png",

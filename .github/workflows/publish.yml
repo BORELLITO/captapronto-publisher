@@ -3,6 +3,8 @@ name: CAPTAPRONTO Publisher
 on:
   schedule:
     - cron: "0 11 * * *"
+    - cron: "0 14 * * *"
+    - cron: "0 17 * * *"
     - cron: "0,30 21-23 * * *"
     - cron: "0 0 * * *"
   workflow_dispatch:
@@ -311,6 +313,43 @@ jobs:
           name: captapronto-visual-preview
           path: captapronto-visual-preview.png
           if-no-files-found: error
+      - name: Revisar arte pendente antes da publicação (solicitação única)
+        if: github.event_name == 'schedule'
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+
+          path = Path('content/refresh_request.json')
+          data = json.loads(path.read_text(encoding='utf-8'))
+          if data.get('status') != 'PENDING':
+              print('Nenhuma revisão de arte pendente.')
+              raise SystemExit(0)
+          now = datetime.now(ZoneInfo('America/Sao_Paulo'))
+          post_id = str(data.get('post_id') or '')
+          if not re.fullmatch(r'captapronto-\d{4}-\d{2}-\d{2}-001', post_id):
+              raise SystemExit('REFRESH_BLOCKED: identificador inválido.')
+          if data.get('target_date') != now.date().isoformat() or not post_id.startswith(f'captapronto-{now.date()}-'):
+              raise SystemExit('REFRESH_BLOCKED: pedido não corresponde ao dia atual.')
+          if now.hour >= 19:
+              raise SystemExit('REFRESH_BLOCKED: horário de publicação já alcançado.')
+          if not data.get('no_remote_delete') or os.getenv('REPLACE_REMOTE_ID'):
+              raise SystemExit('REFRESH_BLOCKED: exclusão remota não permitida.')
+          print(f'Revisão em preparação para {post_id}; a Meta será consultada somente via GET.')
+          environment = os.environ.copy()
+          environment['REQUIRE_EMPTY_TODAY'] = 'true'
+          subprocess.run(['python', 'scripts/meta_preflight.py'], env=environment, check=True)
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
+              output.write('AUTO_REFRESH_REQUEST=1\n')
+              output.write(f'AUTO_REFRESH_POST_ID={post_id}\n')
+              output.write('REFRESH_PREFLIGHT_OK=1\n')
+          print('Revisão autorizada pelo preflight; publisher remoto permanecerá desativado nesta execução.')
+          PY
       - name: Conferir Meta antes de atualizar arte ainda não publicada
         if: github.event_name == 'workflow_dispatch' && inputs.refresh_unpublished_post_id != '' && inputs.dry_run == 'false'
         env:

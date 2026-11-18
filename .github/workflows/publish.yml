@@ -8,8 +8,16 @@ on:
     branches:
       - main
     paths:
+      - ".github/workflows/publish.yml"
       - "content/approved_media/**"
       - "content/approved_batches/**"
+      - "scripts/**"
+      - "tests/**"
+      - "publisher.py"
+      - "content_engine.py"
+      - "motor_guard.py"
+      - "carousel_renderer.py"
+      - "requirements.txt"
   schedule:
     # Horários UTC para America/Sao_Paulo (UTC-03): pesquisar 08h17 e revisar nos slots.
     - cron: "17 11 * * *"

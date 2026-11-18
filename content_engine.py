@@ -413,7 +413,8 @@ def make_post(config: dict[str, Any], queue: dict[str, Any], state: dict[str, An
     registry_entries = ([cover_entry] if cover_entry else []) + slide_entries
     slide_roles = (config.get('carousel_rules') or {}).get('roles', ['cover', 'context', 'tension', 'interpretation', 'turn', 'cta']) if media_type == 'CAROUSEL' else ['single']
     visual_variant = cover_entry.get('visual_variant') if cover_entry else 'library-fallback-dry-run'
-    visual_fingerprint = f"{post_id}:{sequence}:{asset['id']}:{visual_variant}"
+    renderer_hash = hashlib.sha256((ROOT / 'carousel_renderer.py').read_bytes()).hexdigest()[:12]
+    visual_fingerprint = f"{post_id}:{sequence}:{asset['id']}:{visual_variant}:{renderer_hash}"
     editorial = {
         'brand': 'CAPTAPRONTO', 'account': '@metodocaptapronto', 'sequence': sequence, 'blueprint_id': blueprint['id'],
         'pillar': blueprint['pillar'], 'format': blueprint['format'], 'content_format': media_type.lower(), 'stage': blueprint['stage'],

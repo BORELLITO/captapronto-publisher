@@ -9,10 +9,14 @@ import argparse
 import json
 import os
 import shutil
+import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from scripts.auto_premium_design import DesignQualityError, render_approved_media
 from scripts.auto_premium_sources import (
@@ -20,7 +24,6 @@ from scripts.auto_premium_sources import (
 )
 from scripts.editorial_brief import effective_editorial_state, make_brief
 
-ROOT = Path(__file__).resolve().parents[1]
 TZ = ZoneInfo("America/Sao_Paulo")
 ENGINE = "captapronto-auto-photo-editorial-v1"
 

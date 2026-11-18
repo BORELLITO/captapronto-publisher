@@ -200,11 +200,19 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
         editorial = post.get('editorial') or {}
         if not DRY_RUN:
             source = editorial.get('generated_by')
-            if source not in {'deterministic-visual-engine', 'human_approved_batch'}:
+            if source not in {'deterministic-visual-engine', 'human_approved_batch', 'automated_premium_batch'}:
                 raise PublisherError(f'{post_id}: origem visual desconhecida.')
-            if config.get('visual_engine', {}).get('production_approval_gate') == 'human_approved_only':
-                if source != 'human_approved_batch' or post.get('visual_approval') != 'APPROVED_BY_USER':
-                    raise PublisherError(f'{post_id}: qualidade visual não aprovada pelo usuário; bloquear publicação.')
+            if config.get('visual_engine', {}).get('production_approval_gate') in {'human_approved_only', 'human_or_verified_automation'}:
+                provenance = {
+                    'human_approved_batch': ('APPROVED_BY_USER', 'HUMAN_APPROVED'),
+                    'automated_premium_batch': ('APPROVED_BY_AUTOMATED_QA', 'AUTO_QA_APPROVED'),
+                }
+                actual = provenance.get(source)
+                if actual is None or post.get('visual_approval') != actual[0]:
+                    raise PublisherError(f'{post_id}: origem/qualidade visual sem aprovação correspondente.')
+                if (config.get('visual_engine', {}).get('production_approval_gate') == 'human_approved_only'
+                        and source != 'human_approved_batch'):
+                    raise PublisherError(f'{post_id}: modo humano proíbe aprovação automática.')
                 batch_id = str(editorial.get('approved_batch_id') or '')
                 match = re.fullmatch(r'captapronto-(\d{4}-\d{2}-\d{2})-001', post_id)
                 if not match:
@@ -212,7 +220,7 @@ def validate_queue(queue: dict[str, Any], assets: dict[str, dict[str, Any]], med
                 # Audit the actual committed binaries, not a mutable label or test result.
                 from scripts.stage_approved_carousel import batch_path_for_date, validate_batch
                 batch = load_json(batch_path_for_date(match.group(1)), {})
-                if (batch_id != batch.get('batch_id') or batch.get('status') != 'HUMAN_APPROVED'
+                if (batch_id != batch.get('batch_id') or batch.get('status') != actual[1]
                         or batch.get('account') != '@metodocaptapronto'):
                     raise PublisherError(f'{post_id}: manifesto de aprovação inexistente ou divergente.')
                 if (post.get('id') != batch.get('post_id')

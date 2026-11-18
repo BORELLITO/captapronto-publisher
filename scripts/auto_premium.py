@@ -53,8 +53,11 @@ def create_caption(brief: dict, sources: list[dict]) -> str:
         raise AutoPremiumError("Briefing incompleto: não criar legenda.")
     license_credits = []
     for source in sources:
+        # TASL: title, author, source URL and license URL, plus edit notice.
         license_credits.append(
-            source["artist"][:70] + " (" + source["license_name"][:32] + ")"
+            source["title"][:42] + " — " + source["artist"][:55] +
+            " (" + source["license_name"][:25] + ") " +
+            source["source_page"] + " " + source["license_url"]
         )
     credit = "; ".join(license_credits)
     caption = "\n\n".join([
@@ -64,8 +67,8 @@ def create_caption(brief: dict, sources: list[dict]) -> str:
         "Isso ajuda a encaminhar os dados com clareza ao corretor responsável.",
         "Conheça o CAPTAPRONTO. Link na bio ✅\n\n"
         "#captacaodeimoveis #metodocaptapronto",
-        "Imagens ilustrativas de referência, sem relação com imóveis anunciados. "
-        "Fonte: Wikimedia Commons. Créditos: " + credit + ".",
+        "Fotografias ilustrativas, recortadas/editadas para esta arte; não representam imóveis anunciados. "
+        "Fonte: Wikimedia Commons. Créditos e licenças: " + credit + ".",
     ])
     # The CTA/hashtags deliberately belong to the same paragraph for <=5 blocks.
     # Avoid more than 5 blank-line-separated caption blocks in Meta publishing.
@@ -90,8 +93,18 @@ def validate_generated_manifest(batch: dict) -> None:
     if len({x["id"] for x in sources}) != len(sources):
         raise AutoPremiumError("Fotografias repetidas no mesmo conteúdo.")
     for item in sources:
-        if item.get("license_name", "").upper() not in {"CC0", "CC0 1.0", "PUBLIC DOMAIN", "PD", "PD-SELF"}:
+        if item.get("license_name", "").upper() not in {
+            "CC0", "CC0 1.0", "PUBLIC DOMAIN", "PD", "PD-SELF",
+            "CC BY 2.0", "CC BY 3.0", "CC BY 4.0",
+        }:
             raise AutoPremiumError("Uma fotografia não possui licença aceita.")
+        if item["license_name"].upper().startswith("CC BY"):
+            version = item["license_name"].split()[-1]
+            if (not item.get("artist")
+                    or not str(item.get("license_url") or "").startswith(
+                        f"https://creativecommons.org/licenses/by/{version}"
+                    )):
+                raise AutoPremiumError("Autoria ou link de licença CC BY ausente.")
         if not str(item.get("source_page", "")).startswith("https://commons.wikimedia.org/wiki/File:"):
             raise AutoPremiumError("Fonte sem página de atribuição confiável.")
     checks = (batch.get("design_qa") or {})

@@ -154,6 +154,33 @@ class AutomatedPremiumTests(unittest.TestCase):
                              {"published": {}})
             self.assertEqual(json.loads((root / "content/queue.json").read_text()),
                              {"posts": []})
+            # Complete flow: automatic batch -> Cloudinary URL simulation -> queue ->
+            # Publisher production validation, with no Meta POST.
+            import publisher
+            with (
+                patch.object(staging, "ROOT", root),
+                patch.object(staging, "DRY_RUN", False),
+                patch.object(staging, "datetime") as clock,
+                patch.object(staging, "QUEUE_PATH", root / "content/queue.json"),
+                patch.object(staging, "REGISTRY_PATH", root / "content/media_registry.json"),
+                patch.object(staging, "EDITORIAL_PATH", root / "content/editorial_state.json"),
+                patch.object(staging, "PUBLISHED_PATH", root / "state/published.json"),
+                patch.object(staging, "INFLIGHT_PATH", root / "state/publishing.json"),
+                patch.object(staging, "REFRESH_PATH", root / "content/refresh_request.json"),
+                patch.object(publisher, "DRY_RUN", False),
+                patch("publisher.resolve_instagram_user", return_value=("fake-ig", "metodocaptapronto")),
+                patch("publisher.assert_no_existing_publication_today"),
+                patch("carousel_renderer._upload", return_value="https://res.cloudinary.com/test/verified.jpg"),
+            ):
+                clock.now.return_value = datetime.fromisoformat("2026-11-19T08:20:00-03:00")
+                self.assertEqual(staging.stage(), 0)
+                queue = json.loads((root / "content/queue.json").read_text(encoding="utf-8"))
+                register = json.loads((root / "content/media_registry.json").read_text(encoding="utf-8"))
+                registry = {x["image_url"]: x for x in register["items"]}
+                self.assertEqual(queue["posts"][0]["visual_approval"], "APPROVED_BY_AUTOMATED_QA")
+                self.assertEqual(queue["posts"][0]["editorial"]["generated_by"], "automated_premium_batch")
+                publisher.validate_queue(queue, {}, registry, set())
+                self.assertEqual(json.loads((root / "content/editorial_state.json").read_text())["sequence"], 48)
             # Idempotency: no source fetch or file regeneration after successful batch.
             again = generate_daily(root=root, current=datetime.fromisoformat("2026-11-19T08:30:00-03:00"),
                                    search=lambda *_: self.fail("should not call source"),

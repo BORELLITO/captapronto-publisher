@@ -98,6 +98,8 @@ class VisualPixelProbeTests(unittest.TestCase):
                 "Black and White Screen Door Welcome Sign",
                 "Lisbon, Portugal Door",
                 "Security Lock On An Old Wood Barn Door",
+                "Mid-century modern elevator doors",
+                "door, push, handle",
             ), 1):
                 p = root / f"source_photo_{idx:02d}.jpg"
                 Image.new("RGB", (800, 600), (100, 90, 80)).save(p, "JPEG")
@@ -115,7 +117,7 @@ class VisualPixelProbeTests(unittest.TestCase):
             report = audit_smoke_report(
                 smoke, root, inference=fake_model_output, cache=root / "cache"
             )
-            self.assertEqual(report["flagged_count"], 3)
+            self.assertEqual(report["flagged_count"], 5)
             self.assertTrue(all(row["reason"] == "METADATA_SCENE_CONFLICT"
                                 for row in report["findings"]))
             self.assertFalse(report["can_publish"])

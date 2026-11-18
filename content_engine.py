@@ -21,12 +21,12 @@ EDITORIAL_STATE_PATH = ROOT / os.getenv('EDITORIAL_STATE_PATH', 'content/editori
 PUBLISHED_STATE_PATH = ROOT / os.getenv('PUBLISHED_STATE_PATH', 'state/published.json')
 MEDIA_REGISTRY_PATH = ROOT / os.getenv('MEDIA_REGISTRY_PATH', 'content/media_registry.json')
 DRY_RUN = os.getenv('CONTENT_ENGINE_DRY_RUN', 'false').lower() in {'1', 'true', 'yes'}
-REGENERATE_POST_ID = os.getenv('REGENERATE_POST_ID', '').strip()
+REGENERATE_POST_ID = os.getenv('REGENERATE_POST_ID', '').strip() or os.getenv('AUTO_REFRESH_POST_ID', '').strip()
 REGENERATE_BLUEPRINT_ID = os.getenv('REGENERATE_BLUEPRINT_ID', '').strip()
 REGENERATE_ASSET_ID = os.getenv('REGENERATE_ASSET_ID', '').strip()
 REGENERATE_SEQUENCE = os.getenv('REGENERATE_SEQUENCE', '').strip()
 REGENERATE_MEDIA_TYPE = os.getenv('REGENERATE_MEDIA_TYPE', '').strip().upper()
-REFRESH_UNPUBLISHED_ONLY = os.getenv('REFRESH_UNPUBLISHED_ONLY', 'false').lower() in {'1', 'true', 'yes'}
+REFRESH_UNPUBLISHED_ONLY = (os.getenv('REFRESH_UNPUBLISHED_ONLY', 'false').lower() in {'1', 'true', 'yes'} or os.getenv('AUTO_REFRESH_REQUEST') == '1')
 TIMEZONE = ZoneInfo('America/Sao_Paulo')
 
 

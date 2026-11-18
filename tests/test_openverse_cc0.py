@@ -44,6 +44,7 @@ class OpenverseCC0SafetyTests(unittest.TestCase):
         for changed in (
             {"license":"by"},
             {"license_url":"https://example.org/zero/1.0/"},
+            {"license_url":"https://creativecommons.org/publicdomain/zero/1.0-malicious"},
             {"source":"flickr"},
             {"category":"illustration"},
             {"mature":True},

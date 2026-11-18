@@ -421,7 +421,7 @@ class PublicationSafetyTests(unittest.TestCase):
             "media_type": "CAROUSEL",
             "image_url": urls[0],
             "media_items": urls,
-            "caption": "Ideia central.\\n\\nConsequência útil.\\n\\nConheça o CAPTAPRONTO. Link na bio.",
+            "caption": "Ideia central.\n\nConsequência útil.\n\nConheça o CAPTAPRONTO. Link na bio.",
             "editorial": {"content_unit_id": "captapronto-2026-11-18-001",
                           "caption_unit_count": 1, "slide_count": 6,
                           "slide_roles": ["cover", "context", "tension", "interpretation", "turn", "cta"]},

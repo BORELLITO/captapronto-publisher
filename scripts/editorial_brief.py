@@ -130,6 +130,40 @@ def make_brief(day: date, state: dict, queue: dict, published: dict, config: dic
     }
 
 
+def effective_editorial_state(state: dict, queue: dict, ledger: dict) -> dict:
+    """Rebuild missing editorial progress from *verified* remote publications only.
+
+    No filesystem writes here. This repairs an interrupted ledger-first publish
+    without ever treating staged or rejected material as published.
+    """
+    effective = dict(state)
+    history = list(effective.get("history") or [])
+    known = {str(item.get("id")) for item in history}
+    sequence = effective.get("sequence")
+    if type(sequence) is not int or sequence < 0:
+        raise ValueError("Sequência editorial inválida.")
+    verified = {
+        str(post_id) for post_id, data in (ledger.get("published") or {}).items()
+        if isinstance(data, dict) and data.get("verified") is True
+    }
+    matches = []
+    for post in queue.get("posts", []):
+        if not isinstance(post, dict) or str(post.get("id")) not in verified:
+            continue
+        editorial = post.get("editorial") or {}
+        number = editorial.get("sequence")
+        if type(number) is int and number >= 0:
+            matches.append((number, str(post["id"]), editorial))
+    for number, post_id, editorial in sorted(matches):
+        sequence = max(sequence, number + 1)
+        if post_id not in known:
+            history.append({"id": post_id, **editorial})
+            known.add(post_id)
+    effective["sequence"] = sequence
+    effective["history"] = history
+    return effective
+
+
 def next_available_day(today: date, queue: dict, published: dict, horizon_days: int = 31) -> date | None:
     """Choose a free calendar date without consuming a publication sequence."""
     occupied = {
@@ -150,6 +184,7 @@ def main() -> None:
     state = load_json(ROOT / "content/editorial_state.json", {})
     queue = load_json(ROOT / "content/queue.json", {"posts": []})
     published = load_json(ROOT / "state/published.json", {"published": {}})
+    state = effective_editorial_state(state, queue, published)
     config = load_json(ROOT / "content/editorial_config.json", {})
     today = datetime.now(TZ).date()
     if args.date:

@@ -9,13 +9,14 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
 
-from scripts.release_guard import REVIEW_CHECKS, approved_image_digest
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.release_guard import REVIEW_CHECKS, approved_image_digest  # noqa: E402
 
 
 def build_review_dossier(root: Path, day: str, output: Path) -> dict:

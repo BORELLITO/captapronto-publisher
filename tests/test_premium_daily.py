@@ -104,6 +104,39 @@ class PremiumDailyTests(unittest.TestCase):
             make_brief(date(2026, 11, 19), {"sequence": 48, "history": []},
                        {"posts": [{"id": pid}]}, {"published": {}}, cfg)
 
+    def test_publisher_rejects_reordered_approved_urls(self):
+        from copy import deepcopy
+        import publisher
+        queue = json.loads((ROOT / "content/queue.json").read_text(encoding="utf-8"))
+        original = next(p for p in queue["posts"] if p["id"] == "captapronto-2026-11-18-001")
+        altered = deepcopy(original)
+        altered["media_items"][1], altered["media_items"][2] = (
+            altered["media_items"][2], altered["media_items"][1]
+        )
+        with patch.object(publisher, "DRY_RUN", False):
+            with self.assertRaisesRegex(publisher.PublisherError, "vínculo mídia/hash/lote"):
+                publisher.validate_queue(
+                    {"posts": [altered]},
+                    publisher.approved_assets(),
+                    publisher.approved_media_registry(),
+                    set(),
+                )
+
+    def test_premium_generator_pauses_without_approval(self):
+        import content_engine
+        config = json.loads((ROOT / "content/editorial_config.json").read_text(encoding="utf-8"))
+        with (
+            patch.object(content_engine, "DRY_RUN", False),
+            patch.object(content_engine, "REGENERATE_POST_ID", ""),
+            patch.object(content_engine, "load_config", return_value=config),
+            patch.object(content_engine, "load_json", side_effect=[
+                {"posts": []}, {"sequence": 48, "history": []}, {"published": {}}
+            ]),
+            patch.object(content_engine, "make_post") as legacy_renderer,
+        ):
+            self.assertEqual(content_engine.main(), 0)
+            legacy_renderer.assert_not_called()
+
     def test_publisher_uses_dated_batch_not_historical_constant(self):
         text = (ROOT / "publisher.py").read_text(encoding="utf-8")
         self.assertIn("batch_path_for_date(match.group(1))", text)

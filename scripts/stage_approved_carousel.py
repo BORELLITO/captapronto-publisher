@@ -190,9 +190,13 @@ def stage() -> int:
         if existing[0].get("status") != batch.get("legacy_replaced_status") or existing[0].get("enabled", True):
             raise ValueError("Recusar substituição de publicação ativa ou estado inesperado.")
     else:
-        state = load_json(EDITORIAL_PATH, {"sequence": 0, "history": []})
+        from scripts.editorial_brief import effective_editorial_state
+        state = effective_editorial_state(
+            load_json(EDITORIAL_PATH, {"sequence": 0, "history": []}),
+            queue, ledger,
+        )
         if batch["expected_sequence"] != state.get("sequence"):
-            raise ValueError("Sequência não confere com o próximo ciclo editorial.")
+            raise ValueError("Sequência não confere com o ciclo REMOTO confirmado.")
     registry_snapshot = load_json(REGISTRY_PATH, {"items": []})
     sha_set = {digest for _path, digest in images}
     if any(item.get("approved_sha256") in sha_set and item.get("post_id") != post_id

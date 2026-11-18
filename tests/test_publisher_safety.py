@@ -606,6 +606,31 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertEqual(archive["status"], "PREPARED")
         self.assertNotIn("public_url", archive)
 
+    def test_after_19h_engine_cannot_block_publisher_with_tomorrow_plan(self):
+        from datetime import datetime as real_datetime
+        import json
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        config = json.loads((root / "content/editorial_config.json").read_text(encoding="utf-8"))
+        config["cadence"]["slots"] = ["19:00"]
+        config["cadence"]["time_policy"]["current_slot"] = "19:00"
+        with (
+            patch.object(content_engine, "DRY_RUN", False),
+            patch.object(content_engine, "REGENERATE_POST_ID", ""),
+            patch.object(content_engine, "load_config", return_value=config),
+            patch.object(content_engine, "load_json", side_effect=[
+                {"posts": []}, {"sequence": 48, "history": []},
+                {"published": {}}, {"items": []},
+            ]),
+            patch.object(content_engine, "load_assets", return_value=[]),
+            patch.object(content_engine, "make_post") as regenerate,
+            patch.object(content_engine, "datetime") as clock,
+        ):
+            clock.now.return_value = real_datetime(2026, 11, 18, 22, 17, tzinfo=ZoneInfo("UTC"))
+            self.assertEqual(content_engine.main(), 0)
+            regenerate.assert_not_called()
+
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}
         post = {"id": "test", "image_url": "https://example.com/image.png",

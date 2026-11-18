@@ -154,11 +154,23 @@ def assert_canonical_motor() -> dict:
             fail(f"workflow sem etapa obrigatória: {required_step}")
 
 
+    protocol = manifest.get("master_operational_protocol")
+    if protocol and not (ROOT / protocol).is_file():
+        fail("PROMPT MASTER V2 canônico ausente")
     visual_config_path = ROOT / "content" / "editorial_config.json"
     try:
         visual_config = json.loads(visual_config_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         fail(f"configuração visual inválida: {exc}")
+    auto_policy = visual_config.get("auto_publication") or {}
+    approval_gate = (visual_config.get("visual_engine") or {}).get("production_approval_gate")
+    if auto_policy.get("enabled") is True:
+        if (auto_policy.get("release_state") != "VERIFIED"
+                or approval_gate != "human_or_verified_automation"):
+            fail("PUBLISH_HOLD: autopublicação sem release verificável não pode ser ativada")
+    elif (auto_policy.get("release_state") == "PUBLISH_HOLD"
+          and approval_gate != "human_approved_only"):
+        fail("PUBLISH_HOLD exige aprovação humana no publisher")
     context = visual_config.get("context_first_contract") or {}
     if (context.get("current_state_read_before_creation") is not True
             or context.get("one_publication_per_day") is not True

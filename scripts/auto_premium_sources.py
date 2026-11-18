@@ -19,21 +19,23 @@ from urllib.request import Request, urlopen
 
 from PIL import Image, ImageOps
 
+from scripts.openverse_cc0 import search_wordpress_cc0
+
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 # Wikimedia requires an identifiable User-Agent, not Python's default agent.
 USER_AGENT = ("CaptaProntoPublisher/1.0 (+https://github.com/BORELLITO/captapronto-publisher; "
               "licensed-educational-illustrations; automated-request-rate-low)")
 MAX_DOWNLOAD_BYTES = 16_000_000
 SEARCH_TERMS = {
-    "rua": ["residential building", "door", "architecture", "street"],
-    "comportamento": ["door", "notebook", "interior architecture", "street"],
-    "erros": ["notebook", "door", "building", "desk"],
-    "preparacao": ["notebook", "desk", "architecture", "building"],
-    "posicionamento": ["notebook", "architecture", "office", "door"],
-    "metodo": ["notebook", "office", "desk", "architecture"],
-    "pratica": ["building", "notebook", "door", "architecture"],
+    "rua": ["house", "door", "residential", "street"],
+    "comportamento": ["door", "office desk", "house", "notebook"],
+    "erros": ["office desk", "notebook", "door", "house"],
+    "preparacao": ["office desk", "notebook", "house", "door"],
+    "posicionamento": ["office desk", "notebook", "door", "house"],
+    "metodo": ["office desk", "notebook", "door", "house"],
+    "pratica": ["house", "office desk", "door", "notebook"],
 }
-DEFAULT_TERMS = ["residential house", "office desk", "notebook"]
+DEFAULT_TERMS = ["house", "office desk", "door", "notebook"]
 
 # A search engine may return valid CC photographs unrelated to the user's topic.
 # Title relevance is a MINIMUM filter, not evidence of visual suitability.
@@ -153,9 +155,9 @@ def candidate_from_api(page: dict, disallowed: set[str]) -> dict | None:
     }
 
 
-def search_sources(terms: list[str], blocked: set[str], required: int, date_key: str,
-                   fetcher=fetch_json) -> list[dict]:
-    """Single bounded Wikimedia session, seeded selection, no paid API keys."""
+def search_wikimedia_sources(terms: list[str], blocked: set[str], required: int, date_key: str,
+                             fetcher=fetch_json) -> list[dict]:
+    """Retain Wikimedia legacy as a fail-closed secondary licensed source."""
     found: dict[str, dict] = {}
     for term in terms:
         try:
@@ -185,17 +187,50 @@ def search_sources(terms: list[str], blocked: set[str], required: int, date_key:
     return choices[:min(len(choices), required + 5)]
 
 
+def search_sources(terms: list[str], blocked: set[str], required: int, date_key: str) -> list[dict]:
+    """Search WordPress Photo Directory CC0 first; fallback to Commons if short.
+
+    Both providers are rights-filtered discovery mechanisms. No image is
+    published based on source metadata alone; independent review remains required.
+    """
+    if required < 1 or required > 6:
+        raise AssetSourceError("Número de fotos fora dos limites de busca.")
+    items = search_wordpress_cc0(terms, blocked, required, date_key)
+    if len(items) >= required:
+        return items
+    try:
+        commons = search_wikimedia_sources(terms, blocked, required, date_key)
+    except AssetSourceError:
+        commons = []
+    by_id = {photo["id"]: photo for photo in [*items, *commons]}
+    output = sorted(
+        by_id.values(),
+        key=lambda item: hashlib.sha256((date_key + ":" + item["id"]).encode()).hexdigest(),
+    )
+    if len(output) < required:
+        raise AssetSourceError("Fontes CC0/Commons insuficientes com contexto e direitos válidos; não publicar.")
+    return output[:required + 5]
+
+
 def download_photograph(source: dict, opener=urlopen) -> Image.Image:
     url = source["download_url"]
     parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.netloc != "upload.wikimedia.org":
+    if parsed.scheme != "https" or parsed.hostname not in {"upload.wikimedia.org", "pd.w.org"}:
         raise AssetSourceError("Origem fotográfica não autorizada.")
     req = Request(url, headers={"User-Agent": USER_AGENT})
     with opener(req, timeout=42) as response:
+        final_url = response.geturl() if hasattr(response, "geturl") else url
+        if urlparse(final_url).scheme != "https" or urlparse(final_url).hostname not in {
+            "upload.wikimedia.org", "pd.w.org",
+        }:
+            raise AssetSourceError("Redirecionamento para host de imagem não autorizado.")
         data = response.read(MAX_DOWNLOAD_BYTES + 1)
     if not data or len(data) > MAX_DOWNLOAD_BYTES:
         raise AssetSourceError("Arquivo remoto ausente ou demasiado grande.")
     image = Image.open(io.BytesIO(data))
+    if image.width * image.height > 24_000_000:
+        image.close()
+        raise AssetSourceError("Imagem remota excede limite de pixels seguro.")
     if image.format != "JPEG":
         raise AssetSourceError("Fonte remota não é JPEG real.")
     image = ImageOps.exif_transpose(image).convert("RGB")

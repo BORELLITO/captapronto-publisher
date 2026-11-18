@@ -88,9 +88,9 @@ def _draw_discreet_logo(canvas: Image.Image, draw: ImageDraw.ImageDraw, right_x:
 
 def _footer(canvas: Image.Image, draw: ImageDraw.ImageDraw, fill: str = OFFWHITE) -> None:
     """Rodapé canônico: apenas marca e posicionamento, sem paginação."""
-    draw.line((150, 2470, 2010, 2470), fill=ORANGE, width=4)
+    draw.line((150, 2470, 1680, 2470), fill=ORANGE, width=4)
     draw.text((150, 2550), 'E-BOOK PARA CAPTADORES IMOBILIÁRIOS', font=_font(30), fill=fill)
-    _draw_discreet_logo(canvas, draw, 2010, 2547, fill)
+    _draw_discreet_logo(canvas, draw, 1680, 2547, fill)
 
 
 def _cover(asset_url: str) -> Image.Image:
@@ -143,10 +143,17 @@ def _render_slide(index: int, total: int, blueprint: dict[str, Any], cta: str, v
     body = str(frame.get('body') or '').strip()
     if not headline:
         raise RuntimeError('Slide sem headline individualizada.')
-    left, max_width = 160, 1680
+    # A faixa laranja do layout 1 começa em x=1830, com guia em x=1780.
+    # Reservar 110px antes da guia para nenhum texto entrar na decoração.
+    left, max_width = 160, (1450 if variant == 1 else 1680)
     draw.text((left, 220), eyebrow[:40], font=_font(38, True), fill=ORANGE)
     draw.line((left, 340, 900, 340), fill=ORANGE, width=8)
-    main_end = _draw_wrapped(draw, headline, (left, 565), _font(110, True), foreground, max_width, 28)
+    headline_font = _font(110, True)
+    lines = _wrap(draw, headline, headline_font, max_width)
+    safe_right = 1700 if variant == 1 else 1980
+    if not lines or any(left + draw.textlength(line, font=headline_font) > safe_right for line in lines):
+        raise RuntimeError('Headline invade a área de respiro do slide.')
+    main_end = _draw_wrapped(draw, headline, (left, 565), headline_font, foreground, max_width, 28)
     if main_end > 1410:
         raise RuntimeError('Headline de slide ultrapassou a área segura.')
     if body:

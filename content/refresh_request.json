@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "post_id": "captapronto-2026-11-18-001",
+  "target_date": "2026-11-18",
+  "status": "PENDING",
+  "reason": "Arte anterior continha paginação legada e slides genéricos; usuário exige marca oficial e conteúdo específico. Refresh autorizado apenas antes da publicação, sem excluir/publicar.",
+  "expected_format": "CAROUSEL",
+  "expected_sequence": 47,
+  "no_remote_delete": true,
+  "generated_at": "2026-11-18"
+}

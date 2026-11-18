@@ -15,7 +15,7 @@ def main() -> int:
     try:
         basic = fetch_json(COMMONS_API, {
             "action": "query", "format": "json", "formatversion": "2",
-            "generator": "search", "gsrsearch": sample[0] + " filetype:bitmap",
+            "generator": "search", "gsrsearch": sample[0],
             "gsrnamespace": 6, "gsrlimit": 12,
             "prop": "imageinfo", "iiprop": "url|size|mime|sha1|extmetadata",
             "iiurlwidth": 2400,

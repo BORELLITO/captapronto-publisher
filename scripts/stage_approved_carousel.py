@@ -71,9 +71,11 @@ def validate_batch(batch: dict) -> list[tuple[Path, str]]:
         ):
             raise ValueError("Novo lote exige briefing editorial individual.")
         from scripts.editorial_brief import ANGLES, LAYOUTS
-        if (editorial.get("topic_id") not in {item[0] for item in ANGLES}
-                or editorial.get("layout_id") not in {item[0] for item in LAYOUTS}):
+        topic = next((item for item in ANGLES if item[0] == editorial.get("topic_id")), None)
+        if topic is None or editorial.get("layout_id") not in {item[0] for item in LAYOUTS}:
             raise ValueError("Tema ou composição não constam do acervo editorial auditado.")
+        if editorial.get("pillar") != topic[1] or editorial.get("series_id") != topic[2]:
+            raise ValueError("Pilar/série incompatível com o assunto real do briefing.")
         approval = batch.get("human_review") or {}
         if (approval.get("decision") != "APPROVED"
                 or not str(approval.get("review_reference") or "").strip()

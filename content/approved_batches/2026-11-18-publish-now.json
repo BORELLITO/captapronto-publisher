@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "action": "PUBLISH_NOW_ONCE",
+  "post_id": "captapronto-2026-11-18-001",
+  "date": "2026-11-18",
+  "account": "@metodocaptapronto",
+  "reason": "Autorizacao explicita do usuario para publicar imediatamente, sem aguardar fallback 19:00.",
+  "safety": "Preflight Meta somente leitura, uma publicacao por dia, somente lote premium aprovado, sem exclusao."
+}

@@ -347,6 +347,78 @@ def assert_no_existing_publication_today(ig_id: str, local_today, ledger: dict[s
             raise PublisherError("Já existe publicação no Instagram nesta data local; não criar duplicata.")
 
 
+def verify_public_permalink(remote_id: str, username: str) -> dict[str, Any]:
+    """GET/readback only: do not equate a container or POST response with a public post."""
+    remote_id = str(remote_id).strip()
+    if not remote_id:
+        raise PublisherError('Não há ID remoto para validar publicação.')
+    last_problem = 'Meta ainda não disponibilizou permalink público.'
+    for attempt in range(4):
+        try:
+            data = api('GET', f'/{remote_id}', params={
+                'fields': 'id,permalink,username,timestamp,media_type',
+            })
+            public_url = str(data.get('permalink') or '').strip()
+            provider_id = str(data.get('id') or '').strip()
+            provider_user = str(data.get('username') or '').lstrip('@').strip().lower()
+            if provider_id != remote_id:
+                raise PublisherError('Readback retornou mídia diferente do ID publicado.')
+            if provider_user and provider_user != username:
+                raise PublisherError('Readback pertence a outro Instagram; publicação não confirmada.')
+            if not (public_url.startswith('https://www.instagram.com/p/')
+                    or public_url.startswith('https://www.instagram.com/reel/')
+                    or public_url.startswith('https://www.instagram.com/tv/')):
+                raise PublisherError('Meta não retornou link público válido da publicação.')
+            return data
+        except PublisherError as exc:
+            last_problem = str(exc)
+            if attempt < 3:
+                time.sleep(2 * (attempt + 1))
+    raise PublisherError('VERIFY_PENDING: ' + last_problem)
+
+
+def finalize_verified_publication(
+    post: dict[str, Any], data: dict[str, Any], state: dict[str, Any],
+    inflight: dict[str, Any], username: str, elapsed: float = 0.0,
+) -> None:
+    """Commit ledger first to prevent duplicate CREATE, then archive and outcome."""
+    post_id = str(post['id'])
+    remote_id = str(data['id'])
+    public_url = str(data['permalink'])
+    published_at = str(data.get('timestamp') or datetime.now(timezone.utc).isoformat())
+    state['published'][post_id] = {
+        'remote_id': remote_id,
+        'published_at': published_at,
+        'instagram_username': username,
+        'public_url': public_url,
+        'verified': True,
+        'latency_seconds': round(elapsed, 2),
+        'asset_id': post.get('editorial', {}).get('asset_id'),
+    }
+    save_json(STATE_PATH, state)
+    scheduled = parse_time(post.get('publish_at'))
+    if scheduled is None:
+        raise PublisherError('Horário canônico ausente no post confirmado.')
+    local_scheduled = scheduled.astimezone(ZoneInfo('America/Sao_Paulo'))
+    archive_path = ROOT / 'archive' / local_scheduled.strftime('%Y') / local_scheduled.strftime('%m') / post_id / 'manifest.json'
+    archive = load_json(archive_path, {})
+    if archive.get('post_id') != post_id:
+        raise PublisherError('Publicação confirmada mas manifesto canônico ausente; ledger preservado.')
+    archive.update({
+        'status': 'PUBLISHED', 'remote_id': remote_id,
+        'published_at': published_at, 'public_url': public_url,
+    })
+    save_json(archive_path, archive)
+    inflight.pop(post_id, None)
+    save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
+    outcome_path = os.getenv('GITHUB_OUTPUT')
+    if outcome_path:
+        with open(outcome_path, 'a', encoding='utf-8') as file:
+            file.write('published=true\n')
+            file.write(f'public_url={public_url}\n')
+    print(f'PUBLISHED_CONFIRMED: {post_id} | {public_url}')
+
+
 def main() -> int:
     lock = None
     try:
@@ -404,17 +476,32 @@ def main() -> int:
         if normalized_username != EXPECTED_IG_USERNAME:
             raise PublisherError(f'Conta bloqueada: a Meta retornou @{normalized_username or "sem-username"}, esperado @{EXPECTED_IG_USERNAME}.')
         print(f'Conta selecionada: @{normalized_username}')
+        for post in sorted(due, key=lambda item: item.get('publish_at') or ''):
+            post_id = str(post['id'])
+            pending = inflight.get(post_id) or {}
+            if pending.get('status') == 'VERIFY_PENDING' and pending.get('remote_id'):
+                # A Meta já aceitou o CREATE: jamais executar outro POST.
+                proof = verify_public_permalink(str(pending['remote_id']), normalized_username)
+                finalize_verified_publication(post, proof, state, inflight, normalized_username)
+                return 0
         assert_no_existing_publication_today(ig_id, local_today, state['published'])
-        # Exclusão automática deliberadamente desativada. O guard acima impede a tentativa remota.
+        # Exclusão automática deliberadamente desativada.
         for post in sorted(due, key=lambda item: item.get('publish_at') or ''):
             post_id = str(post['id'])
             started = time.monotonic()
             remote_id = publish_post(ig_id, post, inflight)
-            state['published'][post_id] = {'remote_id': remote_id, 'published_at': datetime.now(timezone.utc).isoformat(), 'instagram_username': normalized_username, 'latency_seconds': round(time.monotonic() - started, 2), 'asset_id': post.get('editorial', {}).get('asset_id')}
-            save_json(STATE_PATH, state)
-            inflight.pop(post_id, None)
+            inflight[post_id] = {
+                **(inflight.get(post_id) or {}),
+                'status': 'VERIFY_PENDING',
+                'remote_id': remote_id,
+                'updated_at': datetime.now(timezone.utc).isoformat(),
+            }
             save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
-            print(f'Publicado: {post_id}')
+            proof = verify_public_permalink(remote_id, normalized_username)
+            finalize_verified_publication(
+                post, proof, state, inflight, normalized_username,
+                elapsed=time.monotonic() - started,
+            )
         return 0
     except PublisherError as exc:
         print(f'BLOQUEADO: {exc}', file=sys.stderr)

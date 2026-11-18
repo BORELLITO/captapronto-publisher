@@ -131,7 +131,7 @@ jobs:
       CLOUDINARY_CLOUD_NAME: "ka94rkzi"
       CLOUDINARY_UPLOAD_PRESET: "captapronto_auto"
       EXPECTED_INSTAGRAM_USERNAME: "metodocaptapronto"
-      CAPTAPRONTO_EXPECTED_IG_ID: "${{ secrets.CAPTAPRONTO_EXPECTED_IG_ID }}"
+      CAPTAPRONTO_EXPECTED_IG_ID: "17841428090324231"  # GET /me/accounts linked to current Meta token; not a secret
       CAPTAPRONTO_MOTOR_ID: "captapronto-one-engine-v1"
       DRY_RUN: "${{ inputs.dry_run || 'false' }}"
       PUBLISH_NOW: "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false' && inputs.refresh_unpublished_post_id == '' }}"

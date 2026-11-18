@@ -140,17 +140,37 @@ def main() -> None:
     published = load_json(ROOT / "state/published.json", {"published": {}})
     config = load_json(ROOT / "content/editorial_config.json", {})
     today = datetime.now(TZ).date()
-    day = date.fromisoformat(args.date) if args.date else today
-    if not args.date and (f"captapronto-{day.isoformat()}-001" in published.get("published", {})
-                          or any(p.get("id") == f"captapronto-{day.isoformat()}-001" for p in queue.get("posts", []))):
-        day += timedelta(days=1)
-    brief = make_brief(day, state, queue, published, config)
+    occupied = {
+        str(item.get("id") or "") for item in queue.get("posts", [])
+    } | set((published.get("published") or {}).keys())
+    if args.date:
+        day = date.fromisoformat(args.date)
+        brief = make_brief(day, state, queue, published, config)
+    else:
+        # Buscar a primeira data sem conteúdo. Um dia na fila não pode
+        # derrubar a execução agendada nem alterar a sequência publicada.
+        free_days = [
+            today + timedelta(days=offset) for offset in range(31)
+            if f"captapronto-{(today + timedelta(days=offset)).isoformat()}-001" not in occupied
+        ]
+        if free_days:
+            brief = make_brief(free_days[0], state, queue, published, config)
+        else:
+            brief = {
+                "schema_version": 1, "status": "NO_FREE_DATE",
+                "account": "@metodocaptapronto", "searched_days": 31,
+                "ready_to_publish": False,
+                "notes": "Sem data livre para briefing; nenhum post foi gerado ou aprovado.",
+            }
     output = ROOT / args.output
     if not output.resolve().is_relative_to((ROOT / "reports").resolve()):
         raise ValueError("Briefing só pode ser gravado em reports/.")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(brief, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"EDITORIAL_BRIEF_ONLY: {brief['post_id']} {brief['media_type']} {brief['topic_id']} / {brief['visual']['layout_id']}")
+    if brief.get("status") == "BRIEF_ONLY_NOT_APPROVED":
+        print(f"EDITORIAL_BRIEF_ONLY: {brief['post_id']} {brief['media_type']} {brief['topic_id']} / {brief['visual']['layout_id']}")
+    else:
+        print("EDITORIAL_BRIEF_SKIPPED: sem data livre; preservando fila e ledger.")
 
 
 if __name__ == "__main__":

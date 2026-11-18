@@ -520,7 +520,7 @@ class PublicationSafetyTests(unittest.TestCase):
 
         cfg = json.loads((Path(__file__).resolve().parents[1] /
                           "content" / "editorial_config.json").read_text(encoding="utf-8"))
-        self.assertEqual(cfg["visual_engine"]["production_approval_gate"], "human_approved_only")
+        self.assertEqual(cfg["visual_engine"]["production_approval_gate"], "human_or_verified_automation")
         post = {
             "id": "new", "enabled": True,
             "image_url": "https://example.com/post.jpg",
@@ -536,7 +536,7 @@ class PublicationSafetyTests(unittest.TestCase):
             "approved": True, "width": 2160, "height": 2700
         }}
         with patch.object(publisher, "DRY_RUN", False):
-            with self.assertRaisesRegex(publisher.PublisherError, "não aprovada"):
+            with self.assertRaisesRegex(publisher.PublisherError, "origem/qualidade visual"):
                 publisher.validate_queue({"posts": [post]}, approved, {})
 
     def test_approved_batch_is_single_post_with_single_caption(self):

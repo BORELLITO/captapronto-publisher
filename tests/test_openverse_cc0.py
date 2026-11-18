@@ -10,7 +10,7 @@ from scripts.auto_premium_sources import search_sources
 from scripts.auto_premium import validate_generated_manifest, AutoPremiumError
 
 
-def row(n=1,title="Office with Two Monitors on a Desk"):
+def row(n=1,title="Office Desk with Paper Notebook and Pen"):
     return {
         "id": f"69d1b679-7bcd-4b14-876a-{n:012d}",
         "source":"wordpress", "provider":"wordpress", "category":"photograph",

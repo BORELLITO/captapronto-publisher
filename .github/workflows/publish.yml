@@ -106,12 +106,6 @@ jobs:
       - name: Sondar fotos licenciadas disponíveis, sem publicar
         continue-on-error: true
         run: python scripts/probe_commons.py
-      - name: Investigar acervo fotográfico contextual do Wikimedia, somente leitura
-        continue-on-error: true
-        run: python scripts/discover_commons_categories.py
-      - name: Verificar banco WordPress Photo Directory CC0 via Openverse (somente GET)
-        continue-on-error: true
-        run: python scripts/probe_openverse.py
       - name: Produzir previews reais IMAGE e CAROUSEL sem Meta/Cloudinary
         continue-on-error: true
         run: python scripts/smoke_auto_live.py

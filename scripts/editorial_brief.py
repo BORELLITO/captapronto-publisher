@@ -130,6 +130,18 @@ def make_brief(day: date, state: dict, queue: dict, published: dict, config: dic
     }
 
 
+def next_available_day(today: date, queue: dict, published: dict, horizon_days: int = 31) -> date | None:
+    """Choose a free calendar date without consuming a publication sequence."""
+    occupied = {
+        str(item.get("id") or "") for item in queue.get("posts", [])
+    } | set((published.get("published") or {}).keys())
+    for offset in range(horizon_days):
+        candidate = today + timedelta(days=offset)
+        if f"captapronto-{candidate.isoformat()}-001" not in occupied:
+            return candidate
+    return None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", help="YYYY-MM-DD local; padrão: hoje ou amanhã se já publicado")
@@ -140,21 +152,15 @@ def main() -> None:
     published = load_json(ROOT / "state/published.json", {"published": {}})
     config = load_json(ROOT / "content/editorial_config.json", {})
     today = datetime.now(TZ).date()
-    occupied = {
-        str(item.get("id") or "") for item in queue.get("posts", [])
-    } | set((published.get("published") or {}).keys())
     if args.date:
         day = date.fromisoformat(args.date)
         brief = make_brief(day, state, queue, published, config)
     else:
-        # Buscar a primeira data sem conteúdo. Um dia na fila não pode
-        # derrubar a execução agendada nem alterar a sequência publicada.
-        free_days = [
-            today + timedelta(days=offset) for offset in range(31)
-            if f"captapronto-{(today + timedelta(days=offset)).isoformat()}-001" not in occupied
-        ]
-        if free_days:
-            brief = make_brief(free_days[0], state, queue, published, config)
+        # Buscar a primeira data sem conteúdo, preservando a sequência
+        # até que a Meta confirme a publicação remota.
+        day = next_available_day(today, queue, published)
+        if day is not None:
+            brief = make_brief(day, state, queue, published, config)
         else:
             brief = {
                 "schema_version": 1, "status": "NO_FREE_DATE",

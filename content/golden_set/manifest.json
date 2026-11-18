@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "profile": "CAPTAPRONTO_PREMIUM_EDITORIAL_2026_11_18",
+  "status": "HUMAN_APPROVED_VISUAL_REFERENCE",
+  "approval_date": "2026-11-18",
+  "usage": "REFERENCE_ONLY_UNTIL_EXPLICITLY_ASSIGNED_TO_ONE_PUBLICATION",
+  "narrative": "FOLLOWUP_FOR_REAL_ESTATE_PROSPECTORS",
+  "rules": {
+    "premium_editorial": true,
+    "photorealistic": true,
+    "layout": "4:5",
+    "photography": "documentary_natural",
+    "palette": [
+      "petrol",
+      "near_black",
+      "off_white",
+      "controlled_orange"
+    ],
+    "typography": "editorial_serif_high_contrast",
+    "text_alignment": "optical_grid",
+    "spacing": "generous",
+    "reject": [
+      "generic_template",
+      "recycled_background",
+      "same_asset_different_text",
+      "ai_artifacts",
+      "dense_text",
+      "overlays_hud",
+      "slide_counter",
+      "fake_fact",
+      "logo_distortion"
+    ],
+    "footer": "CAPTAPRONTO | E-book para captadores imobiliários",
+    "do_not_assume": "Approved examples do NOT authorize reuse of an individual scene on future unrelated posts"
+  },
+  "images": [
+    {
+      "slide": 1,
+      "path": "content/golden_set/2026-11-18/01.png",
+      "headline": "FOLLOW-UP QUE GERA RETORNO",
+      "support": "Contato sem contexto vira ruído.",
+      "sha256": "44ebed102afa145c504c9234130bafd345a2b7ecce638461c086224f121bf8d1",
+      "scene_dhash": "c4eccc4c6c6c6c9c",
+      "width": 1122,
+      "height": 1402,
+      "source_format": "PNG",
+      "drive_file_id": "1aS8uHM3ecafJxR3amxPWyXcd99paIUyT"
+    },
+    {
+      "slide": 2,
+      "path": "content/golden_set/2026-11-18/02.png",
+      "headline": "NÃO SUMA APÓS A VISITA",
+      "support": "Memória esfria. Relação também.",
+      "sha256": "54edcf8ae2fa835e6e53ca8991d4340d2c2bcf4c5e051052630d4dd1e4df069b",
+      "scene_dhash": "3666cf43262db234",
+      "width": 1122,
+      "height": 1402,
+      "source_format": "PNG",
+      "drive_file_id": "1f77P_2p_Uhttd1u-9q-IePgkgBvO43pT"
+    },
+    {
+      "slide": 3,
+      "path": "content/golden_set/2026-11-18/03.png",
+      "headline": "CONTATO BOM NÃO PRESSIONA",
+      "support": "Presença inteligente não parece insistência.",
+      "sha256": "322245ebbbe1ed430aa8b1a068a0e4c542093596b9ff7726bfc44765ecbd0e22",
+      "scene_dhash": "0868bb8a3276666e",
+      "width": 1122,
+      "height": 1402,
+      "source_format": "PNG",
+      "drive_file_id": "1iMEUAgGH83584s7pQo49dxps4LbvgLOQ"
+    },
+    {
+      "slide": 4,
+      "path": "content/golden_set/2026-11-18/04.png",
+      "headline": "LEMBRETE SEM CONTEXTO SE PERDE",
+      "support": "Boa abordagem continua a conversa certa.",
+      "sha256": "192ac5a8c0b106504718f8fbfe33744dadad5050793c5a4a441306c9c9792ca5",
+      "scene_dhash": "0e06d3c3c0ec3973",
+      "width": 1122,
+      "height": 1402,
+      "source_format": "PNG",
+      "drive_file_id": "1n_9moCpJCDVDNo1Tdpl3bVVI4EdWPcAN"
+    },
+    {
+      "slide": 5,
+      "path": "content/golden_set/2026-11-18/05.png",
+      "headline": "CONSTÂNCIA GERA PRESENÇA",
+      "support": "Quem acompanha bem continua sendo lembrado.",
+      "sha256": "089ea9634aff8667191e7767012ec3c10cefe6e46dd9066b735feec45acef357",
+      "scene_dhash": "3838392861296c6c",
+      "width": 1122,
+      "height": 1402,
+      "source_format": "PNG",
+      "drive_file_id": "1NWXlMb4HIc-Yj5aT1FUotu83bx_ZZKeK"
+    },
+    {
+      "slide": 6,
+      "path": "content/golden_set/2026-11-18/06.png",
+      "headline": "A CONVERSA NÃO TERMINA NA VISITA",
+      "support": "Bom follow-up mantém o vínculo em movimento.",
+      "sha256": "76faa9ab5b8a7832dc19f54d8319a26ae22c2e039b1694af3e992ed317c694b5",
+      "scene_dhash": "b594b4bcac3e9cbc",
+      "width": 1122,
+      "height": 1402,
+      "source_format": "PNG",
+      "drive_file_id": "1PjoEDKYJ89XfGF6ESB-DiG7giNj63FAj"
+    }
+  ]
+}

@@ -96,6 +96,10 @@ class MasterV2ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ReleaseHold, "incompleta"):
                 check_automated_release(self.config, self.batch, self.images, forged)
             self.assertNotEqual(forged["release_signature_sha256"], sign(forged, self.key)["release_signature_sha256"])
+            tampered = sign(report, self.key)
+            tampered["review_reference"] = "different-review-after-signature"
+            with self.assertRaisesRegex(ReleaseHold, "assinatura de aprovação inválida"):
+                check_automated_release(self.config, self.batch, self.images, tampered)
             forbidden = sign({**report, "review_reference": "SELF_ATTESTED"}, self.key)
             with self.assertRaisesRegex(ReleaseHold, "autodeclaração"):
                 check_automated_release(self.config, self.batch, self.images, forbidden)
@@ -103,6 +107,17 @@ class MasterV2ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ReleaseHold, "chave independente"):
                 check_automated_release(self.config, self.batch, self.images,
                                         sign(report, self.key))
+
+    def test_main_release_is_a_real_hold_not_a_human_claim(self):
+        cfg = json.loads((ROOT / "content/editorial_config.json").read_text(encoding="utf-8"))
+        self.assertFalse(cfg["auto_publication"]["enabled"])
+        self.assertEqual(cfg["auto_publication"]["release_state"], "PUBLISH_HOLD")
+        self.assertEqual(cfg["visual_engine"]["production_approval_gate"], "human_approved_only")
+        workflow = (ROOT / ".github/workflows/publish.yml").read_text(encoding="utf-8")
+        self.assertIn("CAPTAPRONTO_EXPECTED_IG_ID", workflow)
+        self.assertIn("CAPTAPRONTO_VISUAL_RELEASE_HMAC_KEY", workflow)
+        from motor_guard import assert_canonical_motor
+        self.assertEqual(assert_canonical_motor()["motor_id"], "captapronto-one-engine-v1")
 
     def test_numeric_ig_account_binding_is_mandatory(self):
         with self.assertRaises(ReleaseHold):

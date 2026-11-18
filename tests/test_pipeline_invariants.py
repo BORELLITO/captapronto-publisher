@@ -23,6 +23,86 @@ class PipelineInvariants(TestCase):
         self.assertIn("if: github.event_name != 'push' &&", workflow)
         self.assertIn("python publisher.py", workflow)
 
+    def test_legacy_visual_refresh_is_never_production_approved(self):
+        import content_engine
+        import json
+        config = json.loads((Path(__file__).resolve().parents[1] /
+                             "content/editorial_config.json").read_text(encoding="utf-8"))
+        with (
+            patch.object(content_engine, "DRY_RUN", False),
+            patch.object(content_engine, "REGENERATE_POST_ID", "captapronto-2026-11-19-001"),
+            patch.object(content_engine, "load_config", return_value=config),
+            patch.object(content_engine, "load_json", side_effect=[
+                {"posts": []}, {"sequence": 48, "history": []}, {"published": {}}
+            ]),
+            patch.object(content_engine, "save_json") as persist,
+            patch.object(content_engine, "make_post") as legacy_renderer,
+        ):
+            self.assertEqual(content_engine.main(), 1)
+            persist.assert_not_called()
+            legacy_renderer.assert_not_called()
+
+    def test_publisher_refuses_stale_automatic_window_but_manual_override_is_explicit(self):
+        timestamp = datetime.fromisoformat("2026-11-19T08:30:00-03:00")
+        day = timestamp.date()
+        post = {"publish_at": timestamp.isoformat()}
+        self.assertEqual(
+            publisher.due_window_status(post, timestamp, day), "DUE"
+        )
+        self.assertEqual(
+            publisher.due_window_status(
+                post, datetime.fromisoformat("2026-11-19T09:29:00-03:00"), day
+            ), "DUE"
+        )
+        self.assertEqual(
+            publisher.due_window_status(
+                post, datetime.fromisoformat("2026-11-19T11:30:00-03:00"), day
+            ), "OVERDUE"
+        )
+        self.assertEqual(
+            publisher.due_window_status(
+                post, datetime.fromisoformat("2026-11-19T11:30:00-03:00"),
+                day, publish_now=True
+            ), "DUE"
+        )
+        self.assertEqual(
+            publisher.due_window_status(post, timestamp, date(2026, 11, 20)),
+            "OTHER_DAY",
+        )
+
+    def test_researched_slot_and_late_approval_catchup(self):
+        cfg = {"cadence": {"time_policy": {
+            "selected_for_date": "2026-11-19",
+            "current_slot": "08:30",
+            "candidate_windows": ["08:30", "11:30", "14:30", "18:30", "19:00", "20:30"],
+            "fallback_slot": "19:00",
+        }}}
+        def local(hour):
+            return datetime.fromisoformat("2026-11-19T" + hour + ":00-03:00")
+        self.assertEqual(
+            premium.approved_publish_at(cfg, "2026-11-19", now=local("08:10")),
+            "2026-11-19T08:30:00-03:00",
+        )
+        self.assertEqual(
+            premium.approved_publish_at(cfg, "2026-11-19", now=local("08:25")),
+            "2026-11-19T11:30:00-03:00",
+        )
+        self.assertEqual(
+            premium.approved_publish_at(cfg, "2026-11-19", now=local("14:35")),
+            "2026-11-19T18:30:00-03:00",
+        )
+        self.assertEqual(
+            premium.approved_publish_at(cfg, "2026-11-19", now=local("20:21")),
+            "2026-11-19T20:30:00-03:00",
+        )
+        with self.assertRaisesRegex(ValueError, "TODAY_WINDOWS_EXHAUSTED"):
+            premium.approved_publish_at(cfg, "2026-11-19", now=local("20:25"))
+        # Historical/future date remains deterministic and does not use today's clock.
+        self.assertEqual(
+            premium.approved_publish_at(cfg, "2026-11-19", now=datetime.fromisoformat("2026-11-18T23:30:00-03:00")),
+            "2026-11-19T08:30:00-03:00",
+        )
+
     def test_open_day_skips_multiple_occupied_dates_and_respects_bound(self):
         first = date(2026, 11, 19)
         queue = {"posts": [{"id": "captapronto-2026-11-19-001"}]}

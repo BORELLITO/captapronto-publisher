@@ -461,6 +461,12 @@ def main() -> int:
         queue = load_json(QUEUE_PATH, {'posts': []})
         state = load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []})
         published = load_json(PUBLISHED_STATE_PATH, {'published': {}})
+        if (REGENERATE_POST_ID and not DRY_RUN
+                and (config.get('visual_engine') or {}).get('production_approval_gate') == 'human_approved_only'):
+            raise EngineError(
+                'Refresh determinístico antigo desativado em produção premium. '
+                'Prepare novo lote datado, valide as artes e registre aprovação visual rastreável.'
+            )
         if REGENERATE_POST_ID and not DRY_RUN:
             if not REFRESH_UNPUBLISHED_ONLY or os.getenv('REFRESH_PREFLIGHT_OK') != '1':
                 raise EngineError('Substituição destrutiva bloqueada. Apenas refresh de arte ainda não publicada com preflight Meta aprovado.')

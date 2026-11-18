@@ -318,7 +318,7 @@ class PublicationSafetyTests(unittest.TestCase):
 
         workflow = (Path(__file__).resolve().parents[1] /
                     ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
-        for window in ("17 11", "37 11", "37 14", "37 17", "37 21", "7 22", "37 23"):
+        for window in ("10 11", "30 11", "30 14", "30 17", "30 21", "0 22", "30 23"):
             self.assertIn(f'cron: "{window} * * *"', workflow)
         self.assertIn('"19:00"', (Path(__file__).resolve().parents[1] / "content" / "editorial_config.json").read_text(encoding="utf-8"))
         self.assertEqual(workflow.count("      - name: Executar publisher"), 1)

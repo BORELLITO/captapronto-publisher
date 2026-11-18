@@ -75,7 +75,7 @@ def openverse_candidate(row: dict, term: str, blocked: set[str]) -> dict | None:
         return None
     if row.get("source") != "wordpress" or row.get("mature") is not False:
         return None
-    if row.get("license") != "cc0" or not str(row.get("license_url") or "").startswith(CC0_URL.rstrip("/")):
+    if row.get("license") != "cc0" or str(row.get("license_url") or "").rstrip("/") != CC0_URL.rstrip("/"):
         return None
     if row.get("category") != "photograph":
         return None

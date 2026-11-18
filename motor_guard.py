@@ -113,8 +113,12 @@ def assert_canonical_motor() -> dict:
     if not required_brand_mark.issubset(brand_mark) or any(brand_mark.get(key) is not True for key in {"required", "replace_date_counter", "no_background"}):
         fail("contrato da logo discreta/transparente ausente ou inválido")
     renderer_text = (ROOT / "carousel_renderer.py").read_text(encoding="utf-8")
-    if "def _draw_discreet_logo" not in renderer_text:
-        fail("renderizador sem logo CAPTAPRONTO canônica")
+    if not (ROOT / "content" / "brand_avatar.png.b64").is_file():
+        fail("asset da marca oficial CAPTAPRONTO ausente")
+    if "def _official_brand_icon" not in renderer_text or "def _draw_discreet_logo" not in renderer_text:
+        fail("renderizador sem logo CAPTAPRONTO oficial")
+    if "number:02d" in renderer_text or "_footer(draw," in renderer_text:
+        fail("contador de carrossel legado ainda participa do renderizador")
     if "/06" in renderer_text or re.search(r"\b\d{2}/\d{2}\b", renderer_text):
         fail("contador ou data de rodapé detectado no renderizador")
 

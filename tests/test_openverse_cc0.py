@@ -65,6 +65,26 @@ class OpenverseCC0SafetyTests(unittest.TestCase):
             with self.subTest(changed=changed):
                 self.assertIsNone(openverse_candidate({**valid,**changed},"office desk",set()))
 
+    def test_never_accept_tourist_or_miniature_houses_for_street_editorial(self):
+        for title in (
+            "Decorative houses for Christmas",
+            "Featuring windows on a old house in Neckargemünd, Germany",
+            "White-washed House on Cobbled Streets",
+            "White-washed lighthouse and a red brick house",
+            "A street view of houses with snow covered roofs and backyards",
+        ):
+            self.assertIsNone(openverse_candidate(row(5,title), "house", set()), title)
+
+    def test_contextual_query_order_outranks_random_date(self):
+        def fetch(_url, params):
+            if params["q"] == "door":
+                return {"results":[row(1,"A wooden entrance door with iron handle")]}
+            return {"results":[row(2,"Modern House")]}
+        assets=search_wordpress_cc0(["door","house"],set(),2,"2026-11-19",fetcher=fetch)
+        self.assertEqual(len(assets),2)
+        self.assertEqual(assets[0]["scene_family"],"door")
+        self.assertEqual(assets[1]["scene_family"],"house")
+
     def test_query_results_are_deduplicated_seeded_and_no_network(self):
         pages = {"results":[row(1),row(2),row(1),row(3)]}
         received = []

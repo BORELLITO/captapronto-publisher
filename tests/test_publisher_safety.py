@@ -102,6 +102,37 @@ class PublicationSafetyTests(unittest.TestCase):
         self.assertNotIn('REGENERATE_MEDIA_TYPE: "IMAGE"', workflow)
         self.assertIn("inputs.replacement_post_id && 'IMAGE' || ''", workflow)
 
+    def test_remote_media_same_local_day_blocks_create(self):
+        today = datetime.now(ZoneInfo("America/Sao_Paulo"))
+        with patch.object(publisher, "api", return_value={
+            "data": [{"id": "remote-123", "timestamp": today.isoformat(),
+                      "permalink": "https://www.instagram.com/p/test/"}]
+        }) as api_mock:
+            with self.assertRaises(publisher.PublisherError):
+                publisher.assert_no_existing_publication_today("ig-id", today.date(), {})
+            self.assertEqual(api_mock.call_args.args[0], "GET")
+
+    def test_ledger_same_local_day_blocks_without_api_request(self):
+        today = datetime.now(ZoneInfo("America/Sao_Paulo"))
+        ledger = {"another-id": {"published_at": today.isoformat(), "remote_id": "abc"}}
+        with patch.object(publisher, "api") as api_mock:
+            with self.assertRaises(publisher.PublisherError):
+                publisher.assert_no_existing_publication_today("ig-id", today.date(), ledger)
+            api_mock.assert_not_called()
+
+    def test_empty_provider_media_allows_publish_precheck(self):
+        today = datetime.now(ZoneInfo("America/Sao_Paulo"))
+        with patch.object(publisher, "api", return_value={"data": []}) as api_mock:
+            publisher.assert_no_existing_publication_today("ig-id", today.date(), {})
+            api_mock.assert_called_once()
+
+    def test_missing_provider_media_data_blocks_create(self):
+        today = datetime.now(ZoneInfo("America/Sao_Paulo"))
+        with patch.object(publisher, "api", return_value={}) as api_mock:
+            with self.assertRaises(publisher.PublisherError):
+                publisher.assert_no_existing_publication_today("ig-id", today.date(), {})
+            api_mock.assert_called_once()
+
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}
         post = {"id": "test", "image_url": "https://example.com/image.png",

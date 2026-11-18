@@ -11,14 +11,14 @@ from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 
 ROOT=Path(__file__).resolve().parents[1]
-QUERIES=["residential home exterior","office desk","notebook pen","modern house"]
+QUERIES=["desk","notebook","house","door","residential"]
 API="https://api.openverse.org/v1/images/"
 
 def main():
     reports=[]
     for phrase in QUERIES:
         params={"q":phrase,"license":"cc0","category":"photograph",
-                "page_size":"20","source":"stocksnap,wordpress"}
+                "page_size":"20","source":"wordpress"}
         url=API+"?"+urlencode(params)
         try:
             with urlopen(Request(url,headers={"User-Agent":
@@ -28,7 +28,7 @@ def main():
             items=payload.get("results") or []
             reports.append({
                 "query":phrase,"count":payload.get("result_count"),
-                "source":"stocksnap,wordpress","retrieved":len(items),
+                "source":"wordpress","retrieved":len(items),
                 "examples":[{
                     "title":str(x.get("title") or "")[:85],
                     "license":x.get("license"),

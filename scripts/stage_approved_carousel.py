@@ -79,10 +79,25 @@ def validate_batch(batch: dict) -> list[tuple[Path, str]]:
     return result
 
 
+def approved_publish_at(config: dict, target_date: str) -> str:
+    """Use selected audience window only when researched for this date; 19h is fallback."""
+    policy = (config.get("cadence") or {}).get("time_policy") or {}
+    fallback = str(policy.get("fallback_slot") or "19:00")
+    candidates = set(str(v) for v in policy.get("candidate_windows") or [])
+    chosen = str(policy.get("current_slot") or "")
+    if policy.get("selected_for_date") != target_date or chosen not in candidates:
+        chosen = fallback
+    target = datetime.fromisoformat(f"{target_date}T{chosen}:00-03:00")
+    if target.utcoffset().total_seconds() != -10800:
+        raise ValueError("Fuso horário de publicação inesperado.")
+    return target.isoformat()
+
+
 def stage() -> int:
     batch = load_json(BATCH_PATH, {})
     images = validate_batch(batch)
     config = load_config()
+    publish_at = approved_publish_at(config, batch["date"])
     post_id = batch["post_id"]
     caption = batch["caption"].strip()
     caption_fingerprint = hashlib.sha256(" ".join(caption.lower().split()).encode("utf-8")).hexdigest()[:16]
@@ -93,7 +108,7 @@ def stage() -> int:
     if DRY_RUN:
         print("DRY_RUN: no Cloudinary uploads, Instagram writes or state changes.")
         return 0
-    # Already-staged media must remain available when the 19:00 publisher executes.
+    # Already-staged media remains idempotent; never re-upload after approval.
     current_queue = load_json(QUEUE_PATH, {"posts": []})
     already = [p for p in current_queue.get("posts", []) if p.get("id") == post_id]
     if len(already) == 1 and already[0].get("status") == "READY_USER_APPROVED":
@@ -104,8 +119,8 @@ def stage() -> int:
     if now.date().isoformat() != batch["date"]:
         print("Historical/future approval batch: no staging needed on this date.")
         return 0
-    if now.hour >= 19:
-        print("BATCH_NOT_ELIGIBLE: 19h reached without approved staging.", file=sys.stderr)
+    if now >= datetime.fromisoformat(publish_at):
+        print("BATCH_NOT_ELIGIBLE: janela adaptativa alcançada sem staging aprovado.", file=sys.stderr)
         return 1
 
     ledger = load_json(PUBLISHED_PATH, {"published": {}})
@@ -178,7 +193,7 @@ def stage() -> int:
     }
     new_post = {
         "id": post_id, "enabled": True, "status": "READY_USER_APPROVED",
-        "publish_at": f"{batch['date']}T19:00:00-03:00",
+        "publish_at": publish_at,
         "media_type": "CAROUSEL", "image_url": urls[0],
         "media_items": urls, "caption": caption, "editorial": editorial,
         "visual_approval": "APPROVED_BY_USER",
@@ -215,7 +230,7 @@ def stage() -> int:
     save_json(archive, manifest)
     if refresh:
         save_json(REFRESH_PATH, refresh)
-    print(f"PREMIUM_STAGED: {post_id} / 6 slides / 1 caption / ready for 19:00, NOT published.")
+    print(f"PREMIUM_STAGED: {post_id} / 6 slides / 1 caption / ready for {publish_at}, NOT published.")
     return 0
 
 

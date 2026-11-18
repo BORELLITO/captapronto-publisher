@@ -135,6 +135,25 @@ def main() -> int:
         "recent_media": report["recent_media"][:10],
         "warnings": report["warnings"],
     }, ensure_ascii=False))
+    if os.getenv("REQUIRE_EMPTY_TODAY", "false").lower() in {"1", "true", "yes"}:
+        today = datetime.now(LOCAL_TZ).date()
+        if not report["diagnostic_complete"]:
+            print("REFRESH_BLOCKED: sem leitura conclusiva da conta ou do feed.")
+            return 2
+        if report["permissions"].get("instagram_content_publish") != "granted":
+            print("REFRESH_BLOCKED: permissão de publicação não confirmada.")
+            return 2
+        for item in report["recent_media"]:
+            stamp = item.get("timestamp", "")
+            try:
+                post_date = datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(LOCAL_TZ).date()
+            except (TypeError, ValueError):
+                print("REFRESH_BLOCKED: feed contém data não verificável.")
+                return 2
+            if post_date == today:
+                print("REFRESH_BLOCKED: Instagram já tem publicação nesta data.")
+                return 2
+        print("REFRESH_PREFLIGHT_OK: feed conferido, nenhuma publicação nesta data.")
     return 0
 
 

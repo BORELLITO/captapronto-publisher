@@ -21,11 +21,12 @@ EDITORIAL_STATE_PATH = ROOT / os.getenv('EDITORIAL_STATE_PATH', 'content/editori
 PUBLISHED_STATE_PATH = ROOT / os.getenv('PUBLISHED_STATE_PATH', 'state/published.json')
 MEDIA_REGISTRY_PATH = ROOT / os.getenv('MEDIA_REGISTRY_PATH', 'content/media_registry.json')
 DRY_RUN = os.getenv('CONTENT_ENGINE_DRY_RUN', 'false').lower() in {'1', 'true', 'yes'}
-REGENERATE_POST_ID = os.getenv('REGENERATE_POST_ID', '').strip()
+REGENERATE_POST_ID = os.getenv('REGENERATE_POST_ID', '').strip() or os.getenv('AUTO_REFRESH_POST_ID', '').strip()
 REGENERATE_BLUEPRINT_ID = os.getenv('REGENERATE_BLUEPRINT_ID', '').strip()
 REGENERATE_ASSET_ID = os.getenv('REGENERATE_ASSET_ID', '').strip()
 REGENERATE_SEQUENCE = os.getenv('REGENERATE_SEQUENCE', '').strip()
 REGENERATE_MEDIA_TYPE = os.getenv('REGENERATE_MEDIA_TYPE', '').strip().upper()
+REFRESH_UNPUBLISHED_ONLY = (os.getenv('REFRESH_UNPUBLISHED_ONLY', 'false').lower() in {'1', 'true', 'yes'} or os.getenv('AUTO_REFRESH_REQUEST') == '1')
 TIMEZONE = ZoneInfo('America/Sao_Paulo')
 
 
@@ -52,7 +53,13 @@ BLUEPRINTS = [
     {'id': 'street-03', 'pillar': 'rua', 'format': 'observacao', 'stage': 'clareza', 'headline': 'A OPORTUNIDADE NÃO VEM COM PLACA.', 'body': 'Ela aparece nos detalhes que quase todo mundo atravessa sem notar.', 'turn': 'O captador atento transforma observação em conversa — antes que o imóvel vire anúncio.', 'hashtags': ['#captaçãodeimóveis', '#rotinadecaptador', '#mercadoimobiliário', '#metodocaptapronto'], 'emoji': '🔍', 'visual_family': 'objeto'},
     {'id': 'ebook-01', 'pillar': 'metodo', 'format': 'impacto', 'stage': 'clareza', 'headline': 'UM MÉTODO CABE NA SUA ROTINA.', 'body': 'Você não precisa complicar para começar a captar melhor.', 'turn': 'Precisa de uma estrutura simples o bastante para usar no celular e forte o bastante para sustentar a conversa.', 'hashtags': ['#captaçãodeimóveis', '#organização', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '📱', 'visual_family': 'tipografico'},
     {'id': 'owner-01', 'pillar': 'posicionamento', 'format': 'reflexao', 'stage': 'desejo', 'headline': 'CONFIANÇA SE CONSTRÓI ANTES DA CHAVE.', 'body': 'O proprietário percebe quando você chega preparado.', 'turn': 'Clareza, presença e acompanhamento valem mais do que uma promessa bonita.', 'hashtags': ['#posicionamentoprofissional', '#captaçãodeimóveis', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '🔑', 'visual_family': 'editorial'},
-    {'id': 'followup-01', 'pillar': 'pratica', 'format': 'contraste', 'stage': 'ação', 'headline': 'FOLLOW-UP NÃO É COBRANÇA.', 'body': 'É cuidado com o próximo passo da conversa.', 'turn': 'Quando existe contexto, acompanhar deixa de parecer insistência e passa a transmitir profissionalismo.', 'hashtags': ['#captaçãodeimóveis', '#relacionamento', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '↩️', 'visual_family': 'documental'},
+    {'id': 'followup-01', 'pillar': 'pratica', 'format': 'contraste', 'stage': 'ação', 'headline': 'FOLLOW-UP NÃO É COBRANÇA.', 'body': 'É cuidado com o próximo passo da conversa.', 'turn': 'Quando existe contexto, acompanhar deixa de parecer insistência e passa a transmitir profissionalismo.', 'hashtags': ['#captaçãodeimóveis', '#relacionamento', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '↩️', 'visual_family': 'documental', 'caption_intro': 'Acompanhar uma conversa não significa pressionar por resposta.', 'carousel_slides': [
+        {'eyebrow': 'CONTEXTO', 'headline': 'UM RETORNO PODE SER CUIDADO.', 'body': 'A conversa continua melhor quando você lembra do que foi importante para o proprietário.'},
+        {'eyebrow': 'O EQUÍVOCO', 'headline': 'COBRAR NÃO É ACOMPANHAR.', 'body': 'Uma mensagem sem contexto pode soar como pressão.'},
+        {'eyebrow': 'A DIFERENÇA', 'headline': 'O CONTEXTO MUDA O TOM.', 'body': 'Retomar uma condição mencionada pelo proprietário demonstra atenção.'},
+        {'eyebrow': 'A VIRADA', 'headline': 'PRESENÇA, NÃO INSISTÊNCIA.', 'body': 'Respeite o tempo do outro sem desaparecer da conversa.'},
+        {'eyebrow': 'PRÓXIMO PASSO', 'headline': 'CLAREZA EM CADA CONTATO.', 'body': 'Conheça o CAPTAPRONTO. Link na bio.'},
+    ]},
     {'id': 'fieldnote-01', 'pillar': 'rua', 'format': 'cena', 'stage': 'identificação', 'headline': 'OBSERVAR É UMA FORMA DE PROSPECTAR.', 'body': 'A rua não entrega apenas imóveis; ela entrega mudanças.', 'turn': 'Registre os sinais, entenda o contexto e escolha melhor quando iniciar a conversa.', 'hashtags': ['#captaçãodeimóveis', '#observação', '#rotinadecaptador', '#metodocaptapronto'], 'emoji': '📓', 'visual_family': 'objeto'},
     {'id': 'conversion-01', 'pillar': 'preparacao', 'format': 'reflexao', 'stage': 'ação', 'headline': 'A ORGANIZAÇÃO APARECE NA CONVERSA.', 'body': 'Ela aparece no que você pergunta, registra e retoma.', 'turn': 'O CAPTAPRONTO foi pensado para transformar intenção em uma rotina de captação mais clara.', 'hashtags': ['#captaçãodeimóveis', '#preparaçãoprofissional', '#captadordeimóveis', '#metodocaptapronto'], 'emoji': '✅', 'visual_family': 'editorial'},
 ]
@@ -163,7 +170,8 @@ def slot_target(now_local: datetime, slots: list[str], requested: str | None = N
 
 
 def build_caption(blueprint: dict[str, Any], cta: str) -> str:
-    return (f"{blueprint['body']}\n\n"
+    intro = str(blueprint.get('caption_intro') or blueprint['body']).strip()
+    return (f"{intro}\n\n"
             f"{blueprint['turn']}\n\n"
             f"{cta}\n\n"
             f"{' '.join(blueprint['hashtags'][:6])}")
@@ -436,10 +444,29 @@ def main() -> int:
         state = load_json(EDITORIAL_STATE_PATH, {'sequence': 0, 'history': []})
         published = load_json(PUBLISHED_STATE_PATH, {'published': {}})
         if REGENERATE_POST_ID and not DRY_RUN:
-            raise EngineError(
-                'Substituição de postagem publicada bloqueada até reconciliação real da Meta. '
-                'Não apagar ledger nem excluir mídia automaticamente; validar remoção e criar uma nova operação segura.'
-            )
+            if not REFRESH_UNPUBLISHED_ONLY or os.getenv('REFRESH_PREFLIGHT_OK') != '1':
+                raise EngineError('Substituição destrutiva bloqueada. Apenas refresh de arte ainda não publicada com preflight Meta aprovado.')
+            if REGENERATE_POST_ID in published.get('published', {}):
+                raise EngineError('Refresh bloqueado: post já consta como publicado.')
+            previous_cycle = load_json(CYCLE_RESET_PATH, {})
+            old_id = str(((previous_cycle.get('publisher_state') or {}).get('last_published') or {}).get('post_id') or '')
+            if REGENERATE_POST_ID == old_id:
+                raise EngineError('Refresh bloqueado: ID consta no histórico do ciclo como publicado.')
+            queued = next((item for item in queue.get('posts', []) if item.get('id') == REGENERATE_POST_ID), None)
+            now_local = datetime.now(timezone.utc).astimezone(TIMEZONE)
+            scheduled = str((queued or {}).get('publish_at') or '')
+            try:
+                target_time = datetime.fromisoformat(scheduled)
+            except (TypeError, ValueError):
+                raise EngineError('Refresh exige uma publicação existente com horário válido.')
+            if not queued or not queued.get('enabled', True) or target_time.tzinfo is None:
+                raise EngineError('Refresh exige item canônico pendente e habilitado.')
+            if target_time.astimezone(TIMEZONE).date() != now_local.date() or now_local >= target_time.astimezone(TIMEZONE):
+                raise EngineError('Refresh só é permitido antes do horário do post do dia atual.')
+            if not is_canonical_post(queued):
+                raise EngineError('Refresh só é permitido em item canônico da fila.')
+            if os.getenv('REPLACE_REMOTE_ID'):
+                raise EngineError('Refresh de arte nunca pode excluir publicação remota.')
         if REGENERATE_POST_ID:
             replacement = next((item for item in queue.get('posts', []) if str(item.get('id', '')).strip() == REGENERATE_POST_ID), None)
             if replacement is None:
@@ -508,6 +535,14 @@ def main() -> int:
         })
         save_json(QUEUE_PATH, queue)
         save_json(EDITORIAL_STATE_PATH, state)
+        if REFRESH_UNPUBLISHED_ONLY and REGENERATE_POST_ID:
+            request_path = ROOT / 'content' / 'refresh_request.json'
+            refresh = load_json(request_path, {})
+            if refresh.get('post_id') == REGENERATE_POST_ID and refresh.get('status') == 'PENDING':
+                refresh['status'] = 'COMPLETED'
+                refresh['completed_at'] = datetime.now(TIMEZONE).isoformat()
+                refresh['new_visual_fingerprint'] = post['editorial']['visual_fingerprint']
+                save_json(request_path, refresh)
         print(f"Criado: {post['id']} | {post['editorial']['pillar']} | {post['editorial']['format']} | deterministic-visual-engine")
         return 0
     except (EngineError, KeyError, TypeError, ValueError) as exc:

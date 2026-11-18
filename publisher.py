@@ -350,6 +350,9 @@ def assert_no_existing_publication_today(ig_id: str, local_today, ledger: dict[s
 def main() -> int:
     lock = None
     try:
+        if os.getenv('AUTO_REFRESH_REQUEST') == '1':
+            print('REFRESH_ONLY: publicação remota deliberadamente desativada nesta execução.')
+            return 0
         lock = acquire_lock()
         queue = load_json(QUEUE_PATH, {'posts': []})
         state = load_json(STATE_PATH, {'published': {}})

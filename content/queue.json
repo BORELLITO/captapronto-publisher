@@ -2,7 +2,7 @@
   "posts": [
     {
       "id": "captapronto-2026-11-17-001",
-      "enabled": true,
+      "enabled": false,
       "publish_at": "2026-11-17T19:00:00-03:00",
       "media_type": "IMAGE",
       "image_url": "https://res.cloudinary.com/ka94rkzi/image/upload/v1794935713/captapronto/covers/captapronto-2026-11-17-001/el31vlx7y5jiesp2c9bl.png",
@@ -40,7 +40,9 @@
         "visual_fingerprint": "captapronto-2026-11-17-001:46:conversa-comeca-antes-v1:5",
         "caption_fingerprint": "b500b3926ee3ccb0",
         "generated_by": "deterministic-visual-engine"
-      }
+      },
+      "status": "CANCELED_NOT_PUBLISHED",
+      "cancellation_reason": "User rejected 17/11 creative; Meta replacement did not publish. Remote account checked on 18/11 and no 17/11 post remained."
     },
     {
       "id": "captapronto-2026-11-18-001",

@@ -133,6 +133,89 @@ class PublicationSafetyTests(unittest.TestCase):
                 publisher.assert_no_existing_publication_today("ig-id", today.date(), {})
             api_mock.assert_called_once()
 
+    def test_official_brand_icon_and_dynamic_slide_rendering(self):
+        from carousel_renderer import _official_brand_icon, _render_slide
+        from content_engine import BLUEPRINTS
+
+        icon = _official_brand_icon()
+        self.assertEqual(icon.size, (64, 64))
+        self.assertEqual(icon.mode, "RGBA")
+        self.assertEqual(icon.getpixel((0, 0))[3], 0)
+        blueprint = next(item for item in BLUEPRINTS if item["id"] == "followup-01")
+        self.assertEqual(len(blueprint["carousel_slides"]), 5)
+        frames = []
+        for index in range(1, 6):
+            slide = _render_slide(index, 6, blueprint, "Conheça o CAPTAPRONTO. Link na bio ✅", variant=1)
+            self.assertEqual(slide.size, (2160, 2700))
+            frames.append(slide.getpixel((165, 245)))
+        self.assertEqual(len(frames), 5)
+
+    def test_followup_caption_has_independent_complete_opening(self):
+        from content_engine import BLUEPRINTS, build_caption
+
+        blueprint = next(item for item in BLUEPRINTS if item["id"] == "followup-01")
+        caption = build_caption(blueprint, "Conheça o CAPTAPRONTO. Link na bio ✅")
+        self.assertTrue(caption.startswith("Acompanhar uma conversa não significa"))
+        self.assertNotEqual(caption.split("\n\n")[0], blueprint["headline"])
+        self.assertLessEqual(len(caption.split("\n\n")), 5)
+
+    def test_renderer_contains_no_legacy_pagination(self):
+        from pathlib import Path
+
+        renderer = (Path(__file__).resolve().parents[1] /
+                    "carousel_renderer.py").read_text(encoding="utf-8")
+        self.assertNotIn("number:02d", renderer)
+        self.assertNotIn("_footer(draw,", renderer)
+        self.assertIn("brand_avatar.png.b64", renderer)
+
+    def test_live_refresh_without_meta_preflight_cannot_mutate(self):
+        with (
+            patch.object(content_engine, "REGENERATE_POST_ID", "captapronto-2026-11-18-001"),
+            patch.object(content_engine, "REFRESH_UNPUBLISHED_ONLY", True),
+            patch.object(content_engine, "DRY_RUN", False),
+            patch.dict("os.environ", {"REFRESH_PREFLIGHT_OK": ""}),
+            patch.object(content_engine, "load_config", return_value={}),
+            patch.object(content_engine, "load_json", side_effect=[
+                {"posts": [{"id": "captapronto-2026-11-18-001"}]},
+                {"sequence": 48, "history": []},
+                {"published": {}},
+            ]),
+            patch.object(content_engine, "save_json") as save_json,
+        ):
+            self.assertEqual(content_engine.main(), 1)
+            save_json.assert_not_called()
+
+    def test_refresh_workflow_never_runs_publisher(self):
+        from pathlib import Path
+
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn("refresh_unpublished_post_id", workflow)
+        self.assertIn("inputs.refresh_unpublished_post_id == ''", workflow)
+        self.assertIn("REFRESH_PREFLIGHT_OK=1", workflow)
+        self.assertIn('REQUIRE_EMPTY_TODAY: "true"', workflow)
+
+    def test_scheduled_refresh_never_calls_publisher(self):
+        with (
+            patch.dict("os.environ", {"AUTO_REFRESH_REQUEST": "1"}),
+            patch.object(publisher, "acquire_lock") as lock_mock,
+            patch.object(publisher, "api") as api_mock,
+        ):
+            self.assertEqual(publisher.main(), 0)
+            lock_mock.assert_not_called()
+            api_mock.assert_not_called()
+
+    def test_scheduled_refresh_is_gated_by_meta_read_only_preflight(self):
+        from pathlib import Path
+
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn("AUTO_REFRESH_REQUEST=1", workflow)
+        self.assertIn("REQUIRE_EMPTY_TODAY", workflow)
+        self.assertIn("subprocess.run(['python', 'scripts/meta_preflight.py']", workflow)
+        self.assertIn("REFRESH_PREFLIGHT_OK=1", workflow)
+        self.assertIn("if now.hour >= 19:", workflow)
+
     def test_missing_publish_id_retains_inflight(self):
         inflight = {}
         post = {"id": "test", "image_url": "https://example.com/image.png",

@@ -156,8 +156,8 @@ class PublicationSafetyTests(unittest.TestCase):
         blueprint = next(item for item in BLUEPRINTS if item["id"] == "followup-01")
         caption = build_caption(blueprint, "Conheça o CAPTAPRONTO. Link na bio ✅")
         self.assertTrue(caption.startswith("Acompanhar uma conversa não significa"))
-        self.assertNotEqual(caption.split("\\n\\n")[0], blueprint["headline"])
-        self.assertLessEqual(len(caption.split("\\n\\n")), 5)
+        self.assertNotEqual(caption.split("\n\n")[0], blueprint["headline"])
+        self.assertLessEqual(len(caption.split("\n\n")), 5)
 
     def test_renderer_contains_no_legacy_pagination(self):
         from pathlib import Path

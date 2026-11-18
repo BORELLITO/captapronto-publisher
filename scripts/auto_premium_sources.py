@@ -1,0 +1,161 @@
+"""Find original-looking reference photography with independently verifiable reuse rights.
+
+This module never publishes anything. Source rights must be verified BEFORE download.
+Only CC0 / documented public-domain sources are allowed. Never assert that a
+photograph depicts the actual client, property, neighborhood or a Brazilian town.
+"""
+from __future__ import annotations
+
+import hashlib
+import html
+import io
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlparse
+from urllib.request import Request, urlopen
+
+from PIL import Image, ImageOps
+
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+# Wikimedia requires an identifiable User-Agent, not Python's default agent.
+USER_AGENT = ("CaptaProntoPublisher/1.0 (+https://github.com/BORELLITO/captapronto-publisher; "
+              "licensed-educational-illustrations; automated-request-rate-low)")
+MAX_DOWNLOAD_BYTES = 16_000_000
+SEARCH_TERMS = {
+    "rua": ["urban architecture facade details", "residential house entrance architecture", "building front door"],
+    "comportamento": ["house entrance door architecture", "notebook desk pen", "building details"],
+    "erros": ["architecture entrance detail", "notebook pencil paper", "wooden door architecture"],
+    "preparacao": ["notebook pen desk photography", "city street buildings", "architecture window facade"],
+    "posicionamento": ["notebook desk stationery", "modern residential architecture", "building doorway detail"],
+    "metodo": ["stationery notebook pen", "city residential street", "architecture building entrance"],
+    "pratica": ["architecture residential building", "office notebook pencil", "wood door architectural detail"],
+}
+DEFAULT_TERMS = ["architectural building details", "notebook pen desk"]
+
+
+class AssetSourceError(RuntimeError):
+    pass
+
+
+def fetch_json(url: str, params: dict) -> dict:
+    query = urlencode(params)
+    req = Request(f"{url}?{query}", headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    with urlopen(req, timeout=22) as response:
+        payload = response.read(2_000_001)
+    if len(payload) > 2_000_000:
+        raise AssetSourceError("Wikimedia API returned excessive metadata.")
+    return json.loads(payload.decode("utf-8"))
+
+
+def clean_text(raw: str, max_chars: int = 120) -> str:
+    no_html = re.sub(r"<[^>]*>", " ", str(raw or ""))
+    no_entities = html.unescape(no_html)
+    normalized = re.sub(r"\s+", " ", no_entities).strip()
+    normalized = re.sub(r"[\x00-\x1f\x7f]", "", normalized)
+    return normalized[:max_chars] or "Autor não indicado"
+
+
+def license_allowed(ext: dict) -> bool:
+    short = clean_text((ext.get("LicenseShortName") or {}).get("value", "")).upper()
+    uri = str((ext.get("LicenseUrl") or {}).get("value", ""))
+    copyright_flag = str((ext.get("Copyrighted") or {}).get("value", "")).lower()
+    if short in {"CC0", "CC0 1.0"} and uri.startswith("https://creativecommons.org/publicdomain/zero/1.0"):
+        return True
+    if short in {"PUBLIC DOMAIN", "PD", "PD-SELF"} and copyright_flag in {"false", "0"}:
+        return True
+    return False
+
+
+def candidate_from_api(page: dict, disallowed: set[str]) -> dict | None:
+    info = (page.get("imageinfo") or [None])[0] or {}
+    meta = info.get("extmetadata") or {}
+    title = str(page.get("title") or "")
+    if not title.startswith("File:") or not title.lower().endswith((".jpg", ".jpeg")):
+        return None
+    if not license_allowed(meta):
+        return None
+    if int(info.get("width") or 0) < 1500 or int(info.get("height") or 0) < 1000:
+        return None
+    if info.get("mime") != "image/jpeg":
+        return None
+    # Exclude deliberate photographs of people, ads, brand marks and unfit media.
+    if any(x in title.lower() for x in (
+        "portrait", "selfie", "people", "person", "wedding", "woman", "man ",
+        "police", "soldier", "child", "face", "crowd", "poster", "logo", "banner",
+        "advertisement", "screenshot", "watermark", "album", "newspaper",
+    )):
+        return None
+    sha1 = str(info.get("sha1") or "").lower()
+    if not re.fullmatch("[0-9a-f]{40}", sha1) or sha1 in disallowed:
+        return None
+    url = str(info.get("thumburl") or info.get("url") or "")
+    if urlparse(url).scheme != "https" or urlparse(url).netloc != "upload.wikimedia.org":
+        return None
+    attribution = clean_text((meta.get("Artist") or {}).get("value") or "", 100)
+    source = "https://commons.wikimedia.org/wiki/" + title.replace(" ", "_")
+    license_name = clean_text((meta.get("LicenseShortName") or {}).get("value") or "", 40)
+    return {
+        "id": sha1,
+        "title": clean_text(title[5:], 100),
+        "source_page": source,
+        "download_url": url,
+        "width": int(info["width"]),
+        "height": int(info["height"]),
+        "license_name": license_name,
+        "license_url": str((meta.get("LicenseUrl") or {}).get("value") or ""),
+        "artist": attribution,
+        "provider": "Wikimedia Commons",
+    }
+
+
+def search_sources(terms: list[str], blocked: set[str], required: int, date_key: str,
+                   fetcher=fetch_json) -> list[dict]:
+    """Single bounded Wikimedia session, seeded selection, no paid API keys."""
+    found: dict[str, dict] = {}
+    for term in terms:
+        try:
+            result = fetcher(COMMONS_API, {
+                "action": "query", "format": "json", "formatversion": "2",
+                "generator": "search", "gsrsearch": term + " filetype:bitmap",
+                "gsrnamespace": 6, "gsrlimit": 40,
+                "prop": "imageinfo",
+                "iiprop": "url|size|mime|sha1|extmetadata",
+                "iiurlwidth": 2400, "iiextmetadatafilter": "LicenseShortName|LicenseUrl|Artist|Copyrighted",
+            })
+        except (HTTPError, URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError):
+            continue
+        for page in (result.get("query") or {}).get("pages") or []:
+            candidate = candidate_from_api(page, blocked)
+            if candidate:
+                found[candidate["id"]] = candidate
+        if len(found) >= required * 6:
+            break
+    if len(found) < required:
+        raise AssetSourceError("Sem fotos CC0/domínio público suficientes e inéditas; não publicar.")
+    # Stable daily rotation without relying on API result ordering.
+    choices = sorted(found.values(), key=lambda item: hashlib.sha256(
+        f"{date_key}:{item['id']}".encode("utf-8")
+    ).hexdigest())
+    return choices[:required]
+
+
+def download_photograph(source: dict, opener=urlopen) -> Image.Image:
+    url = source["download_url"]
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.netloc != "upload.wikimedia.org":
+        raise AssetSourceError("Origem fotográfica não autorizada.")
+    req = Request(url, headers={"User-Agent": USER_AGENT})
+    with opener(req, timeout=42) as response:
+        data = response.read(MAX_DOWNLOAD_BYTES + 1)
+    if not data or len(data) > MAX_DOWNLOAD_BYTES:
+        raise AssetSourceError("Arquivo remoto ausente ou demasiado grande.")
+    image = Image.open(io.BytesIO(data))
+    if image.format != "JPEG":
+        raise AssetSourceError("Fonte remota não é JPEG real.")
+    image = ImageOps.exif_transpose(image).convert("RGB")
+    if min(image.size) < 950:
+        raise AssetSourceError("Imagem de origem com detalhe insuficiente.")
+    return image

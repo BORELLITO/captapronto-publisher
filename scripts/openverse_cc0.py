@@ -42,6 +42,8 @@ UNSUITABLE_WORDS = (
     "padlock", "security lock", "old wood door", "lisbon", "portugal",
     "computer screen", "computer monitor", "coding", "programming",
     "two monitors", "workstation", "office laptop",
+    "elevator", "lift door", "push", "pull sign", "commercial glass door",
+    "storefront door",
 )
 QUERY_FAMILIES = {
     "house": ("house", "home", "residential building", "residential street", "facade", "façade"),

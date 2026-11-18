@@ -176,7 +176,7 @@ def search_sources(terms: list[str], blocked: set[str], required: int, date_key:
         if len(found) >= required * 6:
             break
     if len(found) < required:
-        raise AssetSourceError("Sem fotos CC0/domínio público suficientes e inéditas; não publicar.")
+        raise AssetSourceError("Sem fotografias relevantes com licença permitida em quantidade suficiente; não publicar.")
     # Stable daily rotation without relying on API result ordering.
     choices = sorted(found.values(), key=lambda item: hashlib.sha256(
         f"{date_key}:{item['id']}".encode("utf-8")

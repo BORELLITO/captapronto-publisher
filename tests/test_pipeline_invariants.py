@@ -1,0 +1,145 @@
+"""Regressions for the real post lifecycle: prepare -> verify Meta -> consume sequence."""
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import date, datetime
+from pathlib import Path
+from unittest import TestCase
+from unittest.mock import patch
+
+import publisher
+from scripts import stage_approved_carousel as premium
+from scripts.editorial_brief import next_available_day, effective_editorial_state
+
+
+class PipelineInvariants(TestCase):
+    def test_open_day_skips_multiple_occupied_dates_and_respects_bound(self):
+        first = date(2026, 11, 19)
+        queue = {"posts": [{"id": "captapronto-2026-11-19-001"}]}
+        published = {"published": {"captapronto-2026-11-20-001": {}}}
+        self.assertEqual(next_available_day(first, queue, published), date(2026, 11, 21))
+        full = {"posts": [
+            {"id": f"captapronto-2026-11-{day:02d}-001"}
+            for day in range(19, 24)
+        ]}
+        self.assertIsNone(next_available_day(first, full, {"published": {}}, horizon_days=5))
+
+    def test_repair_uses_only_remote_verified_records(self):
+        post_id = "captapronto-2026-11-19-001"
+        queue = {"posts": [{"id": post_id, "editorial": {
+            "sequence": 48, "topic_id": "parceria-corretor",
+            "visual_fingerprint": "approved-art-sha256:abc",
+        }}]}
+        baseline = {"sequence": 48, "history": []}
+        prepared_only = effective_editorial_state(baseline, queue, {"published": {}})
+        self.assertEqual(prepared_only["sequence"], 48)
+        self.assertEqual(prepared_only["history"], [])
+        not_verified = effective_editorial_state(
+            baseline, queue, {"published": {post_id: {"verified": False}}}
+        )
+        self.assertEqual(not_verified["sequence"], 48)
+        recovered = effective_editorial_state(
+            baseline, queue, {"published": {post_id: {"verified": True}}}
+        )
+        self.assertEqual(recovered["sequence"], 49)
+        self.assertEqual(recovered["history"][-1]["id"], post_id)
+        self.assertEqual(len(effective_editorial_state(
+            recovered, queue, {"published": {post_id: {"verified": True}}}
+        )["history"]), 1)
+        self.assertEqual(baseline["history"], [])
+
+    def test_new_single_post_stages_without_advancing_sequence_or_fake_drive_backup(self):
+        batch = {
+            "date": "2026-11-19",
+            "post_id": "captapronto-2026-11-19-001",
+            "batch_id": "CAPTAPRONTO-PREMIUM-2026-11-19-V1",
+            "media_type": "IMAGE",
+            "expected_sequence": 48,
+            "caption": ("Registre somente o que você verificou.\n\n"
+                        "Um fato é mais útil que uma suposição.\n\n"
+                        "Conheça o CAPTAPRONTO. Link na bio ✅\n\n"
+                        "#captaçãodeimóveis #metodocaptapronto"),
+            "editorial": {"topic_id": "parceria-corretor", "layout_id": "material-macro",
+                          "series_id": "duas-leituras", "pillar": "posicionamento",
+                          "objective": "share", "blueprint_id": "individual-01",
+                          "visual_family": "editorial"},
+        }
+        original = premium.load_json
+        writes = {}
+
+        def fixture(path, default):
+            if path == premium.BATCH_PATH:
+                return deepcopy(batch)
+            if path == premium.QUEUE_PATH:
+                return {"posts": []}
+            if path == premium.PUBLISHED_PATH:
+                return {"published": {}}
+            if path == premium.INFLIGHT_PATH:
+                return {"inflight": {}}
+            if path == premium.REGISTRY_PATH:
+                return {"items": []}
+            if path == premium.EDITORIAL_PATH:
+                return {"sequence": 48, "history": []}
+            if path == premium.REFRESH_PATH:
+                return {}
+            return original(path, default)
+
+        with (
+            patch.object(premium, "DRY_RUN", False),
+            patch.object(premium, "datetime") as clock,
+            patch.object(premium, "batch_path_for_date", return_value=premium.BATCH_PATH),
+            patch.object(premium, "load_json", side_effect=fixture),
+            patch.object(premium, "validate_batch", return_value=[(Path("slide_01.jpg"), "a" * 64)]),
+            patch.object(premium, "save_json", side_effect=lambda p, obj: writes.update({str(p): deepcopy(obj)})),
+            patch("publisher.resolve_instagram_user", return_value=("ig-verified", "metodocaptapronto")),
+            patch("publisher.assert_no_existing_publication_today"),
+            patch("carousel_renderer._upload", return_value="https://res.cloudinary.com/demo/approved.jpg"),
+        ):
+            clock.now.return_value = datetime.fromisoformat("2026-11-19T10:00:00-03:00")
+            self.assertEqual(premium.stage(), 0)
+
+        self.assertFalse(any(p.endswith("content/editorial_state.json") for p in writes))
+        queue = next(v for p, v in writes.items() if p.endswith("content/queue.json"))
+        post = queue["posts"][0]
+        self.assertEqual(post["media_type"], "IMAGE")
+        self.assertEqual(post["editorial"]["sequence"], 48)
+        archive = next(v for p, v in writes.items() if p.endswith("/manifest.json"))
+        self.assertEqual(archive["drive_sync_status"], "NOT_CONFIGURED")
+        self.assertIsNone(archive["drive_backup_folder_id"])
+        self.assertEqual(archive["status"], "PREPARED")
+        self.assertNotIn("public_url", archive)
+
+    def test_confirmed_publication_advances_sequence_and_keeps_audit_order(self):
+        post_id = "captapronto-2026-11-19-001"
+        post = {"id": post_id, "publish_at": "2026-11-19T19:00:00-03:00",
+                "editorial": {"sequence": 48, "topic_id": "parceria-corretor",
+                              "layout_id": "material-macro",
+                              "visual_fingerprint": "approved-art-sha256:test"}}
+        proof = {"id": "180000000000", "permalink": "https://www.instagram.com/p/mock/",
+                 "timestamp": "2026-11-19T19:00:42-03:00"}
+        saved = []
+        def load_fixture(path, default):
+            if path == publisher.EDITORIAL_STATE_PATH:
+                return {"sequence": 48, "history": [{"id": "previous", "sequence": 47}]}
+            if str(path).endswith("/manifest.json"):
+                return {"post_id": post_id, "status": "PREPARED"}
+            return deepcopy(default)
+        with (
+            patch.object(publisher, "save_json",
+                         side_effect=lambda path, data: saved.append((path, deepcopy(data)))),
+            patch.object(publisher, "load_json", side_effect=load_fixture),
+            patch.dict(publisher.os.environ, {"GITHUB_OUTPUT": ""}),
+        ):
+            state = {"published": {}}
+            inflight = {post_id: {"status": "VERIFY_PENDING"}}
+            publisher.finalize_verified_publication(post, proof, state, inflight, "metodocaptapronto")
+
+        saved_paths = [path for path, _ in saved]
+        self.assertEqual(saved_paths[0], publisher.STATE_PATH)
+        self.assertTrue(str(saved_paths[1]).endswith("/manifest.json"))
+        self.assertEqual(saved_paths[2], publisher.EDITORIAL_STATE_PATH)
+        editorial = saved[2][1]
+        self.assertEqual(editorial["sequence"], 49)
+        self.assertEqual(editorial["history"][-1]["topic_id"], "parceria-corretor")
+        self.assertEqual(saved[-1][1]["inflight"], {})
+        self.assertTrue(state["published"][post_id]["verified"])

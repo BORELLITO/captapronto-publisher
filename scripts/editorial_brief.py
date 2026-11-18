@@ -130,6 +130,52 @@ def make_brief(day: date, state: dict, queue: dict, published: dict, config: dic
     }
 
 
+def effective_editorial_state(state: dict, queue: dict, ledger: dict) -> dict:
+    """Rebuild missing editorial progress from *verified* remote publications only.
+
+    No filesystem writes here. This repairs an interrupted ledger-first publish
+    without ever treating staged or rejected material as published.
+    """
+    effective = dict(state)
+    history = list(effective.get("history") or [])
+    known = {str(item.get("id")) for item in history}
+    sequence = effective.get("sequence")
+    if type(sequence) is not int or sequence < 0:
+        raise ValueError("Sequência editorial inválida.")
+    verified = {
+        str(post_id) for post_id, data in (ledger.get("published") or {}).items()
+        if isinstance(data, dict) and data.get("verified") is True
+    }
+    matches = []
+    for post in queue.get("posts", []):
+        if not isinstance(post, dict) or str(post.get("id")) not in verified:
+            continue
+        editorial = post.get("editorial") or {}
+        number = editorial.get("sequence")
+        if type(number) is int and number >= 0:
+            matches.append((number, str(post["id"]), editorial))
+    for number, post_id, editorial in sorted(matches):
+        sequence = max(sequence, number + 1)
+        if post_id not in known:
+            history.append({"id": post_id, **editorial})
+            known.add(post_id)
+    effective["sequence"] = sequence
+    effective["history"] = history
+    return effective
+
+
+def next_available_day(today: date, queue: dict, published: dict, horizon_days: int = 31) -> date | None:
+    """Choose a free calendar date without consuming a publication sequence."""
+    occupied = {
+        str(item.get("id") or "") for item in queue.get("posts", [])
+    } | set((published.get("published") or {}).keys())
+    for offset in range(horizon_days):
+        candidate = today + timedelta(days=offset)
+        if f"captapronto-{candidate.isoformat()}-001" not in occupied:
+            return candidate
+    return None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", help="YYYY-MM-DD local; padrão: hoje ou amanhã se já publicado")
@@ -138,19 +184,34 @@ def main() -> None:
     state = load_json(ROOT / "content/editorial_state.json", {})
     queue = load_json(ROOT / "content/queue.json", {"posts": []})
     published = load_json(ROOT / "state/published.json", {"published": {}})
+    state = effective_editorial_state(state, queue, published)
     config = load_json(ROOT / "content/editorial_config.json", {})
     today = datetime.now(TZ).date()
-    day = date.fromisoformat(args.date) if args.date else today
-    if not args.date and (f"captapronto-{day.isoformat()}-001" in published.get("published", {})
-                          or any(p.get("id") == f"captapronto-{day.isoformat()}-001" for p in queue.get("posts", []))):
-        day += timedelta(days=1)
-    brief = make_brief(day, state, queue, published, config)
+    if args.date:
+        day = date.fromisoformat(args.date)
+        brief = make_brief(day, state, queue, published, config)
+    else:
+        # Buscar a primeira data sem conteúdo, preservando a sequência
+        # até que a Meta confirme a publicação remota.
+        day = next_available_day(today, queue, published)
+        if day is not None:
+            brief = make_brief(day, state, queue, published, config)
+        else:
+            brief = {
+                "schema_version": 1, "status": "NO_FREE_DATE",
+                "account": "@metodocaptapronto", "searched_days": 31,
+                "ready_to_publish": False,
+                "notes": "Sem data livre para briefing; nenhum post foi gerado ou aprovado.",
+            }
     output = ROOT / args.output
     if not output.resolve().is_relative_to((ROOT / "reports").resolve()):
         raise ValueError("Briefing só pode ser gravado em reports/.")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(brief, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"EDITORIAL_BRIEF_ONLY: {brief['post_id']} {brief['media_type']} {brief['topic_id']} / {brief['visual']['layout_id']}")
+    if brief.get("status") == "BRIEF_ONLY_NOT_APPROVED":
+        print(f"EDITORIAL_BRIEF_ONLY: {brief['post_id']} {brief['media_type']} {brief['topic_id']} / {brief['visual']['layout_id']}")
+    else:
+        print("EDITORIAL_BRIEF_SKIPPED: sem data livre; preservando fila e ledger.")
 
 
 if __name__ == "__main__":

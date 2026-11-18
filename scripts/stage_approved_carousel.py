@@ -299,7 +299,7 @@ def stage() -> int:
         "visual_fingerprint": visual_fingerprint,
         "caption_fingerprint": caption_fingerprint,
         "approved_batch_id": batch["batch_id"],
-        "generated_by": "automated_premium_batch" if batch["status"] == "AUTO_QA_APPROVED" else "human_approved_batch",
+        "generated_by": "automated_premium_batch" if batch.get("status") == "AUTO_QA_APPROVED" else "human_approved_batch",
         "quality_score": 9, "asset_width": 2160, "asset_height": 2700,
     }
     new_post = {
@@ -307,7 +307,7 @@ def stage() -> int:
         "publish_at": publish_at,
         "media_type": batch["media_type"], "image_url": urls[0],
         "media_items": urls, "caption": caption, "editorial": editorial,
-        "visual_approval": "APPROVED_BY_AUTOMATED_QA" if batch["status"] == "AUTO_QA_APPROVED" else "APPROVED_BY_USER",
+        "visual_approval": "APPROVED_BY_AUTOMATED_QA" if batch.get("status") == "AUTO_QA_APPROVED" else "APPROVED_BY_USER",
     }
     validate_content_unit(new_post, config)
     registry = merge_media_registry(registry, entries)

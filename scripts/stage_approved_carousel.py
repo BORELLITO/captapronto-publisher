@@ -65,11 +65,15 @@ def validate_batch(batch: dict) -> list[tuple[Path, str]]:
         raise ValueError("Manifesto difere da data, conta, aprovação ou alternância.")
     if target != "2026-11-18":
         editorial = batch.get("editorial") or {}
-        required = {"blueprint_id", "pillar", "series_id", "visual_family", "objective"}
+        required = {"blueprint_id", "pillar", "series_id", "visual_family", "objective", "topic_id", "layout_id"}
         if not isinstance(editorial, dict) or not all(
             isinstance(editorial.get(key), str) and editorial[key].strip() for key in required
         ):
             raise ValueError("Novo lote exige briefing editorial individual.")
+        from scripts.editorial_brief import ANGLES, LAYOUTS
+        if (editorial.get("topic_id") not in {item[0] for item in ANGLES}
+                or editorial.get("layout_id") not in {item[0] for item in LAYOUTS}):
+            raise ValueError("Tema ou composição não constam do acervo editorial auditado.")
         approval = batch.get("human_review") or {}
         if (approval.get("decision") != "APPROVED"
                 or not str(approval.get("review_reference") or "").strip()
@@ -192,9 +196,16 @@ def stage() -> int:
     if any(item.get("approved_sha256") in sha_set and item.get("post_id") != post_id
            for item in registry_snapshot.get("items", [])):
         raise ValueError("Mídia já usada em outra publicação; anti-repetição ativo.")
+    history = load_json(EDITORIAL_PATH, {"history": []}).get("history", [])
     if any(entry.get("visual_fingerprint") == visual_fingerprint and entry.get("id") != post_id
-           for entry in load_json(EDITORIAL_PATH, {"history": []}).get("history", [])):
+           for entry in history):
         raise ValueError("Composição visual repetida no histórico.")
+    if batch["date"] != "2026-11-18":
+        current = batch["editorial"]
+        if any(entry.get("topic_id") == current["topic_id"] for entry in history[-12:]):
+            raise ValueError("Tema repetido nas últimas 12 publicações.")
+        if any(entry.get("layout_id") == current["layout_id"] for entry in history[-3:]):
+            raise ValueError("Composição repetida nas últimas 3 publicações.")
 
     # Read-only Meta verification: never upload a new batch if account already posted today.
     from publisher import resolve_instagram_user, assert_no_existing_publication_today

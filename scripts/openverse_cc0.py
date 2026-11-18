@@ -38,6 +38,10 @@ UNSUITABLE_WORDS = (
     "milky way", "galaxy", "night sky", "graffiti", "historic",
     "ruin", "cemetery", "hospital", "statue", "sculpture",
     "keyboard brand", "laptop brand", "legos", "advertisement",
+    "welcome sign", "welcome", "signboard", "screen door", "barn",
+    "padlock", "security lock", "old wood door", "lisbon", "portugal",
+    "computer screen", "computer monitor", "coding", "programming",
+    "two monitors", "workstation", "office laptop",
 )
 QUERY_FAMILIES = {
     "house": ("house", "home", "residential building", "residential street", "facade", "façade"),

@@ -2,11 +2,10 @@ name: CAPTAPRONTO Publisher
 
 on:
   schedule:
-    - cron: "0 11 * * *"
-    - cron: "0 14 * * *"
-    - cron: "0 17 * * *"
+    - cron: "17 11,14,17 * * *"
     - cron: "0,30 21-23 * * *"
-    - cron: "0 0 * * *"
+    - cron: "17 22 * * *"
+    - cron: "17 0 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -145,16 +144,16 @@ jobs:
               if not token:
                   raise RuntimeError("META_ACCESS_TOKEN ausente")
               accounts = get_json("/me/accounts", {"fields": "id,name,instagram_business_account{id,username}", "limit": "100"}).get("data", [])
-              matching = [item for item in accounts if item.get("name") == page_name]
-              pages = matching + [item for item in accounts if item not in matching]
-              instagram_id = ""
-              for page in pages:
-                  account = page.get("instagram_business_account") or {}
-                  if account.get("id"):
-                      instagram_id = str(account["id"])
-                      break
-              if not instagram_id:
-                  raise RuntimeError("Instagram profissional não encontrado")
+              expected_username = os.getenv("EXPECTED_INSTAGRAM_USERNAME", "metodocaptapronto").lstrip("@").strip().lower()
+              matches = [
+                  str((item.get("instagram_business_account") or {}).get("id"))
+                  for item in accounts
+                  if str((item.get("instagram_business_account") or {}).get("username", "")).lower() == expected_username
+                  and (item.get("instagram_business_account") or {}).get("id")
+              ]
+              if len(matches) != 1:
+                  raise RuntimeError("Instagram alvo não encontrado exclusivamente; horário usa fallback")
+              instagram_id = matches[0]
               insights = get_json(f"/{instagram_id}/insights", {"metric": "online_followers", "period": "lifetime"})
               values = []
               for metric in insights.get("data", []):

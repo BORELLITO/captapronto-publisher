@@ -285,11 +285,15 @@ def stage() -> int:
         entries.append({
             "id": f"{batch['batch_id']}-slide-{idx}",
             "image_url": url, "width": 2160, "height": 2700,
-            "approved": True, "quality_score": 9,
+            "approved": True,
+            "quality_score": 9 if batch.get("status") == "HUMAN_APPROVED" else None,
             "media_type": "approved_premium_media", "post_id": post_id,
             "approval_id": batch["batch_id"], "approved_sha256": sha,
             "resampled_from": batch.get("original_dimensions"),
-            "origin": "human-approved-original-art",
+            "origin": ("human-approved-original-art" if batch.get("status") == "HUMAN_APPROVED"
+                       else "independently-reviewed-licensed-photo-art"),
+            "approval_class": ("HUMAN" if batch.get("status") == "HUMAN_APPROVED"
+                               else "INDEPENDENTLY_SIGNED_VISUAL_RELEASE"),
         })
     if len(urls) != len(images) or len(set(urls)) != len(images):
         raise ValueError("URLs do carrossel duplicadas/incompletas.")

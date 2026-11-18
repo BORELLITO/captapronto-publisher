@@ -331,24 +331,60 @@ jobs:
               print('Nenhuma revisão de arte pendente.')
               raise SystemExit(0)
           now = datetime.now(ZoneInfo('America/Sao_Paulo'))
+          today = now.date().isoformat()
           post_id = str(data.get('post_id') or '')
           if not re.fullmatch(r'captapronto-\d{4}-\d{2}-\d{2}-001', post_id):
               raise SystemExit('REFRESH_BLOCKED: identificador inválido.')
-          if data.get('target_date') != now.date().isoformat() or not post_id.startswith(f'captapronto-{now.date()}-'):
-              raise SystemExit('REFRESH_BLOCKED: pedido não corresponde ao dia atual.')
+          if str(data.get('target_date') or '') < today:
+              data['status'] = 'EXPIRED'
+              data['expired_at'] = now.isoformat()
+              path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+              print('Revisão expirada sem publicação, preservando histórico e evitando bloquear os próximos dias.')
+              raise SystemExit(0)
+          if data.get('target_date') != today or not post_id.startswith(f'captapronto-{today}-'):
+              print('Revisão futura não é elegível na data atual.')
+              raise SystemExit(0)
           if now.hour >= 19:
-              raise SystemExit('REFRESH_BLOCKED: horário de publicação já alcançado.')
+              raise SystemExit('REFRESH_BLOCKED: horário de publicação alcançado; não publicar imagem rejeitada.')
           if not data.get('no_remote_delete') or os.getenv('REPLACE_REMOTE_ID'):
               raise SystemExit('REFRESH_BLOCKED: exclusão remota não permitida.')
-          print(f'Revisão em preparação para {post_id}; a Meta será consultada somente via GET.')
+
+          queue = json.loads(Path('content/queue.json').read_text(encoding='utf-8'))
+          existing = [item for item in queue.get('posts', []) if str(item.get('id')) == post_id]
+          if len(existing) != 1 or not existing[0].get('enabled', True):
+              raise SystemExit('REFRESH_BLOCKED: requer exatamente um post ativo e ainda pendente.')
+          post = existing[0]
+          editorial = post.get('editorial') or {}
+          blueprint = str(editorial.get('blueprint_id') or '')
+          asset = str(editorial.get('base_asset_id') or editorial.get('asset_id') or '')
+          sequence = editorial.get('sequence')
+          media_type = str(post.get('media_type') or '').upper()
+          if (not re.fullmatch(r'[a-z0-9-]{1,64}', blueprint)
+                  or not re.fullmatch(r'[a-z0-9-]{1,100}', asset)
+                  or not isinstance(sequence, int) or sequence < 0
+                  or media_type not in ('IMAGE', 'CAROUSEL')
+                  or media_type != str(data.get('expected_format'))
+                  or sequence != data.get('expected_sequence')):
+              raise SystemExit('REFRESH_BLOCKED: tipo, sequência ou origem criativa inconsistentes.')
+          if blueprint != 'followup-01' or media_type != 'CAROUSEL':
+              raise SystemExit('REFRESH_BLOCKED: não trocar o tema aprovado do carrossel em revisão.')
+          published = json.loads(Path('state/published.json').read_text(encoding='utf-8'))
+          if post_id in published.get('published', {}):
+              raise SystemExit('REFRESH_BLOCKED: post já consta como publicado.')
+
+          print(f'Revisão {post_id} / blueprint {blueprint} / base {asset} / seq {sequence}; Meta GET read-only.')
           environment = os.environ.copy()
           environment['REQUIRE_EMPTY_TODAY'] = 'true'
           subprocess.run(['python', 'scripts/meta_preflight.py'], env=environment, check=True)
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
               output.write('AUTO_REFRESH_REQUEST=1\n')
               output.write(f'AUTO_REFRESH_POST_ID={post_id}\n')
+              output.write(f'REGENERATE_BLUEPRINT_ID={blueprint}\n')
+              output.write(f'REGENERATE_ASSET_ID={asset}\n')
+              output.write(f'REGENERATE_SEQUENCE={sequence}\n')
+              output.write(f'REGENERATE_MEDIA_TYPE={media_type}\n')
               output.write('REFRESH_PREFLIGHT_OK=1\n')
-          print('Revisão autorizada pelo preflight; publisher remoto permanecerá desativado nesta execução.')
+          print('Revisão liberada apenas para regenerar mídia; publisher remoto desabilitado na execução.')
           PY
       - name: Conferir Meta antes de atualizar arte ainda não publicada
         if: github.event_name == 'workflow_dispatch' && inputs.refresh_unpublished_post_id != '' && inputs.dry_run == 'false'

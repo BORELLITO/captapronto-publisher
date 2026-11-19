@@ -44,7 +44,8 @@ class InflightFailClosedTests(unittest.TestCase):
             {"status": "not-recognized"},
             {},                                              # malformed checkpoint
         ):
-            with self.subTest(state=state), (
+            with (
+                self.subTest(state=state),
                 patch.object(publisher, "DRY_RUN", False),
                 patch.object(publisher, "api") as provider,
                 patch.object(publisher, "save_json") as storage,
@@ -64,7 +65,8 @@ class InflightFailClosedTests(unittest.TestCase):
             {"status": "parent_created", "parent_container_id": "parent1"},
             {"status": "UNKNOWN_REMOTE_STATE"},
         ):
-            with self.subTest(state=state), (
+            with (
+                self.subTest(state=state),
                 patch.object(publisher, "api") as provider,
                 patch.object(publisher, "save_json") as storage,
             ):

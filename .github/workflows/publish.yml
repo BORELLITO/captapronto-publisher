@@ -119,6 +119,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           CAPTAPRONTO_REQUIRE_CANDIDATE_MEMORY: "1"
+          # Replay is authorized only by a private no-post kickoff on main.
+          CAPTAPRONTO_REPLAY_HELD_SAME_DAY: "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]') && '1' || '0' }}"
         run: python scripts/daily_creative_preview.py --days-ahead 1
       - name: Guardar evidência da prévia para revisão
         if: always()

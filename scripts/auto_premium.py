@@ -47,6 +47,133 @@ def blocked_source_ids(state: dict) -> set[str]:
     return ids
 
 
+# Editorial specifics grounded in each topic: the visual/short headline drives
+# one unique useful example, not three paragraphs recycled across every post.
+# This is deterministic published-text planning, NOT independent fact checking.
+CAPTION_DETAILS = {
+    "primeira-observacao": (
+        "Na rua, a primeira impressão precisa virar uma pergunta, não um diagnóstico.",
+        "Observe mudanças visíveis sem atribuir intenção ao morador.",
+        "Anote o endereço apenas dentro das regras do seu trabalho e confirme qualquer disponibilidade antes de apresentar o imóvel."
+    ),
+    "portao-fechado": (
+        "A abordagem profissional começa respeitando limites que já estão claros.",
+        "Não transforme uma barreira física em justificativa para insistência.",
+        "Registre a tentativa e procure outro momento ou canal legítimo, sem invadir a rotina de ninguém."
+    ),
+    "pergunta-invasiva": (
+        "Uma curiosidade mal colocada pode encerrar uma conversa antes de ela começar.",
+        "Priorize uma apresentação respeitosa e perguntas necessárias à atividade.",
+        "Dados pessoais e condições do imóvel só entram no registro quando forem pertinentes e fornecidos de forma apropriada."
+    ),
+    "rota-ineficiente": (
+        "Uma sequência de visitas sem critério costuma consumir tempo sem melhorar a cobertura.",
+        "Considere distância, regiões prioritárias e informações já verificadas.",
+        "Planeje um trajeto viável e registre as ruas percorridas para decidir a próxima saída com mais clareza."
+    ),
+    "promessa-preco": (
+        "Um comentário sobre valor não substitui uma análise feita por quem tem atribuição para isso.",
+        "Separe a expectativa informada da avaliação realizada pelo profissional responsável.",
+        "No repasse, indique de onde veio a informação e o que ainda exige confirmação, sem apresentar hipótese como preço comprovado."
+    ),
+    "silencio-proprietario": (
+        "Uma ausência de resposta não revela automaticamente a intenção de quem recebeu a mensagem.",
+        "Respeite o intervalo entre contatos e não transforme silêncio em autorização.",
+        "Um acompanhamento cuidadoso registra quando houve contato e deixa espaço para a pessoa decidir se quer conversar."
+    ),
+    "caderno-desorganizado": (
+        "O valor de uma anotação aparece quando você precisa encontrá-la novamente.",
+        "Um registro útil diferencia data, endereço, origem e situação de cada informação.",
+        "Padronize os campos essenciais antes de aumentar o volume de registros."
+    ),
+    "dados-sem-verificar": (
+        "Uma metragem mencionada informalmente pode virar um erro se for repetida sem ressalvas.",
+        "Diferencie documento, declaração e informação ainda não confirmada.",
+        "No encaminhamento, sinalize claramente as pendências para quem fará o atendimento."
+    ),
+    "retorno-sem-contexto": (
+        "Um bom retorno começa lembrando o motivo do primeiro contato.",
+        "Revise o que foi efetivamente combinado, sem criar expectativas novas.",
+        "Uma nota breve com data e próximo passo ajuda a retomar a conversa sem fazer o proprietário repetir tudo."
+    ),
+    "risco-exposicao": (
+        "Informações úteis para o atendimento nem sempre são apropriadas para divulgação pública.",
+        "Compartilhe apenas o necessário e respeite o consentimento envolvido.",
+        "Antes de enviar foto, telefone ou localização detalhada, confirme a finalidade e a autorização cabível."
+    ),
+    "recusa-clara": (
+        "Uma resposta negativa também define como o relacionamento deve seguir.",
+        "Insistir após uma recusa explícita não torna a captação mais eficiente.",
+        "Registre a decisão e encerre o contato de forma respeitosa."
+    ),
+    "parceria-corretor": (
+        "Captação e intermediação são etapas diferentes de uma operação que precisa de informação organizada.",
+        "O captador deve repassar elementos verificados sem assumir atribuições do corretor.",
+        "Uma ficha objetiva permite ao profissional responsável conduzir a orientação e o atendimento."
+    ),
+    "foto-sem-consentimento": (
+        "Uma imagem pode mostrar detalhes privados que não deveriam circular.",
+        "A autorização para registrar e divulgar precisa ser tratada com cuidado.",
+        "Antes de fotografar, explique a finalidade, respeite restrições e evite expor pessoas e documentos."
+    ),
+    "sinal-sem-prova": (
+        "Uma fachada fechada é uma observação, não uma confirmação de disponibilidade.",
+        "Separe o que a rua sugere daquilo que o responsável informou.",
+        "Só encaminhe a oportunidade como real quando existir fonte identificada e confirmação adequada."
+    ),
+    "placa-desatualizada": (
+        "Uma placa pode continuar no local mesmo depois que a situação mudou.",
+        "Verifique disponibilidade e condições atuais na fonte apropriada.",
+        "Uma confirmação simples evita encaminhar informação vencida."
+    ),
+    "checklist-extenso": (
+        "Perguntas demais podem dispersar uma conversa que deveria ser objetiva.",
+        "Comece pelos dados realmente necessários para entender a oportunidade.",
+        "Deixe detalhes secundários para o momento adequado, com respeito ao tempo de quem está falando."
+    ),
+    "horario-abordagem": (
+        "O mesmo contato pode ser recebido de maneiras diferentes conforme o momento.",
+        "Evite presumir que alguém pode ou deseja conversar agora.",
+        "Escolha horários razoáveis, identifique-se e aceite sem insistência quando a pessoa não estiver disponível."
+    ),
+    "lead-nao-qualificado": (
+        "Uma demonstração inicial de interesse não equivale a uma decisão de negócio.",
+        "Pergunte o suficiente para entender a demanda sem pressionar por respostas.",
+        "Registre o que foi confirmado e encaminhe dúvidas específicas ao corretor responsável."
+    ),
+    "preparo-documental": (
+        "Conhecer o básico do imóvel antes da conversa torna a abordagem mais útil.",
+        "Não preencha lacunas do cadastro por suposição.",
+        "Organize a lista de documentos e informações pendentes para orientar a verificação posterior."
+    ),
+    "observacao-e-fato": (
+        "Ver uma mudança em uma rua é diferente de saber o motivo dessa mudança.",
+        "Classifique cada dado como observado, relatado ou confirmado.",
+        "Essa separação protege a qualidade do repasse e evita afirmações precipitadas."
+    ),
+    "descricao-generalista": (
+        "Uma descrição feita só de adjetivos deixa o imóvel sem características concretas.",
+        "Use detalhes conferidos e relevantes para o público certo.",
+        "A boa captação começa com perguntas específicas, não com promessas de valorização."
+    ),
+    "processo-sem-notas": (
+        "Confiar apenas na memória deixa detalhes importantes soltos entre uma conversa e outra.",
+        "Um registro curto pode preservar data, situação e próximo passo.",
+        "Antes de retomar contato, confira o histórico para não repetir perguntas nem confundir pessoas."
+    ),
+    "expectativa-irreal": (
+        "A confiança profissional depende também do que você decide não prometer.",
+        "Reconheça o que exige análise, confirmação ou decisão de terceiros.",
+        "Comunique limites de maneira objetiva em vez de garantir resultados que não controla."
+    ),
+    "reabordagem": (
+        "Um novo contato precisa fazer sentido para quem será procurado.",
+        "Retome apenas quando houver contexto legítimo ou informação relevante.",
+        "Se não existe motivo concreto, respeitar o intervalo pode ser a decisão mais profissional."
+    ),
+}
+
+
 def create_caption(brief: dict, sources: list[dict]) -> str:
     hook = str(brief["hook_draft"]).strip().rstrip(".")
     boundary = str(brief["factual_boundary"]).strip().rstrip(".")
@@ -63,11 +190,13 @@ def create_caption(brief: dict, sources: list[dict]) -> str:
         )
     credit = "; ".join(license_credits)
     source_label = ", ".join(sorted(providers))
+    specific = CAPTION_DETAILS.get(str(brief.get("topic_id") or ""))
+    if not specific or len(specific) != 3:
+        raise AutoPremiumError("Tema editorial sem legenda específica; não repetir template genérico.")
     caption = "\n\n".join([
-        hook + ". Uma captação responsável pede mais do que uma impressão rápida.",
-        boundary + ". O contexto orienta a próxima pergunta; não substitui a confirmação com o responsável.",
-        "No registro de campo, diferencie observação, relato e informação confirmada. "
-        "Isso ajuda a encaminhar os dados com clareza ao corretor responsável.",
+        hook + ". " + specific[0],
+        boundary + ". " + specific[1],
+        specific[2],
         "Conheça o CAPTAPRONTO. Link na bio ✅\n\n"
         "#captaçãodeimóveis #metodocaptapronto",
         "Fotografias ilustrativas, recortadas/editadas para esta arte; não representam imóveis anunciados. "

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "project_id": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
+  "account": "@metodocaptapronto",
+  "style_lock_version": "approved-photo-editorial-v1",
+  "approved_reference": {
+    "post_id": "captapronto-2026-11-18-001",
+    "batch_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+    "status": "HUMAN_APPROVED",
+    "publication": "CONFIRMED",
+    "media_type": "CAROUSEL",
+    "expected_slide_blob_sha": [
+      "df929edc7fbdaa20b19265c7b2611112838f3675",
+      "4c191de541f129d1a24e152ff03f300f779eb2df",
+      "cb33f1c36572b4563a4d0efd02480521cef2f98a",
+      "c0a26ddc54f72aa46e6643b432d78e27a50c3e47",
+      "f30893a0c6be7f1b56899f0167716f0ebeb5c566",
+      "d9e1e27eb36b49127bfab8baaabe46cc7aaa3776"
+    ],
+    "approved_unit_count": 1,
+    "evidence_not_six_independent_votes": true
+  },
+  "brand_style": {
+    "scene": "full_bleed_real_photography",
+    "color_contrast": "offwhite and restrained orange over darkened real photograph",
+    "typography": "large_serif_headline_plus_serif_support",
+    "footer": "CAPTAPRONTO • E-book para captadores imobiliários, discreet bottom",
+    "forbidden": [
+      "flat_color_dominant_panels",
+      "template_split_column",
+      "random_text_notebook_closeup",
+      "repeated_slide_background_photo",
+      "slide_counters"
+    ],
+    "each_carousel_slide_requires_distinct_source": true
+  },
+  "rejected_examples": [
+    {
+      "post_id": "captapronto-2026-11-20-001",
+      "date": "2026-11-20",
+      "decision": "USER_REJECTED_VISUAL",
+      "source_page": "https://wordpress.org/photos/photo/632620a981/",
+      "source_id": "ov-d58d11e1-1863-461c-9511-3c0b2087b965",
+      "original_sha256": "0780c1d9fa42373a880e633a5ee638704cddda92c29d220b19568daee5af20db",
+      "reason": "generic unrelated notebook photograph and flat panel, not approved photo-first brand identity",
+      "publication": "NOT_PUBLISHED",
+      "reference_use": "NEGATIVE_VETO_ONLY"
+    }
+  ]
+}

@@ -122,7 +122,7 @@ RISK_SCENES = {
 }
 
 # Clear policy separation: this threshold is just a *flag* criterion.
-# No score means approval; absence of a flag does not prove absence of a logo.
+# No diagnostic score grants approval; a missing flag does not prove absence of logos.
 MAX_SOURCE_PHOTOS = 8
 MAX_IMAGE_BYTES = 18_000_000
 # Independent metadata cross-check supplements CLIP, never substitutes pixel review.

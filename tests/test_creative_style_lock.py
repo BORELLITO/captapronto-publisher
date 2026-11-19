@@ -99,6 +99,23 @@ class StyleLockTests(unittest.TestCase):
         keep=eligible_sources(rows,used,lock)
         self.assertEqual([r["id"] for r in keep],["source-3"])
 
+    def test_real_city_panorama_is_diagnostic_quarantine_not_user_vote(self):
+        lock = load_style_lock()
+        page = "https://wordpress.org/photos/photo/89163ef013/"
+        self.assertIn(page, lock["_blocked_pages"])
+        self.assertIn("ov-65e0ca64-c082-402b-be0c-26afb5e40df1",
+                      lock["_blocked_ids"])
+        source = {
+            **src(9),
+            "title": "A panoramic view of an urban landscape featuring residential buildings",
+            "source_page": "https://wordpress.org/photos/photo/aaaa0001/",
+        }
+        kept = eligible_sources([source,src(7)], {"history":[]}, lock)
+        self.assertEqual([item["id"] for item in kept], ["source-7"])
+        self.assertEqual(lock["approved_reference"]["approved_unit_count"], 1)
+        self.assertEqual(lock["diagnostic_source_quarantine"][0]["status"],
+                         "ASSISTANT_VISUAL_DIAGNOSTIC_ONLY")
+
     def test_source_renaming_does_not_bypass_visual_repeat(self):
         im=scene(1)
         with self.assertRaisesRegex(StyleLockError,"Visually repeated"):

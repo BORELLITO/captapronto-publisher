@@ -28,7 +28,8 @@
     "scripts/final_art_evidence.py",
     "scripts/blind_visual_review.py",
     "scripts/blind_review_intake.py",
-    "scripts/blind_review_portal.py"
+    "scripts/blind_review_portal.py",
+    "scripts/daily_creative_preview.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -116,5 +117,14 @@
   },
   "master_operational_protocol": "docs/PROMPT_MASTER_V2_ORIGINAL.txt",
   "protocol_version": "2.0",
-  "protocol_scope": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO"
+  "protocol_scope": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
+  "review_candidate_pipeline": {
+    "enabled": true,
+    "trigger": "08:10 America/Sao_Paulo GitHub Actions schedule; best effort",
+    "output": "reports/daily_creative_preview/",
+    "mode": "PREVIEW_ONLY_NO_META_NO_APPROVAL",
+    "producer": "scripts/daily_creative_preview.py",
+    "publish_enabled": false,
+    "expected_review": "real independent image/caption/rights/factual approval; draft not eligible"
+  }
 }

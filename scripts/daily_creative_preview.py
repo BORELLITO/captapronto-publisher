@@ -1,0 +1,220 @@
+"""Prepare tomorrow's CAPTAPRONTO art as a private review-only CI artifact.
+
+Reuses the canonical topic, licensed-source discovery, renderer and caption
+without touching approved_batches, approved_media, queue, ledger or Meta.
+A preview never turns into AUTO_QA_APPROVED / HUMAN_APPROVED.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import tempfile
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.auto_premium import blocked_source_ids, create_caption, read_json
+from scripts.auto_premium_design import DesignQualityError, render_approved_media
+from scripts.auto_premium_sources import (
+    AssetSourceError, SEARCH_TERMS, DEFAULT_TERMS, download_photograph,
+    load_usable_photographs, search_sources,
+)
+from scripts.editorial_brief import effective_editorial_state, make_brief
+
+TZ = ZoneInfo("America/Sao_Paulo")
+REPORT_DIR = "reports/daily_creative_preview"
+STATUS = "REVIEW_PENDING_NOT_APPROVED"
+
+
+class CandidateError(RuntimeError):
+    pass
+
+
+def _config_ok(config: dict) -> None:
+    policy = config.get("auto_publication") or {}
+    if config.get("account") != "@metodocaptapronto":
+        raise CandidateError("ACCOUNT_ISOLATION: project does not target @metodocaptapronto.")
+    if (policy.get("enabled") is not False
+            or policy.get("release_state") != "PUBLISH_HOLD"
+            or (config.get("visual_engine") or {}).get("production_approval_gate")
+            != "human_approved_only"):
+        raise CandidateError("NOT_IN_REVIEW_ONLY_HOLD: refuse candidate generation outside hold.")
+
+
+def _diagnostic(day: date, status: str, detail: str = "") -> dict:
+    return {
+        "schema_version": 1, "mode": "PRIVATE_REVIEW_CANDIDATE_ONLY",
+        "status": status, "account": "@metodocaptapronto",
+        "date": day.isoformat(), "post_id": f"captapronto-{day.isoformat()}-001",
+        "detail": detail[:280], "can_publish": False,
+        "can_stage": False, "can_sign_visual_release": False,
+    }
+
+
+def prepare_candidate(
+    *, root: Path = ROOT, current: datetime | None = None,
+    date_override: date | None = None, search=search_sources,
+    download=download_photograph,
+) -> dict:
+    now = (current or datetime.now(TZ)).astimezone(TZ)
+    day = date_override or now.date() + timedelta(days=1)
+    if not isinstance(day, date) or not now.date() <= day <= now.date() + timedelta(days=7):
+        raise CandidateError("REVIEW_DATE_OUT_OF_WINDOW: only next seven days.")
+    config = read_json(root / "content/editorial_config.json", {})
+    _config_ok(config)
+    base = root / REPORT_DIR
+    base.mkdir(parents=True, exist_ok=True)
+    path = base / day.isoformat()
+    status_path = base / "latest_status.json"
+    ledger = read_json(root / "state/published.json", {"published": {}})
+    queue = read_json(root / "content/queue.json", {"posts": []})
+    post_id = f"captapronto-{day.isoformat()}-001"
+    if post_id in ledger.get("published", {}):
+        result = _diagnostic(day, "ALREADY_PUBLISHED_NO_PREVIEW")
+        status_path.write_text(json.dumps(result, indent=2) + "\n")
+        return result
+    if any(item.get("id") == post_id for item in queue.get("posts", [])):
+        result = _diagnostic(day, "QUEUE_ALREADY_HAS_POST_NO_PREVIEW")
+        status_path.write_text(json.dumps(result, indent=2) + "\n")
+        return result
+    if (root / "content/approved_batches" / f"{day.isoformat()}.json").exists():
+        result = _diagnostic(day, "APPROVED_BATCH_ALREADY_EXISTS_NO_PREVIEW")
+        status_path.write_text(json.dumps(result, indent=2) + "\n")
+        return result
+    if path.exists():
+        manifest = path / "candidate.json"
+        try:
+            existing = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise CandidateError("Conflicting preview directory without valid manifest.") from exc
+        if existing.get("post_id") != post_id or existing.get("status") != STATUS:
+            raise CandidateError("Existing preview is not the expected held candidate.")
+        return _diagnostic(day, "EXISTING_CANDIDATE_NOT_APPROVED")
+
+    state = effective_editorial_state(
+        read_json(root / "content/editorial_state.json", {"sequence": 0, "history": []}),
+        queue, ledger,
+    )
+    brief = make_brief(day, state, queue, ledger, config)
+    if (brief.get("status") != "BRIEF_ONLY_NOT_APPROVED"
+            or brief.get("post_id") != post_id
+            or brief.get("account") != "@metodocaptapronto"
+            or brief.get("gates", {}).get("ready_to_publish") is not False):
+        raise CandidateError("Editorial brief is not a safe unpublished draft.")
+    count = 1 if brief["media_type"] == "IMAGE" else 3
+    terms = SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS)
+    photos: list[Image.Image] = []
+    try:
+        candidates = search(terms, blocked_source_ids(state), count, day.isoformat())
+        if len(candidates) < count:
+            raise AssetSourceError("Licensed image discovery returned too few candidates.")
+        sources, photos = load_usable_photographs(candidates, count, download)
+        caption = create_caption(brief, sources)
+        # PREVIEW only: rights/scene/facts are still unverified.
+        with tempfile.TemporaryDirectory(prefix=".private-preview-", dir=base) as tmp:
+            scratch = Path(tmp) / "staging"
+            slides, metrics = render_approved_media(brief, photos, scratch)
+            wanted = 1 if brief["media_type"] == "IMAGE" else 6
+            if len(slides) != wanted or not all(m.get("geometry_passed") for m in metrics):
+                raise CandidateError("Rendered image geometry failed; no preview accepted.")
+            media = []
+            for index, row in enumerate(slides, 1):
+                name = f"slide_{index:02d}.jpg"
+                original = scratch / name
+                content = original.read_bytes()
+                with Image.open(original) as img:
+                    if img.format != "JPEG" or img.size != (2160, 2700):
+                        raise CandidateError("Rendered final JPEG geometry/encoding invalid.")
+                    mobile = img.convert("RGB").resize((360, 450), Image.Resampling.LANCZOS)
+                    thumb = scratch / f"mobile_{index:02d}.jpg"
+                    mobile.save(thumb, format="JPEG", quality=92, optimize=True)
+                    mobile.close()
+                media.append({
+                    "index": index, "original": name,
+                    "original_sha256": hashlib.sha256(content).hexdigest(),
+                    "mobile": thumb.name,
+                    "mobile_sha256": hashlib.sha256(thumb.read_bytes()).hexdigest(),
+                    "geometry_status": "DIAGNOSTIC_ONLY",
+                })
+            manifest = {
+                **_diagnostic(day, STATUS),
+                "format": brief["media_type"], "sequence_snapshot": brief["expected_sequence"],
+                "topic_id": brief["topic_id"], "layout_id": brief["visual"]["layout_id"],
+                "caption_draft": caption, "brief": brief, "media": media,
+                "source_photo_ids": [source["id"] for source in sources],
+                "sources_unverified_for_release": [
+                    {
+                        "title": source.get("title"), "provider": source.get("provider"),
+                        "source_page": source.get("source_page"),
+                        "artist": source.get("artist"), "license_name": source.get("license_name"),
+                        "license_url": source.get("license_url"),
+                    }
+                    for source in sources
+                ],
+                "review_requirements": {
+                    "independent_final_art_qa": "PENDING",
+                    "mobile_and_canonical_logo": "PENDING",
+                    "source_scene_fit": "PENDING",
+                    "rights_and_personality": "PENDING",
+                    "factual_claim_review": "PENDING",
+                    "no_repetition": "PENDING",
+                    "caption_exact_sha256": hashlib.sha256(caption.encode()).hexdigest(),
+                },
+                "provenance": "UNAPPROVED_PROPOSAL_NO_INSTAGRAM_WRITE",
+            }
+            (scratch / "candidate.json").write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+            # The whole candidate appears only after all preview files pass.
+            os.rename(scratch, path)
+        status_path.write_text(json.dumps(_diagnostic(day, STATUS), indent=2) + "\n")
+        return manifest
+    except AssetSourceError as exc:
+        result = _diagnostic(day, "SOURCE_UNAVAILABLE_NO_PREVIEW", exc.__class__.__name__)
+        status_path.write_text(json.dumps(result, indent=2) + "\n")
+        return result
+    finally:
+        for photo in photos:
+            photo.close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--days-ahead", type=int, default=1)
+    parser.add_argument("--check", action="store_true", help="No network, writes, or JPEG creation.")
+    args = parser.parse_args()
+    try:
+        config = read_json(ROOT / "content/editorial_config.json", {})
+        _config_ok(config)
+        if args.check:
+            print("DAILY_CANDIDATE_CHECK: " + json.dumps({
+                "account": "@metodocaptapronto", "hold": True,
+                "approval": False, "publication": False,
+            }))
+            return 0
+        if not 1 <= args.days_ahead <= 7:
+            raise CandidateError("days_ahead must be 1-7.")
+        target = datetime.now(TZ).date() + timedelta(days=args.days_ahead)
+        report = prepare_candidate(date_override=target)
+        print("DAILY_CANDIDATE_RESULT: " + json.dumps({
+            "post_id": report["post_id"], "status": report["status"],
+            "files": len(report.get("media") or []), "publish": False,
+        }))
+        if report["status"] == "SOURCE_UNAVAILABLE_NO_PREVIEW":
+            print("::warning::Licensed source unavailable; no candidate and no publication.")
+        return 0
+    except (CandidateError, DesignQualityError, ValueError, OSError, KeyError, TypeError) as exc:
+        print("DAILY_CANDIDATE_BLOCKED: " + str(exc)[:280], file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

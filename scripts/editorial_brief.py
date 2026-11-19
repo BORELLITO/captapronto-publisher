@@ -54,7 +54,8 @@ def load_json(path: Path, default: dict) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
 
 
-def make_brief(day: date, state: dict, queue: dict, published: dict, config: dict) -> dict:
+def make_brief(day: date, state: dict, queue: dict, published: dict, config: dict,
+               *, excluded_topic_ids: set[str] | None = None) -> dict:
     post_id = f"captapronto-{day.isoformat()}-001"
     if post_id in (published.get("published") or {}):
         raise ValueError("Data já publicada, não preparar novo post com ID repetido.")
@@ -66,7 +67,7 @@ def make_brief(day: date, state: dict, queue: dict, published: dict, config: dic
     history = state.get("history") or []
     if not isinstance(history, list):
         raise ValueError("Histórico editorial inválido.")
-    recent_topics = {h.get("topic_id") for h in history[-12:]}
+    recent_topics = {h.get("topic_id") for h in history[-12:]} | set(excluded_topic_ids or ())
     recent_series = {h.get("series_id") for h in history[-4:]}
     recent_layouts = {h.get("layout_id") for h in history[-4:]}
     counts = {a[0]: sum(h.get("topic_id") == a[0] for h in history) for a in ANGLES}

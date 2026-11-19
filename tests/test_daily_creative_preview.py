@@ -1,0 +1,201 @@
+"""Offline regression tests for next-day creative preview with no publication route."""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from PIL import Image
+
+from scripts.daily_creative_preview import CandidateError, prepare_candidate, STATUS
+from scripts.auto_premium_sources import AssetSourceError
+
+ROOT = Path(__file__).resolve().parents[1]
+NOW = datetime.fromisoformat("2026-11-19T08:10:00-03:00")
+
+
+def source(i: int) -> dict:
+    return {
+        "id": f"{i:040x}", "title": f"Ordinary desk scene {i}",
+        "provider": "Wikimedia Commons",
+        "source_page": f"https://commons.wikimedia.org/wiki/File:Desk_{i}.jpg",
+        "download_url": f"https://upload.wikimedia.org/fake/{i}.jpg",
+        "artist": f"Photographer {i}",
+        "license_name": "CC0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "width": 2500, "height": 3000,
+    }
+
+
+class CandidateTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="cp-creative-test-")
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        for folder in ("content", "state"):
+            (self.root / folder).mkdir()
+        self.config = json.loads(
+            (ROOT / "content/editorial_config.json").read_text(encoding="utf-8")
+        )
+        (self.root / "content/editorial_config.json").write_text(json.dumps(self.config))
+        (self.root / "content/editorial_state.json").write_text(
+            json.dumps({"sequence": 48, "history": []}))
+        (self.root / "content/queue.json").write_text(json.dumps({"posts": []}))
+        (self.root / "state/published.json").write_text(json.dumps({"published": {}}))
+        self.day = NOW.date().fromisoformat("2026-11-20")
+
+    def files_unchanged(self):
+        return {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in (
+                "content/editorial_config.json", "content/editorial_state.json",
+                "content/queue.json", "state/published.json",
+            )
+        }
+
+    def test_tomorrow_image_candidate_real_jpeg_sha_no_content_mutation(self):
+        baseline = self.files_unchanged()
+        result = prepare_candidate(
+            root=self.root, current=NOW,
+            search=lambda terms, block, need, day: [source(1), source(2)],
+            download=lambda item: Image.new("RGB", (2400, 3000), (91, 100, 105)),
+        )
+        self.assertEqual(result["status"], STATUS)
+        self.assertEqual(result["date"], "2026-11-20")
+        self.assertEqual(result["format"], "IMAGE")
+        self.assertEqual(result["sequence_snapshot"], 48)
+        self.assertEqual(result["provenance"], "UNAPPROVED_PROPOSAL_NO_INSTAGRAM_WRITE")
+        self.assertFalse(result["can_publish"])
+        self.assertFalse(result["can_stage"])
+        self.assertFalse(result["can_sign_visual_release"])
+        self.assertEqual(len(result["media"]), 1)
+        self.assertEqual(self.files_unchanged(), baseline)
+        self.assertFalse((self.root / "content/approved_batches").exists())
+        self.assertFalse((self.root / "content/approved_media").exists())
+        self.assertFalse((self.root / "content/media_registry.json").exists())
+        saved = self.root / "reports/daily_creative_preview/2026-11-20"
+        self.assertTrue((saved / "candidate.json").exists())
+        media = result["media"][0]
+        with Image.open(saved / media["original"]) as im:
+            self.assertEqual(im.size, (2160, 2700))
+            self.assertEqual(im.format, "JPEG")
+        with Image.open(saved / media["mobile"]) as im:
+            self.assertEqual(im.size, (360, 450))
+        self.assertEqual(
+            hashlib.sha256((saved / media["original"]).read_bytes()).hexdigest(),
+            media["original_sha256"],
+        )
+        self.assertEqual(
+            hashlib.sha256((saved / media["mobile"]).read_bytes()).hexdigest(),
+            media["mobile_sha256"],
+        )
+        self.assertTrue(all(value == "PENDING" for key, value in
+                            result["review_requirements"].items()
+                            if key != "caption_exact_sha256"))
+        duplicate = prepare_candidate(
+            root=self.root, current=NOW,
+            search=lambda *_: self.fail("search must be idempotent"),
+        )
+        self.assertEqual(duplicate["status"], "EXISTING_CANDIDATE_NOT_APPROVED")
+
+    def test_six_slide_carousel_stays_unapproved(self):
+        (self.root / "content/editorial_state.json").write_text(
+            json.dumps({"sequence": 49, "history": []})
+        )
+        original = self.files_unchanged()
+        result = prepare_candidate(
+            root=self.root, current=NOW,
+            search=lambda _t, _b, need, _d: [source(i) for i in range(1, need + 2)],
+            download=lambda row: Image.new(
+                "RGB", (2600, 3100), (int(row["id"], 16) * 35 % 255, 120, 90)
+            ),
+        )
+        self.assertEqual(result["status"], STATUS)
+        self.assertEqual(result["format"], "CAROUSEL")
+        self.assertEqual(result["sequence_snapshot"], 49)
+        self.assertEqual(len(result["media"]), 6)
+        self.assertEqual(len(result["sources_unverified_for_release"]), 3)
+        self.assertEqual(len({x["original_sha256"] for x in result["media"]}), 6)
+        self.assertEqual(self.files_unchanged(), original)
+        self.assertFalse((self.root / "content/approved_media").exists())
+
+    def test_blocks_any_already_queued_published_or_approved_date(self):
+        orig = self.files_unchanged()
+        for scenario in ("queue", "published", "approved"):
+            with self.subTest(scenario=scenario):
+                queue = self.root / "content/queue.json"
+                ledger = self.root / "state/published.json"
+                approved = self.root / "content/approved_batches/2026-11-20.json"
+                queue.write_text(json.dumps({"posts": []}))
+                ledger.write_text(json.dumps({"published": {}}))
+                approved.unlink(missing_ok=True)
+                if scenario == "queue":
+                    queue.write_text(json.dumps({
+                        "posts": [{"id": "captapronto-2026-11-20-001"}]
+                    }))
+                elif scenario == "published":
+                    ledger.write_text(json.dumps({"published": {
+                        "captapronto-2026-11-20-001": {"verified": True}
+                    }}))
+                else:
+                    approved.parent.mkdir(parents=True, exist_ok=True)
+                    approved.write_text("{}")
+                report = prepare_candidate(
+                    root=self.root, current=NOW,
+                    search=lambda *_: self.fail("Must not search for occupied date"),
+                )
+                self.assertIn("NO_PREVIEW", report["status"])
+                self.assertNotEqual(report["status"], STATUS)
+                self.assertFalse((self.root / "content/approved_media").exists())
+
+    def test_wrong_account_or_disabled_hold_blocks_without_preview(self):
+        for mutation in ("account", "enabled", "release", "gate"):
+            with self.subTest(mutation=mutation):
+                wrong = copy.deepcopy(self.config)
+                if mutation == "account":
+                    wrong["account"] = "@victorborelli.imoveis"
+                elif mutation == "enabled":
+                    wrong["auto_publication"]["enabled"] = True
+                elif mutation == "release":
+                    wrong["auto_publication"]["release_state"] = "VERIFIED"
+                else:
+                    wrong["visual_engine"]["production_approval_gate"] = (
+                        "human_or_verified_automation"
+                    )
+                (self.root / "content/editorial_config.json").write_text(
+                    json.dumps(wrong)
+                )
+                with self.assertRaises(CandidateError):
+                    prepare_candidate(root=self.root, current=NOW)
+                self.assertFalse((self.root / "reports").exists())
+        (self.root / "content/editorial_config.json").write_text(json.dumps(self.config))
+
+    def test_source_unavailable_is_reported_not_staged(self):
+        before = self.files_unchanged()
+        report = prepare_candidate(
+            root=self.root, current=NOW,
+            search=lambda *_: (_ for _ in ()).throw(
+                AssetSourceError("provider currently unavailable")
+            ),
+        )
+        self.assertEqual(report["status"], "SOURCE_UNAVAILABLE_NO_PREVIEW")
+        self.assertFalse(report["can_publish"])
+        self.assertFalse((self.root / "reports/daily_creative_preview/2026-11-20").exists())
+        self.assertEqual(self.files_unchanged(), before)
+        self.assertFalse((self.root / "content/approved_batches").exists())
+
+    def test_day_outside_week_rejected_before_sources(self):
+        from datetime import date
+        for bad_day in (date(2026, 11, 18), date(2026, 11, 27)):
+            with self.subTest(day=bad_day), self.assertRaises(CandidateError):
+                prepare_candidate(root=self.root, current=NOW, date_override=bad_day)
+        self.assertFalse((self.root / "reports").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

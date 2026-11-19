@@ -5,7 +5,7 @@
   "effective_from": "2026-11-17",
   "purpose": "Fonte única do publisher oficial do Instagram do CAPTAPRONTO.",
   "target_account": "@metodocaptapronto",
-  "excluded_account": "@victorborrelli.imoveis",
+  "excluded_account": "@victorborelli.imoveis",
   "canonical_workflow": ".github/workflows/publish.yml",
   "entrypoints": [
     "content_engine.py",

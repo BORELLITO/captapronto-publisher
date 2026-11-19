@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "project_id": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
+  "account": "@metodocaptapronto",
+  "purpose": "FINAL_ART_EVIDENCE_DIAGNOSTIC_NO_RELEASE",
+  "methodology": "One published human-approved carousel plus two internally rejected *smoke publications* and two unreviewed smoke publications. An individual slide is not an independent approval/rejection. Source photographs are not full final art.",
+  "human_approved_reference": {
+    "post_id": "captapronto-2026-11-18-001",
+    "batch_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+    "batch_manifest": "content/approved_batches/2026-11-18.json",
+    "format": "CAROUSEL",
+    "source": "User approval in conversation, 2026-11-18; ledger media ID 18155161003555138",
+    "decision": "HUMAN_APPROVED_HISTORICAL",
+    "slides": [
+      {
+        "index": 1,
+        "path": "content/approved_media/2026-11-18/slide_01.jpg",
+        "git_blob_sha": "df929edc7fbdaa20b19265c7b2611112838f3675"
+      },
+      {
+        "index": 2,
+        "path": "content/approved_media/2026-11-18/slide_02.jpg",
+        "git_blob_sha": "4c191de541f129d1a24e152ff03f300f779eb2df"
+      },
+      {
+        "index": 3,
+        "path": "content/approved_media/2026-11-18/slide_03.jpg",
+        "git_blob_sha": "cb33f1c36572b4563a4d0efd02480521cef2f98a"
+      },
+      {
+        "index": 4,
+        "path": "content/approved_media/2026-11-18/slide_04.jpg",
+        "git_blob_sha": "c0a26ddc54f72aa46e6643b432d78e27a50c3e47"
+      },
+      {
+        "index": 5,
+        "path": "content/approved_media/2026-11-18/slide_05.jpg",
+        "git_blob_sha": "f30893a0c6be7f1b56899f0167716f0ebeb5c566"
+      },
+      {
+        "index": 6,
+        "path": "content/approved_media/2026-11-18/slide_06.jpg",
+        "git_blob_sha": "d9e1e27eb36b49127bfab8baaabe46cc7aaa3776"
+      }
+    ]
+  },
+  "smoke_cohorts": [
+    {
+      "evidence_id": "smoke-44423560182",
+      "run_id": 44423560182,
+      "artifact_id": 14482349208,
+      "artifact_name": "captapronto-pr-design-review",
+      "archive_sha256": "da2e051750c7679aea339f7bd951a2ec2f7eedbd59b2d38dec3a9d87ed0124f4",
+      "expires_on": "2027-02-16",
+      "label_source": "docs/MASTER_V2_AUDIT_2026-11-18.md (assistant-side internal visual FAIL for seven smoke frames)",
+      "decision": "INTERNAL_SMOKE_POST_REJECTED_NOT_USER_APPROVAL",
+      "posts": [
+        {
+          "post_id": "captapronto-2026-11-19-001",
+          "format": "IMAGE",
+          "topic_id": "parceria-corretor",
+          "slide_sha256": [
+            "d506628c10c85b139cca1dddb0c9e387700a90076bb5df660dcd13be0123b2ae"
+          ]
+        },
+        {
+          "post_id": "captapronto-2026-11-20-001",
+          "format": "CAROUSEL",
+          "topic_id": "sinal-sem-prova",
+          "slide_sha256": [
+            "751b77289eddf2f7795c54d62d23e4e00f8562f591a8a03fc560e6b6f5b8184e",
+            "e72ea11bbd0865dc10bf84578b64d814f2d6b42bbeed9d1a6ffa8651af7c64e5",
+            "88c91be6539abfc6ff5ec2852287a635f0cc421e5db4a303fb40fc44bec84ecc",
+            "c1420c3bef2212b19e9cbe61deb5bec8485edcb57514d19431e385c442b9c2b6",
+            "7b5bec3e2ce98742cb9aa0bea6af1fd43f2e10f7b4e01121b722b34d7e59840d",
+            "b7d40a51c85d41cb6a467db319d7a5b8d4bf601d813086c1495e518a309f579c"
+          ]
+        }
+      ]
+    },
+    {
+      "evidence_id": "smoke-44506199051",
+      "run_id": 44506199051,
+      "artifact_id": 14519332518,
+      "artifact_name": "captapronto-pr-design-review",
+      "archive_sha256": "89982c96e2fc2365e8da77164c615b7c3a49d488b048abf24d994efdd1d3a6d6",
+      "expires_on": "2027-02-17",
+      "label_source": "GitHub CLIP/OCR diagnostics only; no independent aesthetic decision for final art",
+      "decision": "UNLABELED_FINAL_ART_DIAGNOSTIC_ONLY",
+      "source_photo_flags": 3,
+      "posts": [
+        {
+          "post_id": "captapronto-2026-11-20-001",
+          "format": "IMAGE",
+          "topic_id": "promessa-preco",
+          "slide_sha256": [
+            "0780c1d9fa42373a880e633a5ee638704cddda92c29d220b19568daee5af20db"
+          ]
+        },
+        {
+          "post_id": "captapronto-2026-11-21-001",
+          "format": "CAROUSEL",
+          "topic_id": "recusa-clara",
+          "slide_sha256": [
+            "d60188af2919d19adff0bc2d6bd37e496a4eedf47c345c77ba53a82a842c0957",
+            "78770a9cfa5c102f60a945958cf2f0c074dc0b379359c867287a9140a5da489b",
+            "59b4ff157626985e7ee7465d2446ab3334e451de214fa6caf5c19124011611af",
+            "4c5177e8dfe3bbf98167e383b940097e535593593ab8a1f49a378c6579dc965f",
+            "c9b1ac624bf096acdb420a57c330568c4880a67c3d807d67ad6c83e0fa158c5f",
+            "31defaa369635b8d83e3ed74d603594ce2362737121a6c46a0437a18f5b47a98"
+          ]
+        }
+      ]
+    }
+  ],
+  "restrictions": {
+    "approved_independent_posts": 1,
+    "internally_rejected_independent_smoke_posts": 2,
+    "unlabeled_independent_smoke_posts": 2,
+    "positive_image_posts": 0,
+    "human_labeled_negative_posts": 0,
+    "cross_cohort_metric_allowed": false,
+    "calibrated_threshold_allowed": false,
+    "no_release_without_independent_art_review": true,
+    "can_publish": false,
+    "can_sign_visual_release": false
+  }
+}

@@ -33,6 +33,11 @@ on:
     - cron: "30 23 * * *"
   workflow_dispatch:
     inputs:
+      prepare_review_preview:
+        description: "Gerar somente a prévia privada de amanhã (NUNCA publica)"
+        required: false
+        default: false
+        type: boolean
       dry_run:
         description: "Validar a fila sem publicar"
         required: false
@@ -80,6 +85,36 @@ permissions:
   contents: write
 
 jobs:
+  preview_manual:
+    name: Gerar prévia privada sem Meta
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Baixar motor canônico
+        uses: actions/checkout@v5
+      - name: Configurar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Instalar apenas dependências da renderização
+        run: python -m pip install -r requirements.txt
+      - name: Validar identidade e políticas de segurança
+        run: python motor_guard.py
+      - name: Confirmar HOLD e impedir saída para publicação
+        run: python scripts/daily_creative_preview.py --check
+      - name: Gerar candidata para amanhã (nenhum POST ou staging)
+        run: python scripts/daily_creative_preview.py --days-ahead 1
+      - name: Guardar evidência da prévia para revisão
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-preview-privada-${{ github.run_id }}
+          path: reports/daily_creative_preview/
+          retention-days: 30
+          if-no-files-found: warn
   verify_pr:
     name: Verificar alterações sem acesso à Meta
     if: github.event_name == 'pull_request'
@@ -192,7 +227,7 @@ jobs:
             reports/auto_live_smoke/
           if-no-files-found: warn
   publish:
-    if: github.event_name != 'pull_request'
+    if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:

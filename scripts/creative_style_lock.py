@@ -1,0 +1,358 @@
+"""CAPTAPRONTO V1: approved-art-bound, PHOTO-FIRST preview renderer and vetoes.
+
+One historically HUMAN_APPROVED published carousel is an aesthetic *reference*,
+not six independent approvals. All outputs are unapproved review candidates.
+The old public/automated publisher is not modified by this module.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import unicodedata
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
+
+from scripts.auto_premium_design import W, H, DesignQualityError
+from scripts.auto_premium_design import make_frames
+from scripts.visual_source_memory import canonical_source_page
+
+ROOT = Path(__file__).resolve().parents[1]
+LOCK_PATH = "content/creative_style_lock_v1.json"
+BASELINE_PATH = "content/approved_batches/2026-11-18.json"
+VERSION = "approved-photo-editorial-v1"
+ACC = "@metodocaptapronto"
+FULL_BLEED = "FULL_BLEED_PHOTOGRAPH_SERIF_WHITE_ORANGE"
+ORANGE = "#FF8B25"
+OFFWHITE = "#F7F4EA"
+MARGIN = 165
+SCENE_TERMS = (
+    "house", "home", "residential", "property", "building", "apartment",
+    "facade", "architecture", "street", "office", "meeting", "business",
+    "real estate", "entrance", "door", "interior", "agent", "professional",
+    "desk", "workplace",
+)
+GENERIC_WRITING = (
+    "random text", "writing text", "random writing", "handwritten text",
+    "generic paper", "text, paper", "office supplies", "blank notebook",
+)
+# The editorial sequence is topic-specific, not a repeating 06/06 CTA.
+CTA_BY_TOPIC = {
+    "primeira-observacao": "O OLHAR VEM ANTES DA PLACA",
+    "portao-fechado": "RESPEITE A PORTA FECHADA",
+    "pergunta-invasiva": "PRIMEIRO, GANHE CONFIANÇA",
+    "rota-ineficiente": "PLANEJE O PRÓXIMO TRAJETO",
+    "promessa-preco": "VALOR EXIGE RESPONSABILIDADE",
+    "silencio-proprietario": "RESPEITE O TEMPO DE CADA UM",
+    "caderno-desorganizado": "ORGANIZAÇÃO FAZ DIFERENÇA",
+    "dados-sem-verificar": "CONFIRME ANTES DE AFIRMAR",
+    "retorno-sem-contexto": "CADA CONVERSA TEM CONTEXTO",
+    "risco-exposicao": "PROTEJA O QUE É PRIVADO",
+    "recusa-clara": "UMA NEGATIVA TAMBÉM ORIENTA",
+    "parceria-corretor": "PAPÉIS CLAROS, MELHOR REPASSE",
+    "foto-sem-consentimento": "CONSENTIMENTO VEM PRIMEIRO",
+    "sinal-sem-prova": "UM SINAL NÃO É PROVA",
+    "placa-desatualizada": "A DISPONIBILIDADE MUDA",
+    "checklist-extenso": "PERGUNTE APENAS O ESSENCIAL",
+    "horario-abordagem": "RESPEITE O MOMENTO",
+    "lead-nao-qualificado": "INTERESSE PRECISA DE CONTEXTO",
+    "preparo-documental": "PREPARE A CONVERSA",
+    "observacao-e-fato": "SEPARE O QUE SABE",
+    "descricao-generalista": "DETALHES REAIS IMPORTAM",
+    "processo-sem-notas": "BOAS NOTAS MANTÊM CONTEXTO",
+    "expectativa-irreal": "NÃO PROMETA O QUE NÃO SABE",
+    "reabordagem": "RETOME COM MOTIVO",
+}
+
+
+class StyleLockError(ValueError):
+    pass
+
+
+def _normalize(raw: str) -> str:
+    s = unicodedata.normalize("NFKD", str(raw)).casefold()
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^a-z0-9 ]+", " ", s).split())
+
+
+def load_style_lock(root: Path = ROOT) -> dict:
+    try:
+        config = json.loads((root / LOCK_PATH).read_text(encoding="utf-8"))
+        baseline = json.loads((root / BASELINE_PATH).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise StyleLockError("Missing/invalid approved baseline or style lock.") from exc
+    anchor = config.get("approved_reference") or {}
+    if (config.get("schema_version") != 1
+            or config.get("project_id") != "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO"
+            or config.get("account") != ACC
+            or config.get("style_lock_version") != VERSION
+            or anchor.get("post_id") != baseline.get("post_id")
+            or anchor.get("batch_id") != baseline.get("batch_id")
+            or baseline.get("account") != ACC
+            or baseline.get("status") != "HUMAN_APPROVED"
+            or baseline.get("published") is not True
+            or baseline.get("media_type") != "CAROUSEL"
+            or anchor.get("approved_unit_count") != 1
+            or anchor.get("evidence_not_six_independent_votes") is not True):
+        raise StyleLockError("Approved brand reference provenance modified.")
+    blobs = [item.get("git_blob_sha") for item in baseline.get("slide_files", [])]
+    if (len(blobs) != 6
+            or blobs != anchor.get("expected_slide_blob_sha")
+            or len(set(blobs)) != 6
+            or any(not re.fullmatch(r"[0-9a-f]{40}", str(v)) for v in blobs)):
+        raise StyleLockError("Approved media evidence changed or incomplete.")
+    bad = config.get("rejected_examples")
+    if not isinstance(bad, list) or len(bad) < 1:
+        raise StyleLockError("User-rejected photo/scene references absent.")
+    pages, ids = set(), set()
+    for row in bad:
+        if (row.get("decision") != "USER_REJECTED_VISUAL"
+                or row.get("publication") != "NOT_PUBLISHED"
+                or row.get("reference_use") != "NEGATIVE_VETO_ONLY"
+                or not re.fullmatch(r"[0-9a-f]{64}", str(row.get("original_sha256", "")))):
+            raise StyleLockError("Rejected reference has been promoted or corrupted.")
+        pages.add(canonical_source_page(row["source_page"]))
+        ids.add(str(row["source_id"]))
+    config["_blocked_pages"] = pages
+    config["_blocked_ids"] = ids
+    config["_anchor_digest_sha256"] = hashlib.sha256(
+        "|".join(blobs).encode("ascii")
+    ).hexdigest()
+    return config
+
+
+def eligible_sources(candidates: list[dict], state: dict, lock: dict) -> list[dict]:
+    """Reject obvious scene mismatches; no model declares visual or rights approval."""
+    used = {
+        str(source_id)
+        for row in state.get("history", [])
+        for source_id in row.get("source_photo_ids", [])
+        if source_id
+    }
+    used_pages = set()
+    for row in state.get("history", []):
+        for page in row.get("source_pages", []):
+            try:
+                used_pages.add(canonical_source_page(page))
+            except ValueError:
+                continue
+    found_ids, found_pages = set(), set()
+    kept = []
+    for item in candidates:
+        if not isinstance(item, dict):
+            continue
+        sid = str(item.get("id") or "")
+        title = _normalize(item.get("title") or "")
+        try:
+            url = canonical_source_page(str(item.get("source_page") or ""))
+        except ValueError:
+            continue
+        if (not sid or sid in used or sid in lock["_blocked_ids"]
+                or url in used_pages or url in lock["_blocked_pages"]
+                or sid in found_ids or url in found_pages):
+            continue
+        if any(term in title for term in GENERIC_WRITING):
+            continue
+        # Full-bleed photography needs an identifiable environment, not a
+        # random close-up of letters, a pen, or anonymous clutter.
+        if not any(term in title for term in SCENE_TERMS):
+            continue
+        found_ids.add(sid)
+        found_pages.add(url)
+        kept.append(item)
+    return kept
+
+
+def _dhash(photo: Image.Image) -> int:
+    im = ImageOps.grayscale(photo).resize((9, 8), Image.Resampling.BILINEAR)
+    pixels = list(im.getdata())
+    digest = 0
+    for y in range(8):
+        for x in range(8):
+            digest = (digest << 1) | int(pixels[y * 9 + x] > pixels[y * 9 + x + 1])
+    return digest
+
+
+def assert_distinct_photos(photos: list[Image.Image]) -> None:
+    hashes = [_dhash(photo) for photo in photos]
+    for i, a in enumerate(hashes):
+        for j in range(i + 1, len(hashes)):
+            if (a ^ hashes[j]).bit_count() <= 5:
+                raise StyleLockError("Visually repeated source photography, including renamed copies.")
+
+
+def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
+    face = "LiberationSerif-Bold.ttf" if bold else "LiberationSerif-Regular.ttf"
+    choice = [
+        f"/usr/share/fonts/truetype/liberation2/{face}",
+        f"/usr/share/fonts/truetype/liberation/{face}",
+        "/usr/share/fonts/truetype/dejavu/" + ("DejaVuSerif-Bold.ttf" if bold else "DejaVuSerif.ttf"),
+    ]
+    for path in choice:
+        if Path(path).is_file():
+            return ImageFont.truetype(path, size)
+    raise StyleLockError("Serif font unavailable; do not silently revert to sans-serif.")
+
+
+def _sans(size: int) -> ImageFont.FreeTypeFont:
+    for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+              "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"):
+        if Path(f).is_file():
+            return ImageFont.truetype(f, size)
+    raise StyleLockError("Footer font missing.")
+
+
+def _wrap(draw: ImageDraw.ImageDraw, words: str, font: ImageFont.FreeTypeFont,
+          max_width: int) -> list[str]:
+    lines, line = [], ""
+    for word in words.strip().split():
+        proposed = (line + " " + word).strip()
+        if draw.textlength(proposed, font=font) > max_width:
+            if not line:
+                raise StyleLockError("One word exceeds image safe width.")
+            lines.append(line)
+            line = word
+        else:
+            line = proposed
+    if line:
+        lines.append(line)
+    return lines
+
+
+def _draw_big_title(draw: ImageDraw.ImageDraw, text: str, x: int, y: int,
+                    width: int) -> tuple[int, dict]:
+    # The approved reference has a dominant SERIF title with an orange close.
+    words = text.strip().replace("\n", " ").split()
+    if not words or len(words) > 15:
+        raise StyleLockError("Unbounded headline.")
+    # Orange is an emphasis, not a full orange plate.
+    accent = words[-1]
+    white = " ".join(words[:-1])
+    for size in range(200, 133, -5):
+        font = _font(size)
+        try:
+            lines = _wrap(draw, white, font, width) if white else []
+            tail = _wrap(draw, accent, font, width)
+        except StyleLockError:
+            continue
+        all_lines = lines + tail
+        pitch = size + 25
+        bottom = y + pitch * len(all_lines)
+        if len(all_lines) <= 4 and bottom <= 1550:
+            for n, line in enumerate(all_lines):
+                draw.text((x, y + n*pitch), line, font=font,
+                          fill=ORANGE if n >= len(lines) else OFFWHITE,
+                          stroke_width=0)
+            return bottom, {"font_family": "serif", "font_px": size,
+                            "lines": len(all_lines), "rect": [x, y, x + width, bottom]}
+    raise StyleLockError("Approved-style headline does not fit 4 readable lines.")
+
+
+def _draw_support(draw: ImageDraw.ImageDraw, text: str, x: int, y: int,
+                  width: int) -> dict:
+    for size in range(90, 64, -4):
+        font = _font(size, bold=False)
+        try:
+            lines = _wrap(draw, text.strip(), font, width)
+        except StyleLockError:
+            continue
+        pitch = size + 19
+        bottom = y + pitch * len(lines)
+        if len(lines) <= 4 and bottom <= 2300:
+            for n, line in enumerate(lines):
+                draw.text((x, y + n*pitch), line, font=font, fill=OFFWHITE)
+            return {"font_family": "serif", "font_px": size,
+                    "lines": len(lines), "rect": [x, y, x+width, bottom]}
+    raise StyleLockError("Support text cannot fit editorial safe area.")
+
+
+def _photographic_base(photo: Image.Image, index: int) -> Image.Image:
+    # The approved slides are DARK, PHOTO FULL-BLEED scenes, not split panels.
+    base = ImageOps.fit(photo.convert("RGB"), (W, H), method=Image.Resampling.LANCZOS)
+    base = ImageEnhance.Color(base).enhance(0.85)
+    base = ImageEnhance.Contrast(base).enhance(1.05).convert("RGBA")
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for y in range(0, H, 12):
+        # Strong title legibility and a subtle footer gradient, no solid panel.
+        top = max(0.0, 1 - y / 1900.0)
+        bottom = max(0.0, (y - 2180.0) / 520.0)
+        alpha = max(42, min(215, round(185 * top + 125 * bottom)))
+        d.rectangle((0, y, W, min(H, y + 12)), fill=(7, 12, 11, alpha))
+    base = Image.alpha_composite(base, layer)
+    layer.close()
+    out = base.convert("RGB")
+    base.close()
+    return out
+
+
+def render_style_locked_preview(
+    brief: dict, photos: list[Image.Image], out: Path, *, lock: dict
+) -> tuple[list[dict], list[dict]]:
+    """Create review-only 4:5 JPEGs; no "approval" or publication semantics."""
+    if brief.get("account") != ACC or lock.get("style_lock_version") != VERSION:
+        raise StyleLockError("Wrong project or style lock.")
+    typ = brief.get("media_type")
+    count = 1 if typ == "IMAGE" else 6 if typ == "CAROUSEL" else 0
+    if count == 0 or len(photos) != count:
+        raise StyleLockError("Each slide needs one *distinct* source photo.")
+    assert_distinct_photos(photos)
+    frames = make_frames(brief)
+    if len(frames) != count:
+        raise StyleLockError("Canonical editorial narrative count inconsistent.")
+    if typ == "CAROUSEL":
+        topic = brief.get("topic_id")
+        if topic not in CTA_BY_TOPIC:
+            raise StyleLockError("No topic-specific CTA; refuse generic repeated wording.")
+        frames[-1] = dict(frames[-1], headline=CTA_BY_TOPIC[topic])
+    out.mkdir(parents=True, exist_ok=True)
+    slides, diagnostics = [], []
+    for i, (frame, photo) in enumerate(zip(frames, photos), 1):
+        canvas = _photographic_base(photo, i)
+        draw = ImageDraw.Draw(canvas)
+        # Variants retain common identity while varying optical geometry.
+        x = 160 if i % 3 != 2 else 240
+        top = 215 if i % 3 == 1 else 310 if i % 3 == 2 else 255
+        width = W - x - 155
+        title_end, title_meta = _draw_big_title(
+            draw, frame["headline"], x, top, width
+        )
+        accent_y = max(title_end + 35, 1150)
+        if accent_y + 180 >= 2300:
+            raise StyleLockError("Editorial hierarchy collided with footer.")
+        draw.rounded_rectangle((x, accent_y, x + 160, accent_y + 12),
+                               radius=5, fill=ORANGE)
+        body_y = accent_y + 75
+        support_meta = _draw_support(draw, frame["body"], x, body_y, width)
+        footer = "CAPTAPRONTO"
+        note = "E-book para captadores imobiliários"
+        font = _sans(43)
+        footer_y = 2510
+        draw.text((160, footer_y), footer, font=font, fill=OFFWHITE)
+        dot_x = 160 + draw.textlength(footer, font=font) + 35
+        draw.ellipse((dot_x, footer_y + 24, dot_x + 17, footer_y + 41), fill=ORANGE)
+        note_x = dot_x + 43
+        if note_x + draw.textlength(note, font=font) >= W - 155:
+            raise StyleLockError("Brand footer too wide for approved safe area.")
+        draw.text((note_x, footer_y), note, font=font, fill=OFFWHITE)
+        path = out / f"slide_{i:02d}.jpg"
+        canvas.save(path, format="JPEG", quality=92, subsampling=0, optimize=True)
+        canvas.close()
+        with Image.open(path) as finished:
+            if finished.format != "JPEG" or finished.size != (W, H):
+                raise StyleLockError("Output JPEG is not true 2160x2700.")
+            finished.verify()
+        raw = path.read_bytes()
+        digest = hashlib.sha1(f"blob {len(raw)}\0".encode("ascii") + raw).hexdigest()
+        slides.append({"index": i, "path": path.as_posix(), "git_blob_sha": digest})
+        diagnostics.append({
+            "role": frame["role"], "geometry_passed": True, "source_photo_index": i-1,
+            "style_lock_version": VERSION, "approved_reference_sha256": lock["_anchor_digest_sha256"],
+            "full_bleed_photo": True, "dominant_flat_panel": False,
+            "serif_headline": True, "photo_unique_in_unit": True,
+            "release_approved": False,
+            "text_metrics": [title_meta, support_meta],
+        })
+    return slides, diagnostics

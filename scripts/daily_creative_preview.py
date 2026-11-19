@@ -119,10 +119,33 @@ def prepare_candidate(
     terms = SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS)
     photos: list[Image.Image] = []
     try:
-        discovered = search(terms, blocked_source_ids(state), count, day.isoformat())
-        candidates = eligible_sources(discovered, state, lock)
-        if len(candidates) < count:
-            raise AssetSourceError("STYLE_LOCK_VETO: insufficient distinct on-topic licensed scenes.")
+        # Provider's legacy keyword order sometimes returns only notebooks.
+        # Retry two strictly professional/real-estate query families; do not
+        # loosen CC0/rights, privacy, source or scene-fit vetoes to make a quota.
+        keyword_groups = [
+            terms,
+            ["residential house", "house", "residential building", "facade"],
+            ["architecture", "real estate", "office", "residential street"],
+        ]
+        combined = {}
+        diagnostics = []
+        for group in keyword_groups:
+            try:
+                fresh = search(group, blocked_source_ids(state), count, day.isoformat())
+            except AssetSourceError:
+                diagnostics.append("DISCOVERY_UNAVAILABLE")
+                continue
+            for item in fresh:
+                combined[(str(item.get("id")), str(item.get("source_page")))] = item
+            candidates = eligible_sources(list(combined.values()), state, lock)
+            if len(candidates) >= count:
+                break
+            diagnostics.append(f"SCENE_VETO_REMAINING_{count-len(candidates)}")
+        else:
+            raise AssetSourceError(
+                "STYLE_LOCK_VETO: no sufficient distinct contextual photo sources after "
+                + str(len(keyword_groups)) + " source families; " + ",".join(diagnostics)
+            )
         sources, photos = load_usable_photographs(candidates, count, download)
         caption = create_caption(brief, sources)
         # PREVIEW only: rights/scene/facts are still unverified.
@@ -197,7 +220,10 @@ def prepare_candidate(
         status_path.write_text(json.dumps(_diagnostic(day, STATUS), indent=2) + "\n")
         return manifest
     except AssetSourceError as exc:
-        result = _diagnostic(day, "SOURCE_UNAVAILABLE_NO_PREVIEW", exc.__class__.__name__)
+        reason = str(exc)
+        status = ("STYLE_SOURCE_VETO_NO_PREVIEW" if reason.startswith("STYLE_LOCK_VETO:")
+                  else "SOURCE_UNAVAILABLE_NO_PREVIEW")
+        result = _diagnostic(day, status, reason)
         status_path.write_text(json.dumps(result, indent=2) + "\n")
         return result
     finally:
@@ -227,8 +253,8 @@ def main() -> int:
             "post_id": report["post_id"], "status": report["status"],
             "files": len(report.get("media") or []), "publish": False,
         }))
-        if report["status"] == "SOURCE_UNAVAILABLE_NO_PREVIEW":
-            print("::warning::Licensed source unavailable; no candidate and no publication.")
+        if report["status"] in {"SOURCE_UNAVAILABLE_NO_PREVIEW", "STYLE_SOURCE_VETO_NO_PREVIEW"}:
+            print("::warning::Licensed on-topic source unavailable; no candidate and no publication.")
         return 0
     except (CandidateError, StyleLockError, DesignQualityError, ValueError, OSError, KeyError, TypeError) as exc:
         print("DAILY_CANDIDATE_BLOCKED: " + str(exc)[:280], file=sys.stderr)

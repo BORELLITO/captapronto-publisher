@@ -353,7 +353,7 @@ def _draw_big_title(draw: ImageDraw.ImageDraw, text: str, x: int, y: int,
 
 def _draw_support(draw: ImageDraw.ImageDraw, text: str, x: int, y: int,
                   width: int) -> dict:
-    for size in range(90, 64, -4):
+    for size in range(114, 64, -4):
         font = _font(size, bold=False)
         try:
             lines = _wrap(draw, text.strip(), font, width)
@@ -394,7 +394,7 @@ def _photographic_base(photo: Image.Image, index: int) -> Image.Image:
             xn = ix / (gw - 1)
             left = max(0.0, 1.0 - xn) ** 1.1
             pixels[ix, iy] = min(222, round(
-                50 * top + 165 * top * left + 153 * footer
+                92 * top + 143 * top * left + 153 * footer
             ))
     mask = low_mask.resize((W, H), Image.Resampling.BICUBIC)
     petrol = Image.new("RGB", (W, H), (7, 31, 39))

@@ -100,13 +100,15 @@ def _photo(img: Image.Image, box: tuple[int, int, int, int], *, centering=(0.5, 
 def _logo(canvas: Image.Image, fill: str, y: int = 2510) -> None:
     draw = ImageDraw.Draw(canvas)
     # Official mark only; restrained; original visual identity is not regenerated.
-    icon = _official_brand_icon().resize((58, 58), Image.Resampling.LANCZOS)
-    font = _font(33, True)
+    # 57px in the 2160px master gives a ~9.5px wordmark at mobile 360px.
+    # Previous 33px master = 5.5px at mobile and was visually too small.
+    icon = _official_brand_icon().resize((82, 82), Image.Resampling.LANCZOS)
+    font = _font(57, True)
     label = "CAPTAPRONTO"
     t_width = round(draw.textlength(label, font=font))
-    start = MAX_RIGHT - t_width - 80
-    canvas.paste(icon, (start, y - 10), icon)
-    draw.text((start + 74, y), label, fill=fill, font=font)
+    start = MAX_RIGHT - t_width - 112
+    canvas.paste(icon, (start, y - 14), icon)
+    draw.text((start + 100, y), label, fill=fill, font=font)
 
 
 def _base(color: str) -> Image.Image:

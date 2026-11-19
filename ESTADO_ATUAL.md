@@ -1,6 +1,6 @@
 # CAPTAPRONTO Publisher — ESTADO ATUAL
 
-**Atualizado em:** 19/11/2026, horário de Brasília (America/Sao_Paulo)  
+**Atualizado em:** 19/11/2026, após PR #52 e validação binária da prévia (America/Sao_Paulo)  
 **Escopo:** somente `@metodocaptapronto`; **excluído:** `@victorborelli.imoveis` e todos os outros projetos.  
 **Estado executivo:** motor canônico preservado; melhoria de legibilidade incorporada; **publicação automática em PUBLISH_HOLD**; novas artes sem autorização visual final.
 
@@ -32,7 +32,7 @@
 - **19/11 [HISTÓRICA]:** usuário rejeitou explicitamente uma prévia de 20/11 como “HORRÍVEL” e exigiu o DNA visual da arte aprovada, sem repetir backgrounds/escopo. Não reincorporar a peça rejeitada.
 - **19/11 [COMPROVADA]:** PRs #47–#50 corrigiram seleção de fotos reais, planejamento coerente, antirrepetição e copy. A prévia privada gerada pelo run `44616179505` para 20/11 com escritório verdadeiro é **outro candidato diagnóstico**, `REVIEW_PENDING_NOT_APPROVED`; fotografia curada SHA-pinned `wp-54687c82e4`, mas legenda defeituosa (`?.`) e blocos genéricos antes da correção #50. JPEG original SHA-256 `02fd0c4e27f89e30b6f3e1783c16581287328fd85174106591bcfd42440f0e51`. Não interpretar essa prévia como aprovada pelo usuário.
 - **19/11 [COMPROVADA]:** PR #50 mesclada em `11c803d40904f84939d01e04a740b6543985257c`; corrigiu `?.` e usou narrativas próprias por tema. Teste CI run `44617784336`: **227/227** testes OK e `publish` skipped.
-- **19/11 [COMPROVADA]:** PR [#51](https://github.com/BORELLITO/captapronto-publisher/pull/51), branch `fix/mobile-support-footer-legibility-20261119`, melhorou contraste do texto de apoio e elevou o rodapé de 43px a 58px no master, sem tocar no publicador. CI run [`44623877511`](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44623877511): 227 testes OK, `publish` skipped. Merge squash na `main` commit `45c07723594027a55123276d91704ca0758bd100` com título de kickoff de prévia privada **no-post**. O novo artefato do kickoff pós-merge ainda não foi inspecionado/confirmado nesta auditoria.
+- **19/11 [COMPROVADA]:** PR [#51](https://github.com/BORELLITO/captapronto-publisher/pull/51), branch `fix/mobile-support-footer-legibility-20261119`, melhorou contraste do texto de apoio e elevou o rodapé de 43px a 58px no master, sem tocar no publicador. CI run [`44623877511`](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44623877511): 227 testes OK, `publish` skipped. Merge squash na `main` commit `45c07723594027a55123276d91704ca0758bd100` com título de kickoff de prévia privada **no-post**. O kickoff pós-PR #51 foi confirmado: run `44624515118` gerou apenas diagnóstico de memória, sem JPEG. A PR #52 corrigiu o replay privado com comprovação posterior na seção 8.
 
 ## 4. Estado verificado no momento
 
@@ -47,7 +47,7 @@
 | Lote 18/11 | `HUMAN_APPROVED`, `published=true` no repositório | `content/approved_batches/2026-11-18.json` |
 | Catálogo fotográfico | 5 fontes encontradas; **2 pinadas por SHA** somente para revisão | `content/curated_photo_shortlist_v1.json` |
 | Último CI testado (#51) | **227/227**, `publish` skipped | GitHub Actions `44623877511` |
-| Prévia pós-merge | **NÃO VERIFICADA**; não aprovada | aguardando observação de artefato/registro real |
+| Prévia pós-PR #52 | **VERIFICADA como candidata; NÃO APROVADA** | run `44635045833`, artifact `14581879137`, JPEG SHA `dd2d1473a68b4bde270478bba65fe31c14216cfd2a87978ecfae2c128f20ce8c` |
 | Live Meta atual | **NÃO VERIFICADO NESTA AUDITORIA** | falta consulta autenticada independente, não deduzir do ledger |
 | Monitoramento agendado ChatGPT | **HISTÓRICO / NÃO CONFIRMADO AGORA** | memória menciona QA CAPTAPRONTO diária; leitura pelo conector retornou 404 |
 
@@ -66,10 +66,10 @@
 
 ## 6. Próximo passo prioritário
 
-1. **Localizar o run de prévia privada da `main` após o merge `45c0772` e baixar artifact** (não usar Meta; verificar primeiro se houve execução; não presumir sucesso).
-2. Validar versão real renderizada da nova arte em **360px e 2160×2700**: legibilidade do apoio/rodapé, contraste, hierarquia, foto ligada à pauta, logo, caption com pontuação correta, créditos, SHA e ausência de repetição.
-3. Caso a geração falhe, corrigir a causa via branch isolada e PR pequena, com teste/artefato comprovado. Se a arte estiver tecnicamente boa, mantê-la **PENDENTE DE APROVAÇÃO ESTÉTICA E DE DIREITOS**.
-4. Somente com aprovação específica de publicação e verificação da conta, estudar liberação segura de **uma publicação específica**; não remover `PUBLISH_HOLD` global automaticamente.
+1. **Revisar esteticamente** a candidata privada de 20/11 gerada após a PR #52, comparando-a com o carrossel humano aprovado de 18/11. A fotografia de fachada é genérica para "Observação não é confirmação", embora o contraste e o rodapé tenham sido corrigidos. **Não aprovar automaticamente**.
+2. **Ampliar o acervo de fotografias realmente pertinentes**, com fontes e hashes verificados. Duas fontes pinadas são insuficientes para carrosséis de seis slides e ritmo editorial diário sustentável.
+3. Validar os direitos de terceiros, coerência factual, marca oficial e parecer humano vinculado ao JPEG+legenda exatos.
+4. Manter o `PUBLISH_HOLD`: sem apagar, publicar, republicar ou alterar a conta/horário sem reconciliação e autorização específica.
 
 ## 7. Regras de retomada por outro chat
 
@@ -80,3 +80,14 @@
 - **Não incluir tokens ou credenciais neste documento.**
 
 **Classificações:** COMPROVADA = verificada em fonte técnica/conector ou binário; HISTÓRICA = recuperação de conversa/arquivo sem verificação de live atual; HIPÓTESE = questão a investigar; INDISPONÍVEL = não recuperável com ferramentas nesta auditoria.
+## 8. Atualização comprovada — 19/11/2026, PR #52
+
+- **Causa-raiz pós-PR #51:** run [44624515118](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44624515118), job de prévia SUCCESS e `publish` SKIPPED. Artifact `14578462833` (ZIP CRC válido) tinha somente diagnóstico `CURATED_LIBRARY_NO_FRESH_MATCHING_TOPIC_NO_PREVIEW` e catálogo, sem JPEG. A memória antirrepetição vetou os dois pins já usados por prévias *não aprovadas da mesma data*.
+- **Correção isolada:** PR [#52](https://github.com/BORELLITO/captapronto-publisher/pull/52) permitiu refazer somente a proposta anterior do mesmo `post_id`/data, preservando tema, layout e IDs da foto SHA-pinned. Todos os vetos de outros dias continuam, bem como a proibição de foto substituta aleatória. Ativação exclusiva pelo kickoff de revisão sem Meta, em push de `main` com mensagem controlada.
+- **Regressões:** primeiro CI `44634474059` falhou em um teste antigo; regressão corrigida sem alterar o fluxo normal. CI final [44634646542](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44634646542): **230 testes aprovados**, `publish` SKIPPED. Merge PR #52: `c80ca595f5d37804f31920e48380710952f452ab`.
+- **Execução real:** run [44635045833](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44635045833), prévia isolada SUCCESS, `publish` SKIPPED, artifact `14581879137`, ZIP SHA-256 `e9a2f3000a38f85878ad4b6ef94ad5031f7f14613201074223c6310e8c6d8e67`, 11 membros com CRC válido. `candidate.json`: `REVIEW_PENDING_NOT_APPROVED`; conta `@metodocaptapronto`; post `captapronto-2026-11-20-001`; tema `observacao-e-fato`; source `curated-wp-75966e418e`; `can_publish=false`, `can_stage=false`, `can_sign_visual_release=false`.
+- **Integridade:** master JPEG 2160×2700 SHA-256 `dd2d1473a68b4bde270478bba65fe31c14216cfd2a87978ecfae2c128f20ce8c`; mobile 360×450 SHA-256 `823fc236ee3ce323c83f9759419740c68bb4d4b3e1807dae6ae33b32463a6b23`. Hashes conferidos contra os bytes reais e o manifesto. Mesma pauta e fotografia de antes.
+- **QA visual diagnóstico:** título inalterado no preview 360px; texto de apoio recebeu contorno de contraste 4px no master, assinatura aumentou de 43px para 58px com contorno 3px; sem contador `06/06`. A foto de prédio preenche a arte, mas comunica genericamente a pauta. Não declarar aprovação estética ou de direitos.
+- **Legenda:** uma só legenda coerente e específica, sem defeito `?.`, com fontes declaradas e ressalva de imagem ilustrativa; verificação independente de direitos ainda pendente.
+- **Estado seguro após merge:** `content/editorial_config.json` continua `auto_publication.enabled=false`, `PUBLISH_HOLD` e `human_approved_only`; `content/queue.json` possui dois registros desativados; `state/published.json` permanece com 47 registros, sem novo post. Run agendado [44627764212](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44627764212) reportou `NO_APPROVED_BATCH` e `Nenhum post pendente para publicar`. Isso não equivale a nova consulta autenticada à Meta.
+- **Próxima ação:** aumentar a variedade fotográfica contextual e exigir apreciação estética e direitos antes de qualquer publicação. O replay privado está corrigido e validado; o padrão criativo não foi automaticamente liberado.

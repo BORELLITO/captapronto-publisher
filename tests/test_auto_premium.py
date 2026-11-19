@@ -119,6 +119,30 @@ class AutomatedPremiumTests(unittest.TestCase):
         for photo in samples:
             photo.close()
 
+    def test_all_twenty_four_topics_have_distinct_non_template_captions(self):
+        from scripts.auto_premium import CAPTION_DETAILS, AutoPremiumError
+        from scripts.editorial_brief import ANGLES
+        self.assertEqual(set(CAPTION_DETAILS), {x[0] for x in ANGLES})
+        bodies=[]
+        for topic, pillar, series, hook, boundary, visual in ANGLES:
+            with self.subTest(topic=topic):
+                brief=simple_brief("2026-11-20",48,"IMAGE")
+                brief.update({"topic_id":topic,"hook_draft":hook,"factual_boundary":boundary})
+                caption=create_caption(brief,[fake_source(1)])
+                segments=caption.split("\n\n")
+                self.assertEqual(len(segments),5)
+                self.assertEqual(len(CAPTION_DETAILS[topic]),3)
+                self.assertNotIn("Uma captação responsável pede mais",caption)
+                self.assertNotIn("O contexto orienta a próxima pergunta",caption)
+                self.assertNotIn("No registro de campo, diferencie observação",caption)
+                self.assertIn("CC0",caption)
+                bodies.append("\n\n".join(segments[:3]))
+        self.assertEqual(len(set(bodies)),24)
+        bad=simple_brief("2026-11-20",48,"IMAGE")
+        bad["topic_id"]="tema-inexistente"
+        with self.assertRaises(AutoPremiumError):
+            create_caption(bad,[fake_source(1)])
+
     def test_auto_caption_is_qualitative_attributed_and_single_unit(self):
         brief = simple_brief("2026-11-19", 48, "IMAGE")
         caption = create_caption(brief, [fake_source(1)])

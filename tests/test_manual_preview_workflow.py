@@ -27,7 +27,7 @@ class ManualPreviewWorkflowTests(unittest.TestCase):
         self.assertIn('      prepare_review_preview:\n', self.text)
         self.assertIn('        default: false\n        type: boolean\n', self.text)
         self.assertIn(
-            "    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]')) }}",
+            "    if: >-\n      ${{ (github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]')) }}",
             split_manual_block(self.text),
         )
         self.assertIn(

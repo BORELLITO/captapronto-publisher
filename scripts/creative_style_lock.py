@@ -32,7 +32,7 @@ SCENE_TERMS = (
     "house", "home", "residential", "property", "building", "apartment",
     "facade", "architecture", "street", "office", "meeting", "business",
     "real estate", "entrance", "door", "interior", "agent", "professional",
-    "desk", "workplace",
+    "office desk", "work desk", "workplace",
 )
 GENERIC_WRITING = (
     "random text", "writing text", "random writing", "handwritten text",

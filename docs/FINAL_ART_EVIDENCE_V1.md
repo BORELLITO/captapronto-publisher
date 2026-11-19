@@ -31,3 +31,13 @@ Só reconsiderar automação quando houver representatividade por formato e tema
 
 ## Rollback
 Reverter o PR de corpus em branch privada, sem alterar `state/published.json`, `content/queue.json`, mídias humanas aprovadas, Meta/Cloudinary ou automações de outros projetos.
+
+## Backup privado de pixels (verificado por metadados do Drive em 19/11/2026)
+A fim de não depender apenas dos ZIPs expiráveis do GitHub Actions, os arquivos originais foram enviados à pasta **CAPTAPRONTO Publisher**, ID `1IVh2t6ddQSb14GyY8FnXJ0NuAuZ7voSX`, privada e reportada pelo Google Drive como `shared=false`.
+
+| Run | Drive file ID | Tamanho confirmado | SHA-256 do original previamente verificado |
+| --- | --- | ---: | --- |
+| `44423560182` (histórico internamente reprovado) | `1s1RP94Pi88Os3vDe0wgE3AvbUFvHp2Qj` | 5.119.409 bytes | `da2e051750c7679aea339f7bd951a2ec2f7eedbd59b2d38dec3a9d87ed0124f4` |
+| `44506199051` (recente não rotulado) | `1PeRUU3rNGfytI7BWky5AzfpdzcUFYkRA` | 6.430.906 bytes | `89982c96e2fc2365e8da77164c615b7c3a49d488b048abf24d994efdd1d3a6d6` |
+
+Verificado: upload aceito, arquivo não compartilhado, pasta/ID, tamanho e propriedade reportados pelo Drive; ambos correspondem ao tamanho dos arquivos de origem. **Ainda não foi realizado re-download do Drive e comparação independente de SHA-256 do backup**, portanto a integridade *pós-upload* permanece não comprovada por hash. Não confundir backup com aprovação das fotografias.

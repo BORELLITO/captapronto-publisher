@@ -32,3 +32,13 @@ O avaliador deve ser pessoa ou serviço de revisão **realmente independente**; 
 
 ## Critério de aceite técnico
 `motor_guard.py`, `python -m unittest discover -s tests -v`, `scripts/blind_visual_review.py` e CI íntegros; job publish ignorado no PR; lista de cinco IDs únicos com 20 referências SHA e zero decisões pré-preenchidas. O instrumento é **pronto para revisão diagnóstica**, não pronto para autopublicação.
+
+## Checkpoint executado em 19/11/2026 — pacote completo e backup privado
+- PR #30 incorporado como `main@cd3ec50bc15200eb81a8f9b4057ebd1280100e3f`.
+- GitHub Actions PR `44514986794`: **149/149 testes** aprovados, job de publicação ignorado, pacote canônico em modo metadata-only com 5 casos e 6 miniaturas de arte humana. Nenhuma aprovação visual fabricada.
+- Os **20 JPEGs reais** foram reunidos fora do CI em um pacote cego de 5 casos: 6 JPGs previamente aprovados pelo usuário vindos do Drive e verificados contra os seis Git blobs; mais 14 JPGs finais de simulações vindos dos dois ZIPs, todos conferidos por SHA-256 e formato 2160×2700.
+- O pacote entregue contém 20 miniaturas reais 360×450, 5 cartões de navegação, `blind_review_packet.json` e `unsigned_review_template.json` com **5 vereditos null** e assinatura null; nenhum rótulo canônico de aprovação/reprovação foi incluído na versão para avaliador.
+- Arquivo `CAPTAPRONTO_QA_REVISAO_CEGA_SEM_APROVACAO_5_CASOS_20_JPEGS_20261119.zip` enviado para a pasta privada CAPTAPRONTO Publisher no Google Drive: **ID `13ip1rNDHyPURAIPJRMegWUgq3wzVah9s`**, tamanho `2.189.951` bytes, `shared=false` no retorno de metadados.
+- **Backup validado por re-download**: SHA-256 `ba9d806e75666a179e75ea94e53ab32f59176ca1884ed15c56d3e1f97fb0c24e` idêntico à origem, conteúdo ZIP byte a byte idêntico e `zipfile.testzip()` sem erro (29 membros).
+- Uma revisão humana/independente externa das cinco candidatas **NÃO** foi realizada; as decisões de estética, fatos e direitos continuam em branco. O dataset ainda não suporta taxas de erro nem desbloqueio automático.
+- Estado revalidado após merge: `@metodocaptapronto`, `auto_publication.enabled=false`, `PUBLISH_HOLD`, `human_approved_only`; fila sem itens ativos e ledger com 47 registros; nenhum registro novo de 19/11.

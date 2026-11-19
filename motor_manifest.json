@@ -27,7 +27,8 @@
     "scripts/visual_source_memory.py",
     "scripts/final_art_evidence.py",
     "scripts/blind_visual_review.py",
-    "scripts/blind_review_intake.py"
+    "scripts/blind_review_intake.py",
+    "scripts/blind_review_portal.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",

@@ -98,6 +98,7 @@ def _request(url: str, token: str) -> bytes:
                "Authorization": f"Bearer {token}",
                "X-GitHub-Api-Version": "2022-11-28",
                "User-Agent": "CAPTAPRONTO-private-candidate-memory"}
+    endpoint = "ZIP" if address.path.endswith("/zip") else "INDEX"
     try:
         with urlopen(Request(url, headers=headers), timeout=25) as resp:
             # GitHub redirects ZIP download to a signed storage endpoint.
@@ -112,8 +113,13 @@ def _request(url: str, token: str) -> bytes:
             if len(data) > MAX_ZIP:
                 raise CandidateMemoryError("GITHUB_RESPONSE_TOO_LARGE")
             return data
-    except (HTTPError, URLError, TimeoutError, OSError) as e:
-        raise CandidateMemoryError("GITHUB_CANDIDATE_MEMORY_UNAVAILABLE") from e
+    except HTTPError as e:
+        # No bearer tokens, signed storage URLs or response bodies in logs.
+        raise CandidateMemoryError(f"GITHUB_MEMORY_{endpoint}_HTTP_{e.code}") from e
+    except (URLError, TimeoutError, OSError) as e:
+        raise CandidateMemoryError(
+            f"GITHUB_MEMORY_{endpoint}_TRANSPORT_{type(e).__name__}"
+        ) from e
 
 
 def retrieve_history(*, token: str | None = None, repo: str | None = None,

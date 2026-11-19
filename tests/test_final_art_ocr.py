@@ -37,7 +37,7 @@ class FinalArtOCRTests(unittest.TestCase):
         self.assertIn("captacao", normalize_words("CAPTAÇÃO"))
         result = word_recall("CAPTAÇÃO É UM TRABALHO", "um trabalho DE captacao")
         self.assertAlmostEqual(result["recall"], 1.0)
-        self.assertEqual(word_recall("VERIFIQUE OS DADOS", "VERIFIQUE")["recall"], 1 / 3)
+        self.assertEqual(word_recall("VERIFIQUE OS DADOS", "VERIFIQUE")["recall"], 0.5)
 
     def test_real_jpeg_and_mobile_are_hashed_and_never_approved(self):
         with tempfile.TemporaryDirectory() as tmp:

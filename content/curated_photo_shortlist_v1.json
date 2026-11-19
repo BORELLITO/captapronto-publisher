@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "project_id": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
+  "account": "@metodocaptapronto",
+  "mode": "SOURCE_SHORTLIST_FOR_PRIVATE_PREVIEW_NO_RELEASE",
+  "assembled_date": "2026-11-19",
+  "approved_baseline": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+  "policy": {
+    "allowed_license": "CC0 1.0",
+    "source_license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_page_checked": "WordPress Photo Directory photo detail publicly reports CC0",
+    "license_not_independent_chain_of_title": true,
+    "bytes_pinning_required_before_selection": true,
+    "semantic_scene_independent_review_required": true,
+    "rights_people_logos_and_property_context_required": true,
+    "alternate_images_and_backgrounds_no_reuse": true,
+    "no_publication_or_hmac": true
+  },
+  "entries": [
+    {
+      "id": "wp-2226a1fcdb",
+      "source_id": "curated-wp-2226a1fcdb",
+      "title": "Modern office space featuring rows of desks with computers, ergonomic chairs, and large windows.",
+      "source_page": "https://wordpress.org/photos/photo/2226a1fcdb/",
+      "download_url": "https://pd.w.org/2026/06/2226a1fcdb4cd1830.09801353-1536x2048.jpg",
+      "artist": "Rashed Hossain",
+      "dimension": [
+        1536,
+        2048
+      ],
+      "category": "office-planning",
+      "topics": [
+        "caderno-desorganizado",
+        "processo-sem-notas",
+        "preparo-documental"
+      ],
+      "scene_variation": "large-window-office-desks",
+      "provider": "WordPress Photo Directory",
+      "license_name": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "expected_download_sha256": null,
+      "verification": "BYTES_PENDING_ACTIONS_SCOUT",
+      "status": "SOURCE_SHORTLIST_NOT_APPROVED"
+    },
+    {
+      "id": "wp-54687c82e4",
+      "source_id": "curated-wp-54687c82e4",
+      "title": "A modern office space with a long wooden desk featuring two black monitors.",
+      "source_page": "https://wordpress.org/photos/photo/54687c82e4/",
+      "download_url": "https://pd.w.org/2025/07/54687c82e4850687.95783532-1536x2048.jpeg",
+      "artist": "Manjil Aryal",
+      "dimension": [
+        1536,
+        2048
+      ],
+      "category": "office-planning",
+      "topics": [
+        "caderno-desorganizado",
+        "processo-sem-notas",
+        "preparo-documental"
+      ],
+      "scene_variation": "wood-table-two-monitors",
+      "provider": "WordPress Photo Directory",
+      "license_name": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "expected_download_sha256": null,
+      "verification": "BYTES_PENDING_ACTIONS_SCOUT",
+      "status": "SOURCE_SHORTLIST_NOT_APPROVED"
+    },
+    {
+      "id": "wp-11168f480a",
+      "source_id": "curated-wp-11168f480a",
+      "title": "Modern glass office meeting room made with black wooden frame with red chairs and orange coloured light hung on the ceiling.",
+      "source_page": "https://wordpress.org/photos/photo/11168f480a/",
+      "download_url": "https://pd.w.org/2025/10/11168f480a222e4f3.97361273-1536x2048.jpg",
+      "artist": "Nazmun Sakib",
+      "dimension": [
+        1536,
+        2048
+      ],
+      "category": "office-meeting",
+      "topics": [
+        "silencio-proprietario",
+        "parceria-corretor",
+        "retorno-sem-contexto"
+      ],
+      "scene_variation": "glass-meeting-room-red-chairs",
+      "provider": "WordPress Photo Directory",
+      "license_name": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "expected_download_sha256": null,
+      "verification": "BYTES_PENDING_ACTIONS_SCOUT",
+      "status": "SOURCE_SHORTLIST_NOT_APPROVED"
+    },
+    {
+      "id": "wp-75966e418e",
+      "source_id": "curated-wp-75966e418e",
+      "title": "A modern apartment building with wooden slat balconies and large windows, set against a clear blue sky.",
+      "source_page": "https://wordpress.org/photos/photo/75966e418e/",
+      "download_url": "https://pd.w.org/2024/09/75966e418ec81f640.45570054-1365x2048.jpg",
+      "artist": "Sam Alderson",
+      "dimension": [
+        1365,
+        2048
+      ],
+      "category": "architecture",
+      "topics": [
+        "promessa-preco",
+        "descricao-generalista",
+        "observacao-e-fato"
+      ],
+      "scene_variation": "wood-slat-modern-balconies",
+      "provider": "WordPress Photo Directory",
+      "license_name": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "expected_download_sha256": null,
+      "verification": "BYTES_PENDING_ACTIONS_SCOUT",
+      "status": "SOURCE_SHORTLIST_NOT_APPROVED"
+    },
+    {
+      "id": "wp-1986a8c7c3",
+      "source_id": "curated-wp-1986a8c7c3",
+      "title": "Modern residential apartment building with beige facade, enclosed glass balconies, and rooftop antennas against a cloudy sky.",
+      "source_page": "https://wordpress.org/photos/photo/1986a8c7c3/",
+      "download_url": "https://pd.w.org/2026/08/1986a8c7c33b49cb6.53828981-1542x2048.jpg",
+      "artist": "Iker Santos Insua",
+      "dimension": [
+        1542,
+        2048
+      ],
+      "category": "architecture",
+      "topics": [
+        "promessa-preco",
+        "descricao-generalista",
+        "observacao-e-fato"
+      ],
+      "scene_variation": "beige-urban-apartment-facade",
+      "provider": "WordPress Photo Directory",
+      "license_name": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "expected_download_sha256": null,
+      "verification": "BYTES_PENDING_ACTIONS_SCOUT",
+      "status": "SOURCE_SHORTLIST_NOT_APPROVED"
+    }
+  ]
+}

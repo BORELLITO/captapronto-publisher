@@ -32,7 +32,8 @@
     "scripts/daily_creative_preview.py",
     "scripts/creative_style_lock.py",
     "scripts/candidate_memory.py",
-    "scripts/persist_runtime_state.sh"
+    "scripts/persist_runtime_state.sh",
+    "scripts/curated_photo_library.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -152,6 +153,14 @@
         "on_success": "Review-only diagnostic; no automatic approval",
         "release_status": "PUBLISH_HOLD"
       }
+    },
+    "curated_library": {
+      "phase": "SOURCE_PAGES_VERIFIED_BYTES_AUDIT_PENDING",
+      "catalog": "content/curated_photo_shortlist_v1.json",
+      "module": "scripts/curated_photo_library.py",
+      "out": "reports/daily_creative_preview/library_scout/",
+      "release": "NO_META_NO_APPROVAL_NO_HMAC",
+      "selection_requires_sha256_pin": true
     }
   }
 }

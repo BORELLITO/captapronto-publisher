@@ -84,6 +84,9 @@ def parse_candidate_zip(raw: bytes) -> dict | None:
         "date": item.get("date"),
         "source_photo_ids": [str(x) for x in source_ids],
         "source_pages": pages,
+        "topic_id": (item.get("brief") or {}).get("topic_id"),
+        "series_id": (item.get("brief") or {}).get("series_id"),
+        "layout_id": (item.get("brief") or {}).get("visual", {}).get("layout_id"),
         "headline": (item.get("brief") or {}).get("hook_draft"),
         "caption": item.get("caption_draft"),
         "photo_dhash64": item.get("source_photo_dhash64", []),
@@ -211,6 +214,9 @@ def enrich_state(state: dict, previous: list[dict]) -> dict:
     for row in previous:
         history.append({
             "id": row["post_id"],
+            "topic_id": row.get("topic_id"),
+            "series_id": row.get("series_id"),
+            "layout_id": row.get("layout_id"),
             "source_photo_ids": row["source_photo_ids"],
             "source_pages": row["source_pages"],
         })

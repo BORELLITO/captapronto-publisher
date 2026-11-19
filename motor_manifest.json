@@ -20,7 +20,8 @@
     "scripts/auto_premium_narrative.py",
     "scripts/release_guard.py",
     "scripts/openverse_cc0.py",
-    "scripts/visual_pixel_probe.py"
+    "scripts/visual_pixel_probe.py",
+    "scripts/final_art_ocr.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -68,6 +69,20 @@
       "output": "reports/auto_live_smoke/visual_pixel_probe.json",
       "can_sign": false,
       "can_publish": false
+    },
+    "final_art_ocr": {
+      "status": "DIAGNOSTIC_ONLY_NO_RELEASE",
+      "engine": "tesseract-ocr-por+eng",
+      "input": "real 2160x2700 JPEG and downsampled 360px",
+      "output": "reports/auto_live_smoke/final_art_ocr.json",
+      "detects": [
+        "headline/body missing words",
+        "CAPTAPRONTO mobile wordmark absence",
+        "JPEG dimensions and duplicates"
+      ],
+      "can_publish": false,
+      "can_sign": false,
+      "runner": "pull_request verify_pr only"
     }
   },
   "master_operational_protocol": "docs/PROMPT_MASTER_V2_ORIGINAL.txt",

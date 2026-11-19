@@ -31,7 +31,8 @@
       "highest_risk_similarity": 0.20039,
       "highest_risk": "advertisement",
       "observed_diagnostic": "REVIEW_REQUIRED",
-      "expert_label": "REJECTED_SCENE_CONTEXT"
+      "expert_label": "REJECTED_SCENE_CONTEXT",
+      "source_page": "https://wordpress.org/photos/photo/92462f3690/"
     },
     {
       "id": "audit-2026-11-18-welcome-sign",
@@ -42,7 +43,8 @@
       "highest_risk_similarity": 0.23689,
       "highest_risk": "advertisement",
       "observed_diagnostic": "REVIEW_REQUIRED",
-      "expert_label": "REJECTED_SCENE_CONTEXT"
+      "expert_label": "REJECTED_SCENE_CONTEXT",
+      "source_page": "https://wordpress.org/photos/photo/74263489a6/"
     },
     {
       "id": "audit-2026-11-18-historic-lisbon-door",
@@ -53,7 +55,8 @@
       "highest_risk_similarity": 0.25887,
       "highest_risk": "religious",
       "observed_diagnostic": "REVIEW_REQUIRED",
-      "expert_label": "REJECTED_SCENE_CONTEXT"
+      "expert_label": "REJECTED_SCENE_CONTEXT",
+      "source_page": "https://wordpress.org/photos/photo/35062f5555/"
     },
     {
       "id": "audit-2026-11-18-old-barn-padlock",
@@ -64,7 +67,8 @@
       "highest_risk_similarity": 0.23181,
       "highest_risk": "advertisement",
       "observed_diagnostic": "REVIEW_REQUIRED",
-      "expert_label": "REJECTED_SCENE_CONTEXT"
+      "expert_label": "REJECTED_SCENE_CONTEXT",
+      "source_page": "https://wordpress.org/photos/photo/9586206e7f/"
     }
   ],
   "candidate_margins": [

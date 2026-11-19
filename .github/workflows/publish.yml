@@ -127,6 +127,18 @@ jobs:
           HF_HUB_DISABLE_TELEMETRY: "1"
           FASTEMBED_CACHE_PATH: ${{ runner.temp }}/captapronto-fastembed
         run: timeout 240s python scripts/visual_pixel_probe.py
+      # OCR checks the FINAL encoded JPEG, not the renderer's self-declared QA.
+      # Optional diagnostics: no API keys, no Meta/Cloudinary, no signed release.
+      - name: Instalar Tesseract OCR português/inglês para auditoria visual
+        if: hashFiles('reports/auto_live_smoke/report.json') != ''
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-por tesseract-ocr-eng
+      - name: Inspecionar texto nos JPEGs finais e em 360px, somente diagnóstico
+        if: hashFiles('reports/auto_live_smoke/report.json') != ''
+        continue-on-error: true
+        run: timeout 225s python scripts/final_art_ocr.py
       - name: Simular leitura no celular sem aprovar visual
         run: python scripts/premium_preview.py
       - uses: actions/upload-artifact@v4

@@ -95,7 +95,7 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python motor_guard.py
       - run: python -m compileall -q motor_guard.py content_engine.py publisher.py carousel_renderer.py scripts
-            - run: python -m unittest discover -s tests -v
+      - run: python -m unittest discover -s tests -v
       - name: Verificar geração de candidato sem rede nem liberação
         run: python scripts/daily_creative_preview.py --check
       - name: Auditar base de JPEGs finais, sem promover simulações a aprovadas

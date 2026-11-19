@@ -85,6 +85,7 @@ class InflightFailClosedTests(unittest.TestCase):
             ]) as provider,
             patch.object(publisher, "wait_until_ready"),
             patch.object(publisher, "save_json"),
+            patch.object(publisher, "persist_publish_claim"),
         ):
             inflight = {}
             result = publisher.publish_post("ig-id", self.single, inflight)

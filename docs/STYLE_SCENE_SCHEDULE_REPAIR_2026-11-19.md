@@ -22,3 +22,9 @@
 
 ## Limites
 Esta é uma filtragem lexical rigorosa baseada em metadados, **não** uma medição confiável da relação semântica imagem/pauta, qualidade estética, legalidade nem prevenção universal de repetições visuais. Ela evitará os casos negativos conhecidos, mas poderá reduzir o número de fontes disponíveis; a política correta é bloquear com evidência, não forçar foto qualquer. A publicação automática permanece NO-GO até avaliação independente real, direitos e ciclo Meta autorizado.
+
+## Checkpoint validado após merge
+- PR #45 integrado na main pelo squash commit `cb411013bb381fc25cc246301622ee94bc74377c`.
+- GitHub Actions PR `44605656059`: **206/206 testes concluídos com sucesso**, incluindo sete novos testes offline. Jobs `publish` e prévia manual ignorados no PR.
+- Execução real `push` da main `44606285037`: `publish` job **success** (verificação operacional), nenhum erro de etapa; o editor autônomo continua `PUBLISH_HOLD`.
+- **Próximo ensaio seguro:** o próprio commit desta seção inicia o job isolado `preview_manual` pelo marcador de commit `chore(creative): kickoff review candidate [no-post]`. Esse job não recebe tokens Meta e só produz material diagnóstico para 20/11; o job `publish` é explicitamente ignorado. Não significa autorização de publicação.

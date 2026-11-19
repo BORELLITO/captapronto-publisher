@@ -87,7 +87,9 @@ permissions:
 jobs:
   preview_manual:
     name: Gerar prévia privada sem Meta
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true }}
+    # One-time repository-controlled kickoff on a signed-off merge message.
+    # This job owns NO Meta keys, cannot publish, and is also available by manual dispatch.
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

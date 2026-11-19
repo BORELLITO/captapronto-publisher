@@ -155,6 +155,11 @@ class StyleLockTests(unittest.TestCase):
                 self.assertEqual(q["source_photo_index"],0)
                 self.assertGreaterEqual(q["text_metrics"][0]["font_px"],134)
                 self.assertEqual(q["text_metrics"][0]["font_family"],"serif")
+                # Mobile contrast is a renderer obligation, not aesthetic approval.
+                self.assertGreaterEqual(q["text_metrics"][1]["contrast_stroke_px"],4)
+                self.assertGreaterEqual(q["footer_metrics"]["font_px"],56)
+                self.assertGreaterEqual(q["footer_metrics"]["contrast_stroke_px"],3)
+                self.assertIs(q["release_approved"],False)
                 self.assertTrue(Path(outputs[0]["path"]).exists())
                 with Image.open(outputs[0]["path"]) as render:
                     self.assertEqual(render.size,(2160,2700))

@@ -3,6 +3,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import subprocess
 import re
 import sys
 import time
@@ -318,6 +319,57 @@ def delete_replaced_media(remote_id: str) -> None:
     print(f'Publicação antiga removida: {remote_id}')
 
 
+def persist_publish_claim(post_id: str, inflight: dict[str, Any]) -> None:
+    """Durably commit a PUBLISHING marker to the private main branch before Meta POST.
+
+    Never trust only a local runner file: a crash after Meta accepts media_publish
+    can discard it. Failure to push or verify the marker means NO media_publish.
+    """
+    if (os.getenv("GITHUB_ACTIONS") != "true"
+            or os.getenv("GITHUB_REPOSITORY") != "BORELLITO/captapronto-publisher"
+            or os.getenv("GITHUB_REF") != "refs/heads/main"
+            or os.getenv("GITHUB_EVENT_NAME") not in {"schedule", "workflow_dispatch"}):
+        raise PublisherError("PUBLISH_CLAIM_NOT_DURABLE: executor GitHub canônico não verificado.")
+    if not re.fullmatch(r"captapronto-\\d{4}-\\d{2}-\\d{2}-001", post_id):
+        raise PublisherError("PUBLISH_CLAIM_NOT_DURABLE: post ID inválido.")
+    record = inflight.get(post_id)
+    persisted = load_json(INFLIGHT_PATH, {"inflight": {}})
+    if (not isinstance(record, dict) or record.get("status") != "publishing"
+            or not isinstance(persisted, dict)
+            or (persisted.get("inflight") or {}).get(post_id) != record
+            or not INFLIGHT_PATH.is_file()):
+        raise PublisherError("PUBLISH_CLAIM_NOT_DURABLE: checkpoint local não confere.")
+    # No secrets in commands, paths or log messages.
+    root = str(ROOT)
+    try:
+        subprocess.run(
+            ["git", "-C", root, "-c", "user.name=captapronto-publisher[bot]",
+             "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+             "commit", "--only", "-m", "chore(state): persist pre-Meta publishing claim",
+             "--", "state/publishing.json"],
+            check=True, capture_output=True, text=True, timeout=30,
+        )
+        local_sha = subprocess.run(
+            ["git", "-C", root, "rev-parse", "HEAD"],
+            check=True, capture_output=True, text=True, timeout=15,
+        ).stdout.strip()
+        subprocess.run(
+            ["git", "-C", root, "push", "origin", "HEAD:refs/heads/main"],
+            check=True, capture_output=True, text=True, timeout=45,
+        )
+        remote = subprocess.run(
+            ["git", "-C", root, "ls-remote", "--heads", "origin", "refs/heads/main"],
+            check=True, capture_output=True, text=True, timeout=20,
+        ).stdout.split()
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        raise PublisherError(
+            "PUBLISH_CLAIM_NOT_DURABLE: Git remoto não confirmou marcador; Meta POST bloqueado."
+        ) from exc
+    if not re.fullmatch(r"[0-9a-f]{40}", local_sha) or not remote or remote[0] != local_sha:
+        raise PublisherError("PUBLISH_CLAIM_NOT_DURABLE: SHA do marcador remoto divergente.")
+    print(f"PRE_PUBLISH_CLAIM_CONFIRMED: {post_id} | commit {local_sha[:12]}")
+
+
 def require_clear_inflight_before_post(post_id: str, inflight: dict[str, Any]) -> None:
     """Fail closed on ANY unfinished attempt; only verified readback may recover it.
 
@@ -361,6 +413,7 @@ def publish_carousel(ig_id: str, post: dict[str, Any], inflight: dict[str, Any])
     wait_until_ready(str(parent_id))
     inflight[post_id] = {'status': 'publishing', 'child_ids': child_ids, 'parent_container_id': str(parent_id), 'updated_at': datetime.now(timezone.utc).isoformat()}
     save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
+    persist_publish_claim(post_id, inflight)
     published = api('POST', f'/{ig_id}/media_publish', params={'creation_id': parent_id})
     if not published.get('id'):
         raise PublisherError(f'{post_id}: Meta não confirmou ID de publicação do carrossel; manter inflight para reconciliação.')
@@ -389,6 +442,7 @@ def publish_post(ig_id: str, post: dict[str, Any], inflight: dict[str, Any]) -> 
     wait_until_ready(str(container_id))
     inflight[post_id] = {'status': 'publishing', 'container_id': str(container_id), 'updated_at': datetime.now(timezone.utc).isoformat()}
     save_json(INFLIGHT_PATH, {'inflight': inflight, 'updated_at': datetime.now(timezone.utc).isoformat()})
+    persist_publish_claim(post_id, inflight)
     published = api('POST', f'/{ig_id}/media_publish', params={'creation_id': container_id})
     if not published.get('id'):
         raise PublisherError(f'{post_id}: Meta não confirmou ID de publicação; manter inflight para reconciliação.')

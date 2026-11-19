@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from scripts.daily_creative_preview import CandidateError, prepare_candidate, STATUS
 from scripts.auto_premium_sources import AssetSourceError
@@ -94,6 +94,10 @@ class CandidateTests(unittest.TestCase):
             hashlib.sha256((saved / media["mobile"]).read_bytes()).hexdigest(),
             media["mobile_sha256"],
         )
+        self.assertEqual(result["style_lock"]["version"], "approved-photo-editorial-v1")
+        self.assertTrue(result["style_lock"]["render_diagnostics"][0]["full_bleed_photo"])
+        self.assertTrue(result["style_lock"]["render_diagnostics"][0]["serif_headline"])
+        self.assertFalse(result["style_lock"]["render_diagnostics"][0]["dominant_flat_panel"])
         self.assertTrue(all(value == "PENDING" for key, value in
                             result["review_requirements"].items()
                             if key != "caption_exact_sha256"))
@@ -108,18 +112,30 @@ class CandidateTests(unittest.TestCase):
             json.dumps({"sequence": 49, "history": []})
         )
         original = self.files_unchanged()
+        def unique_scene(row):
+            """Six distinct geometric source fixtures; never reused backgrounds."""
+            code = int(row["id"], 16)
+            canvas = Image.new("RGB", (2600, 3100), (230, 215, 199))
+            draw = ImageDraw.Draw(canvas)
+            for k in range(11):
+                x = (code * 311 + k * 503 + k * k * 47) % 2370
+                y = (code * 491 + k * 311 + k * k * 119) % 2790
+                draw.rectangle((x, y, x + 115, y + 250),
+                               fill=((code * 29 + k * 23) % 230,
+                                     (code * 41 + k * 13) % 220,
+                                     (code * 59 + k * 37) % 220))
+            return canvas
+
         result = prepare_candidate(
             root=self.root, current=NOW,
             search=lambda _t, _b, need, _d: [source(i) for i in range(1, need + 2)],
-            download=lambda row: Image.new(
-                "RGB", (2600, 3100), (int(row["id"], 16) * 35 % 255, 120, 90)
-            ),
+            download=unique_scene,
         )
         self.assertEqual(result["status"], STATUS)
         self.assertEqual(result["format"], "CAROUSEL")
         self.assertEqual(result["sequence_snapshot"], 49)
         self.assertEqual(len(result["media"]), 6)
-        self.assertEqual(len(result["sources_unverified_for_release"]), 3)
+        self.assertEqual(len(result["sources_unverified_for_release"]), 6)
         self.assertEqual(len({x["original_sha256"] for x in result["media"]}), 6)
         self.assertEqual(self.files_unchanged(), original)
         self.assertFalse((self.root / "content/approved_media").exists())

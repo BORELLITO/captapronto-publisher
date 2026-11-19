@@ -137,11 +137,14 @@ class CandidateMemoryTests(unittest.TestCase):
             ("/repos/BORELLITO/captapronto-publisher/actions/artifacts/123/zip", "ZIP"),
         ):
             with self.subTest(path=path):
-                with patch("scripts.candidate_memory.urlopen",
-                           side_effect=HTTPError("https://api.github.com"+path,403,"forbidden",{},None)):
+                with patch("scripts.candidate_memory.build_opener") as build:
+                    build.return_value.open.side_effect = HTTPError(
+                        "https://api.github.com"+path,403,"forbidden",{},None
+                    )
                     with self.assertRaisesRegex(CandidateMemoryError, f"GITHUB_MEMORY_{prefix}_HTTP_403"):
                         _request("https://api.github.com"+path, "testtoken")
-                with patch("scripts.candidate_memory.urlopen", side_effect=URLError("network")):
+                with patch("scripts.candidate_memory.build_opener") as build:
+                    build.return_value.open.side_effect = URLError("network")
                     with self.assertRaisesRegex(CandidateMemoryError, f"GITHUB_MEMORY_{prefix}_TRANSPORT_URLError"):
                         _request("https://api.github.com"+path,"testtoken")
 

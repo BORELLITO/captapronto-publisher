@@ -137,13 +137,39 @@ class CandidateMemoryTests(unittest.TestCase):
             ("/repos/BORELLITO/captapronto-publisher/actions/artifacts/123/zip", "ZIP"),
         ):
             with self.subTest(path=path):
-                with patch("scripts.candidate_memory.urlopen",
-                           side_effect=HTTPError("https://api.github.com"+path,403,"forbidden",{},None)):
+                with patch("scripts.candidate_memory.build_opener") as build:
+                    build.return_value.open.side_effect = HTTPError(
+                        "https://api.github.com"+path,403,"forbidden",{},None
+                    )
                     with self.assertRaisesRegex(CandidateMemoryError, f"GITHUB_MEMORY_{prefix}_HTTP_403"):
                         _request("https://api.github.com"+path, "testtoken")
-                with patch("scripts.candidate_memory.urlopen", side_effect=URLError("network")):
+                with patch("scripts.candidate_memory.build_opener") as build:
+                    build.return_value.open.side_effect = URLError("network")
                     with self.assertRaisesRegex(CandidateMemoryError, f"GITHUB_MEMORY_{prefix}_TRANSPORT_URLError"):
                         _request("https://api.github.com"+path,"testtoken")
+
+    def test_signed_blob_redirect_strips_git_auth_and_forbids_other_domains(self):
+        from urllib.request import Request
+        from scripts.candidate_memory import _SignedArtifactRedirect
+        handler=_SignedArtifactRedirect()
+        initial=Request(
+            "https://api.github.com/repos/BORELLITO/captapronto-publisher/actions/artifacts/1/zip",
+            headers={"Authorization":"Bearer test-github-token",
+                     "X-GitHub-Api-Version":"2022-11-28",
+                     "User-Agent":"test"},
+        )
+        remote="https://productionresultssa0.blob.core.windows.net/actions-results/mock.zip?sv=dummy"
+        redirected=handler.redirect_request(initial,None,302,"Found",{},remote)
+        self.assertEqual(redirected.full_url,remote)
+        self.assertFalse(any(k.lower()=="authorization" for k in redirected.headers))
+        self.assertFalse(any(k.lower()=="x-github-api-version" for k in redirected.headers))
+        self.assertTrue(any(k.lower()=="user-agent" for k in redirected.headers))
+        with self.assertRaisesRegex(CandidateMemoryError, "NOT_TRUSTED"):
+            handler.redirect_request(initial,None,302,"Found",{},
+                                     "https://attacker.example/memory.zip?token=never")
+        with self.assertRaisesRegex(CandidateMemoryError, "NOT_TRUSTED"):
+            handler.redirect_request(initial,None,302,"Found",{},
+                                     "http://productionresultssa0.blob.core.windows.net/unsecured")
 
     def test_candidate_artifact_date_window_and_name(self):
         self.assertTrue(is_eligible_artifact(listing("https://api.github.com/"),

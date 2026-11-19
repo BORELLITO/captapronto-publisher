@@ -32,16 +32,18 @@ def main() -> int:
     if start is None:
         raise RuntimeError("Sem data livre para uma simulação.")
     outputs = []
+    seen_source_ids = set()
     for offset, sequence in enumerate([state["sequence"], state["sequence"] + 1]):
         test_date = start + timedelta(days=offset)
         sim_state = {"sequence": sequence, "history": state.get("history", [])}
         brief = make_brief(test_date, sim_state, queue, published, config)
         needed = 1 if brief["media_type"] == "IMAGE" else 3
         candidates = search_sources(
-            SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS), set(),
+            SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS), seen_source_ids,
             needed, test_date.isoformat()
         )
         sources, photos = load_usable_photographs(candidates, needed, download_photograph)
+        seen_source_ids.update(s["id"] for s in sources)
         try:
             preview_dir = ROOT / "reports/auto_live_smoke" / brief["media_type"].lower()
             preview_dir.mkdir(parents=True, exist_ok=True)

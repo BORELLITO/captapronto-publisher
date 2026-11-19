@@ -128,6 +128,28 @@ class StyleLockTests(unittest.TestCase):
         self.assertTrue(all(r["status"]=="ASSISTANT_VISUAL_DIAGNOSTIC_ONLY"
                             for r in lock["diagnostic_source_quarantine"]))
 
+    def test_rural_foreign_travel_house_rejected_for_silence_topic(self):
+        lock = load_style_lock()
+        failed = {
+            **src(511), "title": "Traditional Gurung house in the lap of high hill",
+            "source_page": "https://wordpress.org/photos/photo/873632438c/",
+        }
+        professional = {
+            **src(512), "title": "Modern residential building entrance and architecture",
+        }
+        for topic in ("silencio-proprietario", "primeira-observacao", "promessa-preco"):
+            with self.subTest(topic=topic):
+                found=eligible_sources(
+                    [failed, professional], {"history": []}, lock,
+                    brief={"topic_id": topic},
+                )
+                self.assertEqual([r["id"] for r in found], [professional["id"]])
+        generic_house = {**src(513), "title": "A house in the hills"}
+        self.assertEqual(eligible_sources(
+            [generic_house], {"history":[]}, lock,
+            brief={"topic_id":"silencio-proprietario"},
+        ), [])
+
     def test_source_renaming_does_not_bypass_visual_repeat(self):
         im=scene(1)
         with self.assertRaisesRegex(StyleLockError,"Visually repeated"):

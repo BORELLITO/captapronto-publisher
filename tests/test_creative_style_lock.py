@@ -1,0 +1,169 @@
+"""CAPTAPRONTO style lock: use approved human art, never the rejected candidate."""
+from __future__ import annotations
+
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+from scripts.creative_style_lock import (
+    ACC, CTA_BY_TOPIC, ROOT, StyleLockError, VERSION,
+    assert_distinct_photos, eligible_sources, load_style_lock,
+    audit_nonflat_photo_field, render_style_locked_preview,
+)
+from scripts.editorial_brief import ANGLES
+
+BLOCKED="https://wordpress.org/photos/photo/632620a981/"
+
+
+def src(i, title="Modern residential building exterior with architecture"):
+    return {
+        "id": f"source-{i}",
+        "source_page": f"https://wordpress.org/photos/photo/{i:08x}/",
+        "title": title,
+        "artist": f"Photo {i}",
+        "license_name": "CC0",
+        "provider": "WordPress Photo Directory",
+    }
+
+
+def scene(code):
+    im=Image.new("RGB", (1300, 1650), (200, 191, 175))
+    d=ImageDraw.Draw(im)
+    for n in range(13):
+        x=(code*123+n*311+n*n*23)%1120
+        y=(code*223+n*79+n*n*31)%1390
+        d.rectangle((x,y,x+110,y+230),fill=((code*37+n*33)%230, 100+n*9, (n*21+code*57)%230))
+    return im
+
+
+def sample_brief(topic="promessa-preco", typ="IMAGE"):
+    return {
+        "account":ACC,
+        "post_id":"captapronto-2026-11-20-001",
+        "media_type":typ,
+        "expected_sequence":48 if typ=="IMAGE" else 49,
+        "hook_draft":"A diferença entre hipótese e preço",
+        "factual_boundary":"Valor estimado não deve ser apresentado como avaliação comprovada",
+        "topic_id":topic,
+        "visual":{"layout_id":"documental-close"},
+    }
+
+
+class StyleLockTests(unittest.TestCase):
+    def test_reference_is_exact_one_human_approved_carousel(self):
+        ref=load_style_lock()
+        self.assertEqual(ref["style_lock_version"],VERSION)
+        self.assertEqual(ref["approved_reference"]["approved_unit_count"],1)
+        self.assertEqual(len(ref["approved_reference"]["expected_slide_blob_sha"]),6)
+        self.assertEqual(len(ref["_anchor_digest_sha256"]),64)
+        self.assertIn(BLOCKED,ref["_blocked_pages"])
+
+    def test_rejection_cannot_become_positive_or_modified(self):
+        ref=load_style_lock()
+        with tempfile.TemporaryDirectory(prefix="cp-reference-") as tmp:
+            root=Path(tmp)
+            (root/"content/approved_batches").mkdir(parents=True)
+            for rel in ("content/approved_batches/2026-11-18.json","content/creative_style_lock_v1.json"):
+                dst=root/rel
+                dst.parent.mkdir(parents=True,exist_ok=True)
+                dst.write_bytes((ROOT/rel).read_bytes())
+            local=root/"content/creative_style_lock_v1.json"
+            blob=json.loads(local.read_text())
+            blob["rejected_examples"][0]["decision"]="HUMAN_APPROVED"
+            local.write_text(json.dumps(blob))
+            with self.assertRaises(StyleLockError):
+                load_style_lock(root)
+            blob["rejected_examples"][0]["decision"]="USER_REJECTED_VISUAL"
+            blob["approved_reference"]["expected_slide_blob_sha"][0]="a"*40
+            local.write_text(json.dumps(blob))
+            with self.assertRaises(StyleLockError):
+                load_style_lock(root)
+
+    def test_rejected_real_notebook_cannot_reenter_through_any_id(self):
+        lock=load_style_lock()
+        items=[src(1),src(2),src(3,title="writing text, random text, text, paper, notebook, pen")]
+        items+=[{**src(4), "source_page":BLOCKED}, {**src(5), "id":"ov-d58d11e1-1863-461c-9511-3c0b2087b965"}]
+        keep=eligible_sources(items,{"history":[]},lock)
+        self.assertEqual([s["id"] for s in keep],["source-1","source-2"])
+
+    def test_rejects_used_history_and_near_duplicate_pages(self):
+        lock=load_style_lock()
+        a,b=src(1),src(2)
+        used={"history":[{"source_photo_ids":[a["id"]],"source_pages":[b["source_page"]]}]}
+        rows=[a,b,{**src(3),"source_page":src(3)["source_page"]},
+              {**src(4),"source_page":src(3)["source_page"]}]
+        keep=eligible_sources(rows,used,lock)
+        self.assertEqual([r["id"] for r in keep],["source-3"])
+
+    def test_source_renaming_does_not_bypass_visual_repeat(self):
+        im=scene(1)
+        with self.assertRaisesRegex(StyleLockError,"Visually repeated"):
+            assert_distinct_photos([im,im.copy()])
+        im.close()
+
+    def test_all_editorial_topics_receive_distinct_cta(self):
+        self.assertEqual({row[0] for row in ANGLES},set(CTA_BY_TOPIC))
+        self.assertEqual(len(CTA_BY_TOPIC),len(set(CTA_BY_TOPIC.values())))
+        self.assertFalse(any("06/06" in s for s in CTA_BY_TOPIC.values()))
+
+    def test_full_bleed_single_refuses_template_and_remains_unapproved(self):
+        lock=load_style_lock()
+        with tempfile.TemporaryDirectory(prefix="cp-style-unit-") as temp:
+            img=scene(3)
+            try:
+                outputs,metrics=render_style_locked_preview(sample_brief(),[img],Path(temp),lock=lock)
+                self.assertEqual(len(outputs),1)
+                q=metrics[0]
+                self.assertEqual(q["style_lock_version"],VERSION)
+                self.assertTrue(q["full_bleed_photo"])
+                self.assertTrue(q["serif_headline"])
+                self.assertFalse(q["dominant_flat_panel"])
+                self.assertIs(q["release_approved"],False)
+                self.assertEqual(q["source_photo_index"],0)
+                self.assertGreaterEqual(q["text_metrics"][0]["font_px"],134)
+                self.assertEqual(q["text_metrics"][0]["font_family"],"serif")
+                self.assertTrue(Path(outputs[0]["path"]).exists())
+                with Image.open(outputs[0]["path"]) as render:
+                    self.assertEqual(render.size,(2160,2700))
+                    # A real photographic pattern is retained across the lower half.
+                    self.assertGreater(len(render.resize((50,50)).getcolors(10000) or []),120)
+            finally:
+                img.close()
+
+    def test_actual_approved_images_pass_nonflat_but_split_panel_fails(self):
+        for index in range(1,7):
+            path = ROOT / "content/approved_media/2026-11-18" / f"slide_{index:02d}.jpg"
+            with self.subTest(index=index), Image.open(path) as im:
+                report = audit_nonflat_photo_field(im)
+                self.assertTrue(report["flat_panel_veto_passed"])
+                self.assertGreater(report["right_middle_luma_stddev"], 10)
+                self.assertFalse(report["aesthetic_approved"])
+        bad = Image.new("RGB", (2160,2700),(18,58,64))
+        try:
+            with self.assertRaisesRegex(StyleLockError,"flat image panel"):
+                audit_nonflat_photo_field(bad)
+        finally:
+            bad.close()
+
+    def test_carousel_requires_six_distinct_photographs(self):
+        lock=load_style_lock()
+        pics=[scene(i) for i in range(1,7)]
+        try:
+            with tempfile.TemporaryDirectory(prefix="cp-style-six-") as temp:
+                frames,checks=render_style_locked_preview(sample_brief(typ="CAROUSEL"),pics,Path(temp),lock=lock)
+                self.assertEqual(len(frames),6)
+                self.assertEqual([x["source_photo_index"] for x in checks],list(range(6)))
+                self.assertTrue(all(x["full_bleed_photo"] for x in checks))
+                self.assertEqual(len({x["git_blob_sha"] for x in frames}),6)
+            with self.assertRaisesRegex(StyleLockError,"distinct"):
+                render_style_locked_preview(sample_brief(typ="CAROUSEL"),pics[:3],Path(temp),lock=lock)
+        finally:
+            for im in pics: im.close()
+
+
+if __name__=="__main__":
+    unittest.main()

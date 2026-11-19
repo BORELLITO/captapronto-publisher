@@ -22,7 +22,11 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.auto_premium import blocked_source_ids, create_caption, read_json
-from scripts.auto_premium_design import DesignQualityError, render_approved_media
+from scripts.auto_premium_design import DesignQualityError
+from scripts.creative_style_lock import (
+    StyleLockError, VERSION as STYLE_VERSION, eligible_sources, load_style_lock,
+    render_style_locked_preview,
+)
 from scripts.auto_premium_sources import (
     AssetSourceError, SEARCH_TERMS, DEFAULT_TERMS, download_photograph,
     load_usable_photographs, search_sources,
@@ -109,22 +113,30 @@ def prepare_candidate(
             or brief.get("account") != "@metodocaptapronto"
             or brief.get("gates", {}).get("ready_to_publish") is not False):
         raise CandidateError("Editorial brief is not a safe unpublished draft.")
-    count = 1 if brief["media_type"] == "IMAGE" else 3
+    # All new previews require the approved, SHA-bound photo-first baseline.
+    lock = load_style_lock(ROOT)
+    count = 1 if brief["media_type"] == "IMAGE" else 6
     terms = SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS)
     photos: list[Image.Image] = []
     try:
-        candidates = search(terms, blocked_source_ids(state), count, day.isoformat())
+        discovered = search(terms, blocked_source_ids(state), count, day.isoformat())
+        candidates = eligible_sources(discovered, state, lock)
         if len(candidates) < count:
-            raise AssetSourceError("Licensed image discovery returned too few candidates.")
+            raise AssetSourceError("STYLE_LOCK_VETO: insufficient distinct on-topic licensed scenes.")
         sources, photos = load_usable_photographs(candidates, count, download)
         caption = create_caption(brief, sources)
         # PREVIEW only: rights/scene/facts are still unverified.
         with tempfile.TemporaryDirectory(prefix=".private-preview-", dir=base) as tmp:
             scratch = Path(tmp) / "staging"
-            slides, metrics = render_approved_media(brief, photos, scratch)
+            slides, metrics = render_style_locked_preview(brief, photos, scratch, lock=lock)
             wanted = 1 if brief["media_type"] == "IMAGE" else 6
-            if len(slides) != wanted or not all(m.get("geometry_passed") for m in metrics):
-                raise CandidateError("Rendered image geometry failed; no preview accepted.")
+            if (len(slides) != wanted or not all(
+                    m.get("geometry_passed") and m.get("full_bleed_photo")
+                    and m.get("serif_headline") and not m.get("dominant_flat_panel")
+                    and m.get("photo_unique_in_unit")
+                    and m.get("style_lock_version") == STYLE_VERSION
+                    and m.get("release_approved") is False for m in metrics)):
+                raise CandidateError("STYLE_LOCK_VETO: rendered candidate diverges from approved reference.")
             media = []
             for index, row in enumerate(slides, 1):
                 name = f"slide_{index:02d}.jpg"
@@ -149,6 +161,13 @@ def prepare_candidate(
                 "format": brief["media_type"], "sequence_snapshot": brief["expected_sequence"],
                 "topic_id": brief["topic_id"], "layout_id": brief["visual"]["layout_id"],
                 "caption_draft": caption, "brief": brief, "media": media,
+                "style_lock": {
+                    "version": STYLE_VERSION,
+                    "baseline_approved_unit_count": 1,
+                    "approved_reference_sha256": lock["_anchor_digest_sha256"],
+                    "render_diagnostics": metrics,
+                    "status": "MATCHES_MACHINE_RULES_NOT_INDEPENDENTLY_APPROVED",
+                },
                 "source_photo_ids": [source["id"] for source in sources],
                 "sources_unverified_for_release": [
                     {
@@ -211,7 +230,7 @@ def main() -> int:
         if report["status"] == "SOURCE_UNAVAILABLE_NO_PREVIEW":
             print("::warning::Licensed source unavailable; no candidate and no publication.")
         return 0
-    except (CandidateError, DesignQualityError, ValueError, OSError, KeyError, TypeError) as exc:
+    except (CandidateError, StyleLockError, DesignQualityError, ValueError, OSError, KeyError, TypeError) as exc:
         print("DAILY_CANDIDATE_BLOCKED: " + str(exc)[:280], file=sys.stderr)
         return 2
 

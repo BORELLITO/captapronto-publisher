@@ -5,6 +5,8 @@ import copy
 import hashlib
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -82,6 +84,20 @@ class FinalArtEvidenceTests(unittest.TestCase):
         self.assertIsNone(report["false_negative_rate"])
         self.assertFalse(report["can_publish"])
         self.assertFalse(report["can_sign_visual_release"])
+
+    def test_direct_cli_entrypoint_runs_from_repo_root_without_meta(self):
+        result = subprocess.run(
+            [sys.executable, "scripts/final_art_evidence.py",
+             "--output", "reports/final_art_evidence_report.json"],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("FINAL_ART_EVIDENCE:", result.stdout)
+        report = json.loads(
+            (ROOT / "reports/final_art_evidence_report.json").read_text(encoding="utf-8")
+        )
+        self.assertFalse(report["can_publish"])
+        self.assertEqual(report["smoke_jpeg_actual_bytes_verified_this_run"], 0)
 
     def test_reused_logical_post_id_from_different_smokes_is_not_merged(self):
         registry = load_registry(ROOT)

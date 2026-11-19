@@ -63,3 +63,16 @@ Validar em ambiente autorizado a durabilidade do marcador antes de POST e o cen�
 - Próxima ação prioritária: coletar **artes finais positivas/negativas comparáveis**, inspeção estética independente e direitos por SHA. **Não liberar** assinatura visual, Cloudinary/Meta ou imagens antes do gate humano/external.
 
 Detalhes e plano de rollback: `docs/VISUAL_SOURCE_QUARANTINE_2026-11-19.md`.
+
+## Checkpoint corpus de JPEGs finais — PR #29 (19/11/2026)
+
+- Fonte inicial `main@3f141ff409ea48afe0ae3d04979bc20f2a1aca89`; PR #29 incorporado como commit `0cc568bd1f9bb893fd13ff373c94cad7fcf040db`.
+- CI GitHub Actions run `44511430514`: **142 testes unitários aprovados**, revisão técnica em PR sucesso e job `publish` ignorado.
+- Corpus `content/final_art_evidence_v1.json`: **seis JPEGs de uma publicação humana aprovada**, **sete JPEGs de dois posts de smoke reprovados na auditoria interna**, **sete JPEGs sem veredito estético humano**. Quatro posts de simulação, mas apenas três IDs textuais de post exclusivos (um ID reutilizado em outra execução); a identidade de evidência é composta por `(evidence_id, post_id)`.
+- Os 14 JPEGs externos foram realmente reabertos neste ciclo a partir de ZIPs do Actions, com geometria JPEG 2160×2700 e SHA-256 calculados. Relatório local `CAPTAPRONTO_EVIDENCIA_JPEG_REAL_2026-11-19.json` entregue ao usuário. O relatório do **CI** é explicitamente `ARCHIVE_NOT_SUPPLIED` para esses 14 JPEGs, pois os ZIPs não fazem parte do repositório; os seis blobs humanos são verificados em CI.
+- Os dois ZIPs originais foram preservados no Google Drive privado `CAPTAPRONTO Publisher` (IDs `1s1RP94Pi88Os3vDe0wgE3AvbUFvHp2Qj` e `1PeRUU3rNGfytI7BWky5AzfpdzcUFYkRA`). Metadados e ausência de compartilhamento público confirmados; SHA pós-upload **não verificado por download**.
+- Padrão vigente: somente `@metodocaptapronto`; `auto_publication.enabled=false`, `release_state=PUBLISH_HOLD`, `human_approved_only`. **Sem publicação externa nesta execução.**
+- Limites: cinco unidades editoriais de referência, somente uma aprovação humana independente; não há base para taxa de falsos positivos/negativos ou para decisão estética automática. Checagens visuais e de direitos ainda não habilitam release.
+- Próxima prioridade: aumentar o acervo de **posts únicos humanos aprovados** e pares comparáveis de JPEGs rejeitados/aprovados com decisão ligada a SHA e revisão de direitos; então executar validação cega. Não promover smoke a `APPROVED` nem desbloquear Instagram.
+
+Documento detalhado: `docs/FINAL_ART_EVIDENCE_V1.md`.

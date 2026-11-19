@@ -6,7 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
+
+from scripts.auto_premium_design import _logo, _font, MAX_RIGHT, W, H, WHITE, PETROL
 
 from scripts.final_art_ocr import (
     ENGINE, EXPECTED_SIZE, FinalArtInspectionError, checked_slide_path,
@@ -38,6 +40,25 @@ class FinalArtOCRTests(unittest.TestCase):
         result = word_recall("CAPTAÇÃO É UM TRABALHO", "um trabalho DE captacao")
         self.assertAlmostEqual(result["recall"], 1.0)
         self.assertEqual(word_recall("VERIFIQUE OS DADOS", "VERIFIQUE")["recall"], 0.5)
+
+    def test_transparent_brand_adapts_to_light_photo_or_dark_panel(self):
+        width = round(ImageDraw.Draw(Image.new("RGB", (100, 100))).textlength(
+            "CAPTAPRONTO", font=_font(57, True)
+        ))
+        start = MAX_RIGHT - width - 112 + 100
+        for background, passed_fill, expected_light in (
+            (WHITE, WHITE, False),
+            (PETROL, PETROL, True),
+        ):
+            canvas = Image.new("RGB", (W, H), background)
+            _logo(canvas, passed_fill)
+            bbox = (start, 2510, MAX_RIGHT, 2590)
+            minimum, maximum = canvas.crop(bbox).convert("L").getextrema()
+            if expected_light:
+                self.assertGreater(maximum, 200)
+            else:
+                self.assertLess(minimum, 90)
+            canvas.close()
 
     def test_real_jpeg_and_mobile_are_hashed_and_never_approved(self):
         with tempfile.TemporaryDirectory() as tmp:

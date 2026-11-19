@@ -64,6 +64,23 @@ def build_fixture_zip() -> tuple[dict, bytes]:
 
 class FinalArtEvidenceTests(unittest.TestCase):
 
+    def test_motor_guard_runs_in_clean_python_without_pillow_preinstall(self):
+        """Reproduce the production push preflight BEFORE install dependencies."""
+        process = subprocess.run(
+            [sys.executable, "-S", "motor_guard.py"],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("Canonical motor guard passed", process.stdout)
+        preinstall = subprocess.run(
+            [sys.executable, "-S", "-c",
+             "from scripts.final_art_evidence import load_registry; "
+             "data=load_registry(); print(data['account'])"],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(preinstall.returncode, 0, preinstall.stderr)
+        self.assertIn("@metodocaptapronto", preinstall.stdout)
+
     def test_actual_approved_six_jpeg_bytes_remain_one_human_decision(self):
         manifest = load_registry(ROOT)
         result = verify_human_approved(ROOT, manifest)

@@ -27,7 +27,7 @@ class ManualPreviewWorkflowTests(unittest.TestCase):
         self.assertIn('      prepare_review_preview:\n', self.text)
         self.assertIn('        default: false\n        type: boolean\n', self.text)
         self.assertIn(
-            "    if: ${{ github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true }}",
+            "    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]')) }}",
             split_manual_block(self.text),
         )
         self.assertIn(
@@ -35,6 +35,16 @@ class ManualPreviewWorkflowTests(unittest.TestCase):
             "    if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) }}",
             self.text,
         )
+
+    def test_one_time_auto_kickoff_is_main_only_and_cannot_run_meta_publisher(self):
+        block = split_manual_block(self.text)
+        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", block)
+        self.assertIn(
+            "startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]')", block
+        )
+        # Push events NEVER publish; the production job is a separate, guarded job.
+        publisher = self.text[self.text.index("  publish:\n"):]
+        self.assertIn("github.event_name != 'push'", publisher)
 
     def test_isolated_job_has_read_only_permissions_and_no_meta_secrets(self):
         block = split_manual_block(self.text)

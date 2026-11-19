@@ -32,7 +32,9 @@ class ManualPreviewWorkflowTests(unittest.TestCase):
         )
         self.assertIn(
             "  publish:\n"
-            "    if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) }}",
+            "    # The one-time no-post kickoff never loads any production Meta credential.\n"
+            "    if: >-\n"
+            "      ${{ github.event_name != 'pull_request' && !(github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) && !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]')) }}",
             self.text,
         )
 
@@ -42,8 +44,10 @@ class ManualPreviewWorkflowTests(unittest.TestCase):
         self.assertIn(
             "startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]')", block
         )
-        # Push events NEVER publish; the production job is a separate, guarded job.
+        # No-post push skips the entire production job, including credential loading.
         publisher = self.text[self.text.index("  publish:\n"):]
+        self.assertIn("!(github.event_name == 'push' && startsWith(", publisher)
+        self.assertIn("chore(creative): kickoff review candidate [no-post]", publisher)
         self.assertIn("github.event_name != 'push'", publisher)
 
     def test_isolated_job_has_read_only_permissions_and_no_meta_secrets(self):

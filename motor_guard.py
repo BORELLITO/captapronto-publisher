@@ -102,6 +102,21 @@ def validate_content_unit(post: dict, config: dict) -> None:
 
 
 
+
+def validate_account_isolation(manifest: dict, config: dict) -> None:
+    """Protect the official account and the explicit profile exclusion."""
+    canonical_account = "@metodocaptapronto"
+    excluded_account = "@victorborelli.imoveis"
+    if manifest.get("target_account") != canonical_account:
+        fail("conta de destino do manifesto não é a conta canônica")
+    if manifest.get("excluded_account") != excluded_account:
+        fail("perfil excluído do manifesto incorreto ou ausente")
+    if config.get("account") != canonical_account:
+        fail("configuração editorial aponta para conta diferente da canônica")
+    if manifest["target_account"] == manifest["excluded_account"]:
+        fail("conta alvo não pode ser simultaneamente excluída")
+
+
 def assert_canonical_motor() -> dict:
     manifest = load_manifest()
 
@@ -162,6 +177,7 @@ def assert_canonical_motor() -> dict:
         visual_config = json.loads(visual_config_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         fail(f"configuração visual inválida: {exc}")
+    validate_account_isolation(manifest, visual_config)
     auto_policy = visual_config.get("auto_publication") or {}
     approval_gate = (visual_config.get("visual_engine") or {}).get("production_approval_gate")
     if auto_policy.get("enabled") is True:

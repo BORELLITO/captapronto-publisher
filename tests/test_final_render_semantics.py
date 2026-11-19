@@ -63,7 +63,10 @@ class FinalRenderedSemanticTests(unittest.TestCase):
             sources = []
             for i, family in enumerate(families):
                 p = work / f"source_photo_{i+1:02d}.jpg"
-                image = Image.new("RGB", (950, 1100), (30 + i*40, 90 + i*20, 150))
+                image = Image.new("RGB", (950, 1100), (
+                    30 + i*40 + (17 if media_type == "CAROUSEL" else 0),
+                    90 + i*20, 150
+                ))
                 ImageDraw.Draw(image).rectangle((10, 50, 900, 900), fill=(100, 130, 80 + i*10))
                 image.save(p, "JPEG")
                 image.close()

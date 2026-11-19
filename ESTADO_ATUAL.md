@@ -91,3 +91,11 @@
 - **Legenda:** uma só legenda coerente e específica, sem defeito `?.`, com fontes declaradas e ressalva de imagem ilustrativa; verificação independente de direitos ainda pendente.
 - **Estado seguro após merge:** `content/editorial_config.json` continua `auto_publication.enabled=false`, `PUBLISH_HOLD` e `human_approved_only`; `content/queue.json` possui dois registros desativados; `state/published.json` permanece com 47 registros, sem novo post. Run agendado [44627764212](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44627764212) reportou `NO_APPROVED_BATCH` e `Nenhum post pendente para publicar`. Isso não equivale a nova consulta autenticada à Meta.
 - **Próxima ação:** aumentar a variedade fotográfica contextual e exigir apreciação estética e direitos antes de qualquer publicação. O replay privado está corrigido e validado; o padrão criativo não foi automaticamente liberado.
+
+## 9. Nova decisão do usuário — direção de arte refinada aprovada
+
+- O usuário aprovou a versão **refinada** da imagem "Observação não é confirmação" dizendo **"Aprovado demais"**. Este é o **conceito estético mais recente** aprovado para orientar o estilo visual.
+- Registro canônico: [docs/REFERENCIA_VISUAL_APROVADA_2026-11-19.md](docs/REFERENCIA_VISUAL_APROVADA_2026-11-19.md), com SHA-256 do PNG gerado e características de tipografia, contraste, composição e rodapé.
+- **Distinção vital:** a imagem aprovada foi gerada pelo recurso de imagem a partir da prévia; a fachada final é **sintética**, não constitui foto CC0 verificada. O arquivo binário não foi carregado no GitHub e **não é uma mídia de produção**.
+- Isso é uma **aprovação estética de referência**, não autorização para publicar ou substituir arte na fila. O lote de 20/11 permanece `REVIEW_PENDING_NOT_APPROVED` e `PUBLISH_HOLD` continua ativo. Para produção, transferir os critérios ao renderer preservando fotografia real contextual, logo oficial, QA móvel e direitos.
+

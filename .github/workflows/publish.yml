@@ -234,14 +234,14 @@ jobs:
             reports/auto_live_smoke/
           if-no-files-found: warn
   publish:
-    permissions:
-      contents: write
-      actions: read
     # The one-time no-post kickoff never loads any production Meta credential.
     if: >-
       ${{ github.event_name != 'pull_request' && !(github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) && !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
     env:
       META_ACCESS_TOKEN: "${{ secrets.META_ACCESS_TOKEN }}"
       META_PAGE_NAME: "Método CaptaPronto"

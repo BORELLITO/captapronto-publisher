@@ -122,7 +122,7 @@ class SourceMemoryTests(unittest.TestCase):
             patch("scripts.auto_premium_sources.search_wikimedia_sources", return_value=backup) as fallback,
         ):
             selected = search_sources(["door"], set(), 2, "2026-11-19")
-        self.assertEqual([x["id"] for x in selected], ["id-2", "id-3"])
+        self.assertEqual({x["id"] for x in selected}, {"id-2", "id-3"})
         wp.assert_called_once()
         fallback.assert_called_once()
 

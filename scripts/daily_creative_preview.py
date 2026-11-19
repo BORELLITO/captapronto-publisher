@@ -36,7 +36,7 @@ from scripts.auto_premium_sources import (
     AssetSourceError, SEARCH_TERMS, DEFAULT_TERMS, download_photograph,
     load_usable_photographs, search_sources,
 )
-from scripts.editorial_brief import effective_editorial_state, make_brief
+from scripts.editorial_brief import ANGLES, LAYOUTS, effective_editorial_state, make_brief
 from scripts.curated_photo_library import (
     CuratedPhotoError, load_inventory, select_pinned, download_pinned,
 )
@@ -75,7 +75,7 @@ def prepare_candidate(
     *, root: Path = ROOT, current: datetime | None = None,
     date_override: date | None = None, search=search_sources,
     download=download_photograph, candidate_history=None,
-    curated_downloader=download_pinned,
+    curated_downloader=download_pinned, same_day_revision: bool = False,
 ) -> dict:
     now = (current or datetime.now(TZ)).astimezone(TZ)
     day = date_override or now.date() + timedelta(days=1)
@@ -127,7 +127,28 @@ def prepare_candidate(
         result = _diagnostic(day, "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW", str(exc))
         status_path.write_text(json.dumps(result, indent=2) + "\n")
         return result
-    memory_state = enrich_state(state, prior)
+    # Re-render only the last UNAPPROVED candidate of this same calendar date.
+    # Never silence vetoes from older publication days.
+    same_date = [row for row in prior if row.get("post_id") == post_id]
+    if any(row.get("date") != day.isoformat() for row in same_date):
+        result = _diagnostic(day, "REVISION_HISTORY_DATE_MISMATCH_NO_PREVIEW")
+        status_path.write_text(json.dumps(result, indent=2) + "\n")
+        return result
+    anchor = same_date[0] if same_day_revision and same_date else None
+    if anchor and (
+        anchor.get("topic_id") not in {row[0] for row in ANGLES}
+        or anchor.get("layout_id") not in {row[0] for row in LAYOUTS}
+        or not isinstance(anchor.get("source_photo_ids"), list)
+        or not 1 <= len(anchor["source_photo_ids"]) <= 6
+        or len(set(anchor["source_photo_ids"])) != len(anchor["source_photo_ids"])
+    ):
+        result = _diagnostic(day, "REVISION_ANCHOR_INVALID_NO_PREVIEW")
+        status_path.write_text(json.dumps(result, indent=2) + "\n")
+        return result
+    # Earlier same-date previews may be revised, never deemed published.
+    veto_history = ([row for row in prior if row.get("post_id") != post_id]
+                    if anchor else prior)
+    memory_state = enrich_state(state, veto_history)
     # Bind the positive style reference and exact photo catalog before choosing
     # a topic. A random topic must not force use of an irrelevant stock image.
     lock = load_style_lock(ROOT)
@@ -146,7 +167,8 @@ def prepare_candidate(
     )
     # Previously rejected/draft topics should influence creative selection,
     # never the official published sequence or ledger.
-    excluded = set()
+    excluded = ({row[0] for row in ANGLES if row[0] != anchor["topic_id"]}
+                if anchor else set())
     for _ in range(25):
         try:
             brief = make_brief(
@@ -159,7 +181,7 @@ def prepare_candidate(
             result = _diagnostic(day, status, "NO_DISTINCT_TOPIC_REMAINING")
             status_path.write_text(json.dumps(result, indent=2) + "\n")
             return result
-        repeats = repeat_findings(brief, prior)
+        repeats = repeat_findings(brief, veto_history)
         if repeats:
             excluded.add(brief["topic_id"])
             continue

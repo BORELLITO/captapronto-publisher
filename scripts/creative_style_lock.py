@@ -363,9 +363,11 @@ def _draw_support(draw: ImageDraw.ImageDraw, text: str, x: int, y: int,
         bottom = y + pitch * len(lines)
         if len(lines) <= 4 and bottom <= 2300:
             for n, line in enumerate(lines):
-                draw.text((x, y + n*pitch), line, font=font, fill=OFFWHITE)
+                draw.text((x, y + n*pitch), line, font=font, fill=OFFWHITE,
+                          stroke_width=4, stroke_fill=(8, 14, 15))
             return {"font_family": "serif", "font_px": size,
-                    "lines": len(lines), "rect": [x, y, x+width, bottom]}
+                    "lines": len(lines), "rect": [x, y, x+width, bottom],
+                    "contrast_stroke_px": 4}
     raise StyleLockError("Support text cannot fit editorial safe area.")
 
 
@@ -430,15 +432,17 @@ def render_style_locked_preview(
         support_meta = _draw_support(draw, frame["body"], x, body_y, width)
         footer = "CAPTAPRONTO"
         note = "E-book para captadores imobiliários"
-        font = _sans(43)
+        font = _sans(58)
         footer_y = 2510
-        draw.text((160, footer_y), footer, font=font, fill=OFFWHITE)
+        draw.text((160, footer_y), footer, font=font, fill=OFFWHITE,
+                  stroke_width=3, stroke_fill=(8, 14, 15))
         dot_x = 160 + draw.textlength(footer, font=font) + 35
         draw.ellipse((dot_x, footer_y + 24, dot_x + 17, footer_y + 41), fill=ORANGE)
         note_x = dot_x + 43
         if note_x + draw.textlength(note, font=font) >= W - 155:
             raise StyleLockError("Brand footer too wide for approved safe area.")
-        draw.text((note_x, footer_y), note, font=font, fill=OFFWHITE)
+        draw.text((note_x, footer_y), note, font=font, fill=OFFWHITE,
+                  stroke_width=3, stroke_fill=(8, 14, 15))
         path = out / f"slide_{i:02d}.jpg"
         canvas.save(path, format="JPEG", quality=92, subsampling=0, optimize=True)
         canvas.close()
@@ -461,5 +465,6 @@ def render_style_locked_preview(
             "release_approved": False,
             "pixel_audit": pixel_audit,
             "text_metrics": [title_meta, support_meta],
+            "footer_metrics": {"font_px": 58, "contrast_stroke_px": 3},
         })
     return slides, diagnostics

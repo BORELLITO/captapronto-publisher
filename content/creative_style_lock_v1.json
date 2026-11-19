@@ -57,6 +57,16 @@
       "publication": "NOT_PUBLISHED",
       "reason": "generic high-angle panoramic urban landscape, weak scene-specific editorial link; user has not judged this new candidate",
       "reference_use": "DIAGNOSTIC_QUARANTINE_NOT_USER_LABEL"
+    },
+    {
+      "post_id": "captapronto-2026-11-20-001",
+      "source_page": "https://wordpress.org/photos/photo/69162a2c4d/",
+      "source_id": "ov-ab24bdac-b711-48e1-9162-9942244f5401",
+      "original_sha256": "4c0165c8f789e92d23300c4bd596b2b5aca2817faf6d8813588f7a8634421436",
+      "status": "ASSISTANT_VISUAL_DIAGNOSTIC_ONLY",
+      "publication": "NOT_PUBLISHED",
+      "reason": "House in Sikkim India and visible wires; generic regional travel scene, not professional real estate editorial",
+      "reference_use": "DIAGNOSTIC_QUARANTINE_NOT_USER_LABEL"
     }
   ]
 }

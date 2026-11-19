@@ -54,7 +54,8 @@
     "New source photographs still require verified scene-to-topic and final-slide review; CLIP 2/4 flags is diagnostic only",
     "HMAC external reviewer and rights/trademark checks not available; do not enable auto publication",
     "OCR can read all 7 tested JPEG and mobile texts but does not certify the photo relevance, final visual aesthetics, trademarks or rights",
-    "Automated brand wordmark was unreadably small in phone preview; size raised and OCR diagnostic added; revalidation in PR required"
+    "Automated brand wordmark was unreadably small in phone preview; size raised and OCR diagnostic added; revalidation in PR required",
+    "Real mobile OCR caught one CAPTAPRONTO wordmark not detected over a light photo; contrast fix needs new real CI verification"
   ],
   "issues_p0_p1": [
     "CP-P0-01",
@@ -85,7 +86,8 @@
     "Independent offline Tesseract OCR (por+eng) on actual final JPEG and resampled mobile 360px",
     "Expected per-slide headline/body recorded in real smoke report; missing words and brand wordmark flagged, SHA256 recorded",
     "Automated visual brand font enlarged from 33px to 57px at master; historical published art untouched",
-    "100 offline unit tests in GitHub Actions run 44426924355; no Meta or Cloudinary POST"
+    "100 offline unit tests in GitHub Actions run 44426924355; no Meta or Cloudinary POST",
+    "Real OCR identified one unreadable lower-right wordmark over light photo; renderer now derives wordmark contrast from actual underlying pixels and tests light/dark backgrounds"
   ],
   "tests_with_evidence": [
     {
@@ -170,6 +172,22 @@
       "gate": "DIAGNOSTIC_ONLY_NEVER_AUTO_APPROVED",
       "new_remote_post": false,
       "revision_note": "baseline before enlarged brand wordmark; visual QA remains separate"
+    },
+    {
+      "run_id": "44427638170",
+      "type": "pull_request",
+      "unit_tests": 100,
+      "result": "SUCCESS",
+      "real_smoke": {
+        "images": 7,
+        "master_text": "all headline/body tokens recognized",
+        "mobile_text": "all headline/body tokens recognized",
+        "brand_mobile_detected": 6,
+        "brand_total": 7,
+        "brand_flagged_post": "captapronto-2026-11-19-001"
+      },
+      "approval": "REVIEW_REQUIRED",
+      "meta_post": false
     }
   ],
   "external_effects_confirmed": {

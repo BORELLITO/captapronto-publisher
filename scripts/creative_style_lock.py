@@ -43,6 +43,8 @@ GENERIC_WRITING = (
 UNSUITABLE_WIDE_SCENES = (
     "panoramic view", "panorama", "urban landscape", "city skyline",
     "cityscape", "rooftops", "rooftop view", "aerial view",
+    "high hill", "mountain landscape", "rural village", "remote village",
+    "countryside", "traditional gurung", "tourist", "scenic view",
 )
 PREMIUM_REAL_ESTATE_CUES = (
     "modern", "contemporary", "architectur", "office", "meeting",
@@ -182,11 +184,13 @@ def eligible_sources(candidates: list[dict], state: dict, lock: dict,
         # random close-up of letters, a pen, or anonymous clutter.
         if not any(term in title for term in SCENE_TERMS):
             continue
-        # A keyword 'house' is not enough to depict professional property
-        # assessment; generic country house travel imagery is a known failure.
-        if brief and brief.get("topic_id") == "promessa-preco":
-            if not any(term in title for term in PREMIUM_REAL_ESTATE_CUES):
-                continue
+        # All user-approved visual examples depict a recognizable professional
+        # property / field context. An isolated "house" (e.g. a highland rural
+        # travel photograph) is NOT a sufficient real-estate editorial signal.
+        # The previous gate only checked the price topic and incorrectly let a
+        # Gurung hill house through for "silencio-proprietario".
+        if not any(term in title for term in PREMIUM_REAL_ESTATE_CUES):
+            continue
         found_ids.add(sid)
         found_pages.add(url)
         kept.append(item)

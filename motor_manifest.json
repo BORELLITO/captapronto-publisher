@@ -25,7 +25,8 @@
     "scripts/final_render_semantics.py",
     "scripts/visual_qa_calibration.py",
     "scripts/visual_source_memory.py",
-    "scripts/final_art_evidence.py"
+    "scripts/final_art_evidence.py",
+    "scripts/blind_visual_review.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",

@@ -204,6 +204,7 @@ class StyleLockTests(unittest.TestCase):
                 self.assertGreaterEqual(rule_y, headline_end + 65)
                 self.assertLess(rule_y - headline_end, 200)
                 self.assertGreaterEqual(support_start - rule_y, 70)
+                self.assertGreaterEqual(d["text_metrics"][1]["font_px"], 110)
                 self.assertEqual(d["art_direction"]["overlay"],
                                  "SMOOTH_LOCAL_PETROL_VIGNETTE")
                 self.assertEqual(d["footer_metrics"]["official_avatar_icon_px"], 76)

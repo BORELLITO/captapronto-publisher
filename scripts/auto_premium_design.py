@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import io
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageStat
 
 from carousel_renderer import _font, _official_brand_icon
 from scripts.auto_premium_narrative import topic_frames
@@ -108,7 +108,13 @@ def _logo(canvas: Image.Image, fill: str, y: int = 2510) -> None:
     t_width = round(draw.textlength(label, font=font))
     start = MAX_RIGHT - t_width - 112
     canvas.paste(icon, (start, y - 14), icon)
-    draw.text((start + 100, y), label, fill=fill, font=font)
+    # The right-aligned transparent wordmark may sit over the photo rather
+    # than the declared panel color. Sample actual underlying JPEG pixels
+    # and choose legible ink (without adding a background plate).
+    sample_box = (start + 100, y, MAX_RIGHT, min(H, y + 80))
+    luminance = ImageStat.Stat(canvas.crop(sample_box).convert("L")).mean[0]
+    foreground = PETROL if luminance >= 132 else WHITE
+    draw.text((start + 100, y), label, fill=foreground, font=font)
 
 
 def _base(color: str) -> Image.Image:

@@ -46,3 +46,11 @@ A página oficial WordPress afirma CC0, mas **orienta verificar direitos e leis 
 - Toda prévia registra `source_selection`, e o resultado conserva `can_publish=false`, `can_stage=false`, `can_sign_visual_release=false` e critérios externos pendentes.
 
 **Validação exigida:** CI de PR, testes de seleção/corrompimento/quantidade/carimbo de conta, run `push` real. A eventual arte renderizada com imagens pinadas **não é automaticamente aprovada** e precisa de inspeção própria.
+
+## Falha real e ajuste de planejamento
+
+- Run GitHub Actions 44614797579: auditou 5/5 JPEGs, encontrou 2 pins, mas terminou em STYLE_SOURCE_VETO_NO_PREVIEW porque a pauta foi escolhida antes de examinar as fotos disponíveis. O publicador ficou ignorado.
+- Para IMAGE com fontes pinadas, procurar primeiro tema inédito com fotografia comprovada, relevante e ainda não utilizada. Não alterar a sequência publicada.
+- Se não houver nenhum tema com fonte ainda não usada, devolver CURATED_LIBRARY_NO_FRESH_MATCHING_TOPIC_NO_PREVIEW. Nunca repetir a foto ou recorrer silenciosamente a arquivo genérico.
+- CAROUSEL continua exigindo 6 cenas distintas; não forçar alternância com fontes insuficientes.
+- Testes adicionais cobrem troca de tema e esgotamento da biblioteca, sem nenhuma aprovação estética automática.

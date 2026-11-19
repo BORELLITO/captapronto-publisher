@@ -128,6 +128,22 @@ def prepare_candidate(
         status_path.write_text(json.dumps(result, indent=2) + "\n")
         return result
     memory_state = enrich_state(state, prior)
+    # Bind the positive style reference and exact photo catalog before choosing
+    # a topic. A random topic must not force use of an irrelevant stock image.
+    lock = load_style_lock(ROOT)
+    try:
+        catalog = (load_inventory(root)
+                   if (root / "content/curated_photo_shortlist_v1.json").is_file()
+                   else None)
+    except CuratedPhotoError as exc:
+        result = _diagnostic(day, "CURATED_LIBRARY_INVALID_NO_PREVIEW", str(exc))
+        status_path.write_text(json.dumps(result, indent=2) + "\n")
+        return result
+    curated_image_planning = bool(
+        catalog and memory_state.get("sequence", 0) % 2 == 0
+        and any(e["status"] == "PINNED_SOURCE_FOR_REVIEW_ONLY"
+                for e in catalog["entries"])
+    )
     # Previously rejected/draft topics should influence creative selection,
     # never the official published sequence or ledger.
     excluded = set()
@@ -138,17 +154,26 @@ def prepare_candidate(
                 excluded_topic_ids=excluded,
             )
         except ValueError:
-            result = _diagnostic(day, "REPEATED_EDITORIAL_NO_PREVIEW",
-                                 "NO_DISTINCT_TOPIC_REMAINING")
+            status = ("CURATED_LIBRARY_NO_FRESH_MATCHING_TOPIC_NO_PREVIEW"
+                      if curated_image_planning else "REPEATED_EDITORIAL_NO_PREVIEW")
+            result = _diagnostic(day, status, "NO_DISTINCT_TOPIC_REMAINING")
             status_path.write_text(json.dumps(result, indent=2) + "\n")
             return result
         repeats = repeat_findings(brief, prior)
-        if not repeats:
-            break
-        excluded.add(brief["topic_id"])
+        if repeats:
+            excluded.add(brief["topic_id"])
+            continue
+        if curated_image_planning:
+            # Pick an original, nonrepeated topic for which a pinned relevant
+            # real photograph is available. No change to published sequence.
+            if not select_pinned(catalog, brief, memory_state, lock, day.isoformat()):
+                excluded.add(brief["topic_id"])
+                continue
+        break
     else:
-        result = _diagnostic(day, "REPEATED_EDITORIAL_NO_PREVIEW",
-                             "EDITORIAL_ALTERNATIVES_EXHAUSTED")
+        status = ("CURATED_LIBRARY_NO_FRESH_MATCHING_TOPIC_NO_PREVIEW"
+                  if curated_image_planning else "REPEATED_EDITORIAL_NO_PREVIEW")
+        result = _diagnostic(day, status, "EDITORIAL_ALTERNATIVES_EXHAUSTED")
         status_path.write_text(json.dumps(result, indent=2) + "\n")
         return result
     if (brief.get("status") != "BRIEF_ONLY_NOT_APPROVED"
@@ -156,8 +181,7 @@ def prepare_candidate(
             or brief.get("account") != "@metodocaptapronto"
             or brief.get("gates", {}).get("ready_to_publish") is not False):
         raise CandidateError("Editorial brief is not a safe unpublished draft.")
-    # All new previews require the approved, SHA-bound photo-first baseline.
-    lock = load_style_lock(ROOT)
+    # All new previews use the approved, SHA-bound photo-first baseline above.
     count = 1 if brief["media_type"] == "IMAGE" else 6
     terms = SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS)
     photos: list[Image.Image] = []
@@ -167,8 +191,8 @@ def prepare_candidate(
         # qualify. All pinned candidates remain REVIEW ONLY, NOT approved.
         try:
             curated = (select_pinned(
-                load_inventory(root), brief, memory_state, lock, day.isoformat()
-            ) if (root / "content/curated_photo_shortlist_v1.json").is_file() else [])
+                catalog, brief, memory_state, lock, day.isoformat()
+            ) if catalog is not None else [])
         except CuratedPhotoError as exc:
             result = _diagnostic(day, "CURATED_LIBRARY_INVALID_NO_PREVIEW", str(exc))
             status_path.write_text(json.dumps(result, indent=2) + "\n")
@@ -272,6 +296,9 @@ def prepare_candidate(
                     "render_diagnostics": metrics,
                     "status": "MATCHES_MACHINE_RULES_NOT_INDEPENDENTLY_APPROVED",
                 },
+                "topic_selection": ("CURATED_PINNED_SCENE_FIRST"
+                                    if curated_image_planning
+                                    else "EDITORIAL_DISCOVERY_REVIEW_ONLY"),
                 "source_selection": source_selection,
                 "source_photo_ids": [source["id"] for source in sources],
                 "source_photo_dhash64": current_photo_hashes,
@@ -337,7 +364,7 @@ def main() -> int:
             "post_id": report["post_id"], "status": report["status"],
             "files": len(report.get("media") or []), "publish": False,
         }))
-        if report["status"] in {"SOURCE_UNAVAILABLE_NO_PREVIEW", "STYLE_SOURCE_VETO_NO_PREVIEW", "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW", "REPEATED_EDITORIAL_NO_PREVIEW", "REPEATED_PHOTO_NO_PREVIEW", "CURATED_LIBRARY_INVALID_NO_PREVIEW", "CURATED_SOURCE_INVALID_NO_PREVIEW", "CURATED_LIBRARY_NEEDS_MORE_DISTINCT_SCENES_NO_PREVIEW"}:
+        if report["status"] in {"SOURCE_UNAVAILABLE_NO_PREVIEW", "STYLE_SOURCE_VETO_NO_PREVIEW", "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW", "REPEATED_EDITORIAL_NO_PREVIEW", "REPEATED_PHOTO_NO_PREVIEW", "CURATED_LIBRARY_INVALID_NO_PREVIEW", "CURATED_SOURCE_INVALID_NO_PREVIEW", "CURATED_LIBRARY_NEEDS_MORE_DISTINCT_SCENES_NO_PREVIEW", "CURATED_LIBRARY_NO_FRESH_MATCHING_TOPIC_NO_PREVIEW"}:
             print("::warning::Licensed on-topic source unavailable; no candidate and no publication.")
         return 0
     except (CandidateError, StyleLockError, DesignQualityError, ValueError, OSError, KeyError, TypeError) as exc:

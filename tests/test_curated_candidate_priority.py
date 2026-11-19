@@ -66,6 +66,53 @@ class CuratedCandidateTests(unittest.TestCase):
     def no_search(self,*_):
         self.fail("Pinned catalog must not silently fall back to random discovery.")
 
+    def test_chooses_distinct_topic_with_pinned_photo_before_random_sources(self):
+        calls = []
+        def storyline(day, state, queue, ledger, cfg, *, excluded_topic_ids):
+            calls.append(set(excluded_topic_ids))
+            if "horario-abordagem" not in excluded_topic_ids:
+                return brief(topic="horario-abordagem")
+            return brief(topic="caderno-desorganizado")
+        with patch("scripts.daily_creative_preview.make_brief",
+                   side_effect=storyline):
+            report=prepare_candidate(
+                root=self.root,current=NOW,candidate_history=[],
+                search=self.no_search,curated_downloader=mock_photo,
+            )
+        self.assertEqual(report["status"],STATUS)
+        self.assertEqual(report["topic_id"],"caderno-desorganizado")
+        self.assertEqual(report["topic_selection"],"CURATED_PINNED_SCENE_FIRST")
+        self.assertEqual(report["source_photo_ids"],["curated-wp-54687c82e4"])
+        self.assertEqual(calls[0],set())
+        self.assertIn("horario-abordagem",calls[1])
+        self.assertFalse(report["can_publish"])
+
+    def test_if_all_pinned_photos_previously_used_never_choose_random_substitute(self):
+        prior=[{
+            "post_id":"captapronto-2026-11-19-001",
+            "headline":"Diferente do tema de hoje",
+            "topic_id":"historical-other",
+            "source_photo_ids":[
+                "curated-wp-54687c82e4","curated-wp-75966e418e"
+            ],
+            "source_pages":[
+                "https://wordpress.org/photos/photo/54687c82e4/",
+                "https://wordpress.org/photos/photo/75966e418e/"
+            ],
+            "photo_dhash64":[],
+        }]
+        with patch("scripts.daily_creative_preview.make_brief",
+                   return_value=brief(topic="caderno-desorganizado")):
+            report=prepare_candidate(
+                root=self.root,current=NOW,candidate_history=prior,
+                search=self.no_search,
+                curated_downloader=lambda _: self.fail("Cannot reuse an old image"),
+            )
+        self.assertEqual(report["status"],
+                         "CURATED_LIBRARY_NO_FRESH_MATCHING_TOPIC_NO_PREVIEW")
+        self.assertFalse(report["can_publish"])
+        self.assertFalse((self.root/"reports/daily_creative_preview/2026-11-20").exists())
+
     def test_pinned_office_photo_selected_for_note_taking_and_remains_unapproved(self):
         with patch("scripts.daily_creative_preview.make_brief",return_value=brief()):
             report=prepare_candidate(

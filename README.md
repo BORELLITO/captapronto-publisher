@@ -48,6 +48,7 @@ Essa política está em `content/editorial_config.json > context_first_contract`
 - A execução automática depende da disponibilidade do Wikimedia Commons, Cloudinary, credenciais Meta e GitHub Actions. **Não há garantia técnica de postagem em todos os dias** quando essas dependências falham; a política correta é abortar com segurança, sem publicar dados ou artes inadequados.
 - Protocolo integral vigente: `docs/PROMPT_MASTER_V2_ORIGINAL.txt`; auditoria: `docs/MASTER_V2_AUDIT_2026-11-18.md`; guia operacional: `docs/PREMIUM_DAILY_RUNBOOK.md`.
 - **Diagnóstico visual independente em CI:** `scripts/visual_pixel_probe.py` testa pixels de fotografias reais com FastEmbed CLIP ONNX CPU e grava scores/hashes por imagem; não assina laudos nem autoriza Cloudinary/Meta. O modelo ainda precisa de calibração com fotos aprovadas/rejeitadas. Detalhes em `docs/PIXEL_QA_DIAGNOSTICS_V1.md`.
+- **OCR independente da arte final:** `scripts/final_art_ocr.py` confere as palavras da manchete/corpo e a assinatura da marca diretamente no JPEG 2160×2700 e na prévia 360px usando Tesseract `por+eng`. Flags não liberam publicação; veja `docs/FINAL_ART_OCR_RUNBOOK_V1.md`.
 
 ## Lote premium aprovado e travas de produção
 

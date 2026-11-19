@@ -15,8 +15,6 @@ import sys
 import zipfile
 from pathlib import Path
 
-from PIL import Image
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # Support direct scripts/final_art_evidence.py invocation.
 REGISTRY = ROOT / "content/final_art_evidence_v1.json"
@@ -136,6 +134,10 @@ def verify_human_approved(root: Path, registry: dict) -> dict:
 
 def verify_archive(cohort: dict, archive: Path) -> dict:
     """Read exact final JPEGs and original smoke report, never a model self-rating."""
+    # Late import: motor_guard loads the JSON-only registry BEFORE pip install
+    # in the production workflow. Importing PIL at module scope used to crash
+    # every fresh GitHub Actions main/push job (ModuleNotFoundError: PIL).
+    from PIL import Image
     if not archive.is_file():
         raise EvidenceError("Smoke artifact archive missing.")
     # SHA binds the actual downloaded ZIP bytes to this specific observation.

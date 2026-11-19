@@ -24,7 +24,8 @@ ACCOUNT = "@metodocaptapronto"
 NAME_PREFIXES = ("captapronto-candidate-", "captapronto-preview-privada-")
 MAX_ZIP = 32 * 1024 * 1024
 MAX_JSON = 128 * 1024
-MAX_ARTIFACTS = 30
+MAX_ARTIFACTS = 14
+MAX_PAGES = 10
 WINDOW_DAYS = 45
 
 
@@ -123,16 +124,27 @@ def retrieve_history(*, token: str | None = None, repo: str | None = None,
     if not api_token or repository != "BORELLITO/captapronto-publisher":
         raise CandidateMemoryError("CANDIDATE_MEMORY_AUTH_OR_REPO_UNAVAILABLE")
     today = now or date.today()
-    uri = f"https://api.github.com/repos/{repository}/actions/artifacts?per_page=100"
-    try:
-        result = json.loads(requester(uri, api_token))
-    except (ValueError, TypeError, UnicodeError) as e:
-        raise CandidateMemoryError("ARTIFACT_INDEX_JSON_INVALID") from e
-    rows = result.get("artifacts")
-    if not isinstance(rows, list):
-        raise CandidateMemoryError("ARTIFACT_INDEX_MISSING")
-    eligible = sorted((r for r in rows if is_eligible_artifact(r, today)),
-                      key=lambda r: r["created_at"], reverse=True)[:MAX_ARTIFACTS]
+    base = f"https://api.github.com/repos/{repository}/actions/artifacts"
+    eligible = []
+    # GitHub sorts artifacts newest-first. Paginate instead of ignoring drafts
+    # older than the first page of unrelated PR audit artifacts.
+    for page in range(1, MAX_PAGES + 1):
+        uri = f"{base}?per_page=100&page={page}"
+        try:
+            result = json.loads(requester(uri, api_token))
+        except (ValueError, TypeError, UnicodeError) as e:
+            raise CandidateMemoryError("ARTIFACT_INDEX_JSON_INVALID") from e
+        rows = result.get("artifacts")
+        if not isinstance(rows, list):
+            raise CandidateMemoryError("ARTIFACT_INDEX_MISSING")
+        eligible.extend(r for r in rows if is_eligible_artifact(r, today))
+        if len(rows) < 100:
+            break
+        # Do not silently accept an incomplete index if the configured safety
+        # window exceeds the pagination budget.
+        if page == MAX_PAGES:
+            raise CandidateMemoryError("ARTIFACT_INDEX_TOO_LARGE_FOR_VERIFIED_WINDOW")
+    eligible = sorted(eligible, key=lambda r: r["created_at"], reverse=True)[:MAX_ARTIFACTS]
     previous = []
     for art in eligible:
         key = art.get("archive_download_url")

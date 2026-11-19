@@ -21,7 +21,7 @@ NOW = datetime.fromisoformat("2026-11-19T08:10:00-03:00")
 
 def source(i: int) -> dict:
     return {
-        "id": f"{i:040x}", "title": f"Ordinary desk scene {i}",
+        "id": f"{i:040x}", "title": f"Modern residential building facade with architecture {i}",
         "provider": "Wikimedia Commons",
         "source_page": f"https://commons.wikimedia.org/wiki/File:Desk_{i}.jpg",
         "download_url": f"https://upload.wikimedia.org/fake/{i}.jpg",

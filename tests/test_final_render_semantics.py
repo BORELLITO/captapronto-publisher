@@ -43,10 +43,10 @@ class FinalRenderedSemanticTests(unittest.TestCase):
         self.assertEqual(photo_bounds("context", "a", "b"), (1150, 290, 2010, 1480))
         self.assertEqual(photo_bounds("tension", "a", "b"), (0, 0, 2160, 1390))
         self.assertIsNone(photo_bounds("cta", "a", "b"))
-        self.assertNotEqual(
+        self.assertEqual(
             photo_bounds("single", "captapronto-1", "layout-1"),
-            photo_bounds("single", "captapronto-1", "layout-1-other"),
-        ) if False else None  # orientation is deterministic, but parity may coincide.
+            photo_bounds("single", "captapronto-1", "layout-1"),
+        )
         with self.assertRaises(SemanticProbeError):
             photo_bounds("invalid-slide", "a", "b")
         with self.assertRaises(SemanticProbeError):

@@ -220,8 +220,11 @@ def stage() -> int:
         print(f"LATE_APPROVAL_CATCHUP: próxima janela viável {publish_at}, não declarar melhor horário comprovado.")
 
     inflight = load_json(INFLIGHT_PATH, {"inflight": {}})
-    if (inflight.get("inflight", {}).get(post_id) or {}).get("status") in {"VERIFY_PENDING", "publishing"}:
-        raise ValueError("Publicação remota em andamento: staging bloqueado.")
+    if post_id in (inflight.get("inflight") or {}):
+        raise ValueError(
+            "UNKNOWN_REMOTE_STATE: tentativa anterior registrada; "
+            "staging e uploads bloqueados até reconciliação."
+        )
     queue = load_json(QUEUE_PATH, {"posts": []})
     existing = [p for p in queue.get("posts", []) if p.get("id") == post_id]
     if len(existing) > 1:

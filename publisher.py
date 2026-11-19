@@ -318,11 +318,24 @@ def delete_replaced_media(remote_id: str) -> None:
     print(f'Publicação antiga removida: {remote_id}')
 
 
+def require_clear_inflight_before_post(post_id: str, inflight: dict[str, Any]) -> None:
+    """Fail closed on ANY unfinished attempt; only verified readback may recover it.
+
+    A GitHub runner can stop between remote POST and state persistence. Even a
+    recorded pre-publish container might be stale after a crash. Never assume a
+    missing remote_id, or a partial child/parent checkpoint, is retry-safe.
+    """
+    if post_id in inflight:
+        raise PublisherError(
+            f"{post_id}: UNKNOWN_REMOTE_STATE: tentativa anterior registrada; "
+            "não repetir Meta POST sem reconciliação remota independente."
+        )
+
+
 def publish_carousel(ig_id: str, post: dict[str, Any], inflight: dict[str, Any]) -> str:
     post_id = str(post.get('id'))
-    current = inflight.get(post_id) or {}
-    if current.get('status') == 'publishing':
-        raise PublisherError(f'{post_id}: publicação interrompida no ponto crítico; reconciliação manual necessária para evitar duplicidade.')
+    require_clear_inflight_before_post(post_id, inflight)
+    current = {}
     media_items = [str(item).strip() for item in post.get('media_items', []) if str(item).strip()]
     child_ids = [str(item) for item in current.get('child_ids', [])]
     if len(child_ids) > len(media_items):
@@ -363,9 +376,8 @@ def publish_post(ig_id: str, post: dict[str, Any], inflight: dict[str, Any]) -> 
     media_type = str(post.get('media_type') or ('CAROUSEL' if post.get('media_items') else 'IMAGE')).upper()
     if media_type == 'CAROUSEL':
         return publish_carousel(ig_id, post, inflight)
-    current = inflight.get(post_id) or {}
-    if current.get('status') == 'publishing':
-        raise PublisherError(f'{post_id}: publicação interrompida no ponto crítico; reconciliação manual necessária para evitar duplicidade.')
+    require_clear_inflight_before_post(post_id, inflight)
+    current = {}
     container_id = current.get('container_id')
     if not container_id:
         container = api('POST', f'/{ig_id}/media', params={'image_url': post['image_url'], 'caption': post['caption']})
@@ -590,6 +602,8 @@ def main() -> int:
                 proof = verify_public_permalink(str(pending['remote_id']), normalized_username)
                 finalize_verified_publication(post, proof, state, inflight, normalized_username)
                 return 0
+            # Any other checkpoint may hide an already-accepted remote POST.
+            require_clear_inflight_before_post(post_id, inflight)
         assert_no_existing_publication_today(ig_id, local_today, state['published'])
         # Exclusão automática deliberadamente desativada.
         for post in sorted(due, key=lambda item: item.get('publish_at') or ''):

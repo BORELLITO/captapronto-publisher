@@ -1,0 +1,44 @@
+# MASTER V2 — auditoria incremental P0/P1 (19/11/2026)
+
+## Identidade e baseline observado
+- Fonte: protocolo do usuário `04_PROMPT_MASTER_CAPTAPRONTO_V2.txt`, mesmo texto de `docs/PROMPT_MASTER_V2_ORIGINAL.txt` (o arquivo do GitHub não inclui apenas a quebra de linha final presente no anexo).
+- Repositório privado: `BORELLITO/captapronto-publisher`.
+- Baseline antes da correção: `main@3beed3e4cc2009834092df8f1133aaca36006e82`.
+- Alvo exclusivo: `@metodocaptapronto`, PIN declarado em workflow. A conta pessoal segue expressamente excluída.
+- Conteúdo publicado histórico: `captapronto-2026-11-18-001`, carrossel de seis slides e UMA legenda, remoto no ledger `18155161003555138`. Identidade do recibo remoto não foi reconfirmada por um GET autenticado durante esta auditoria.
+- Fila: 17/11 `CANCELED_NOT_PUBLISHED`; 18/11 `PUBLISHED`; nenhuma nova publicação em 19/11 no ledger consultado. Sequência seguinte: `48 / IMAGE`.
+- `auto_publication.enabled=false`, `release_state=PUBLISH_HOLD`, `production_approval_gate=human_approved_only`. **Não liberar** em decorrência de CI verde.
+
+## Revisão por camadas — evidência e limites
+
+| Camada | Observação/risco | Situação |
+| --- | --- | --- |
+| Escopo/identidade | Manifesto, guard canônico, PIN Meta no workflow | Travas de código; vínculo remoto atual não revalidado |
+| Cérebro editorial | `editorial_brief.py`: 24 temas, seed, histórico e 6 layouts | Implementado; pertinência humana não certificada |
+| Pesquisa/fatos | `auto_premium_sources.py`, licença em metadados, legendas qualitativas | Sem laudo independente de fatos/direitos |
+| Criatividade/render | `auto_premium_design.py`, JPEG 4:5, mobile 360px | QA geométrico; estética ainda UNKNOWN |
+| Validação | `final_art_ocr.py`, `visual_pixel_probe.py`, `final_render_semantics.py`, calibração | Diagnóstico sem assinatura nem permissão de POST |
+| GitHub Actions | Um workflow, PR sem publicação, cron UTC, workflow_dispatch e concorrência | Execução observável em CI; cron não garante horário |
+| Meta e publicação | `publisher.py`: ID numérico, GET do feed, readback permalink, ledger | P0 de retry ambíguo corrigido nesta branch; crash do runner ainda risco residual |
+| Memória e recuperação | `state/publishing.json`, `state/published.json`, `content/editorial_state.json`, queue | Recovery de permalink confirmado; checkpoints de POST não são duráveis sob interrupção abrupta do runner |
+| Segurança/backup | Guard, HMAC de revisão visual, hashes exatos para mídias aprovadas | HMAC visual não configurado/confirmado; backup Drive futuro não verificado |
+
+## Matriz de achados
+
+| ID/prioridade | Evidência | Causa-raiz | Risco | Correção mínima | Regressão | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| CP-P0-11 | `publisher.publish_post` e `publish_carousel` aceitavam checkpoints parciais anteriores a `publishing`; `VERIFY_PENDING` sem `remote_id` podia chegar à criação | Retomada excessivamente permissiva ao interpretar checkpoint local como prova de que a Meta não publicou | POST duplicado em recuperação ambígua | `require_clear_inflight_before_post` veta qualquer checkpoint remanescente antes de POST; `VERIFY_PENDING` com ID continua permitindo somente GET de readback | `tests/test_inflight_failclosed.py`, modos IMAGE/CAROUSEL, estados parciais e novo post limpo | IMPLEMENTADO EM BRANCH; CI a validar |
+| CP-P0-12 | Estado `inflight` escrito localmente no runner e enviado ao Git somente no fim do job | Persistência não transacional com o `media_publish` remoto | Crash abrupto pode perder marcador mesmo após POST | Manter `PUBLISH_HOLD`; antes de futura liberação exigir estratégia durável de claim/reconciliação que sobreviva ao runner | Teste de crash com nova execução e feed remoto simulado | BLOQUEADO PARA AUTONOMIA |
+| CP-P1-13 | Laudo CLIP calibrado com 4 cenas de reprovação interna e um carrossel humano | Amostra insuficiente, sem negativos persistidos nem avaliação cega | Falso PASS estético | Coletar referências rotuladas e reinspecionar JPEGs reais no mobile | FPR/FNR por conjunto separado | PENDENTE |
+| CP-P1-14 | Licenças de imagem não provam autorização de pessoas, marcas e contexto | Proveniência de copyright não cobre adequação contextual | Publicação inadequada/ilícita | Revisão independente documentada por SHA, direito e contexto | Casos reais negados e aprovados | HOLD |
+| CP-P2-15 | Slot 19:00 registrado como `fallback_sem_dados` após erro na pesquisa | Insights indisponíveis | Horário não otimizado | Não chamar fallback de melhor horário; monitorar janela sem publicação incorreta | Teste de dados ausentes | DOCUMENTADO |
+
+## Política e rollback
+- Sem alterar `main` até CI; testar em PR com `python motor_guard.py`, `python -m unittest discover -s tests -v` e smoke de arte sem Meta POST.
+- Esta mudança não altera fila, mídia publicada, credenciais, agendamento ou autorização de publicação.
+- A recuperação de `VERIFY_PENDING` com ID existente permanece **somente GET → confirmar permalink → ledger**.
+- Se a Meta retornar estado desconhecido, manter HOLD, investigar remoto, não repetir POST.
+- Rollback por revert de commit via PR; jamais reescrever ledger remoto ou apagar post.
+
+## Próxima ação prioritária
+Projetar e testar persistência **durável** do estado de publicação (claim antes do envio e reconciliação após crash do runner), sem liberar a produção de novas artes. No paralelo, ampliar base de QA visual; essa base não altera a prioridade do P0.

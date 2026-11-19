@@ -28,13 +28,14 @@ def build_fixture_zip() -> tuple[dict, bytes]:
     payload = io.BytesIO()
     report = []
     with zipfile.ZipFile(payload, "w", compression=zipfile.ZIP_DEFLATED) as z:
-        for post in posts:
+        for post_number, post in enumerate(posts):
             kind = "image" if post["format"] == "IMAGE" else "carousel"
             paths = []
             n = 1 if kind == "image" else 6
             for index in range(1, n + 1):
                 jpeg = io.BytesIO()
-                color = ((index * 23) % 255, (index * 19) % 255, 100)
+                color = (((index + post_number * 10) * 23) % 255,
+                         ((index + post_number * 10) * 19) % 255, 100)
                 with Image.new("RGB", (2160, 2700), color) as img:
                     img.save(jpeg, format="JPEG", quality=80)
                 raw = jpeg.getvalue()

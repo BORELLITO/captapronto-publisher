@@ -34,6 +34,13 @@ IDs/links de origem constam do JSON reports/auto_live_smoke/visual_pixel_probe.j
 3. Disponibilizar a revisão em um agente independente com credencial/assinatura separada e testes adversariais; só então considerar mudança de release_state. Até lá, manter auto_publication.enabled=false, release_state=PUBLISH_HOLD, production_approval_gate=human_approved_only.
 4. Preservar última postagem confirmada de 18/11, sequence 48, o ledger e a identidade numérica Meta já fixada.
 
+## Evidência após calibração de risco e seleção positiva
+
+- Run #44424439546: 95 testes; CLIP CPU no runner com 4 fotos reais; marcou 2 de 4, incluindo uma estação de programação e porta de elevador. O modelo deixou passar foto de porta comercial com PUSH; a fonte foi bloqueada pelo seletor de metadados.
+- Run #44425199674: 95 testes; nova amostra trouxe caderno/escrita, porta residencial, entrada vista do interior e vista aérea de casa com piscina. CLIP marcou 2 de 4; faltou comprovar o alinhamento final e inspecionar texto/marcas nos slides.
+- O seletor agora exige pistas positivas da cena (ex.: front door ou residential door para categoria porta; notebook/paper/pen para categoria escritório). Isso reduz casos turísticos, mas pode esgotar o acervo. Se o acervo faltar, bloquear a publicação, nunca contornar a revisão.
+- **Não existe critério de aprovação automática validado**: mesmo quando as similaridades parecem favoráveis, o status fica REVIEW_REQUIRED. Resultados não demonstram sensibilidade/precisão suficientes para aprovar produção diária.
+
 ## Segurança do workflow
 
 O novo código executa exclusivamente na verificação de PR, sem acesso à chave CAPTAPRONTO_VISUAL_RELEASE_HMAC_KEY, sem token Meta ou Cloudinary e sem acesso a recursos de publicação. Falha de modelo/rede é **UNKNOWN**, nunca PASS. O relatório não contém nem simula aprovação externa. Nenhum novo POST foi autorizado por este módulo.

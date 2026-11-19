@@ -1,6 +1,7 @@
 """Real-photo full-scale editorial smoke test. NEVER writes approved content or posts to Meta."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from datetime import datetime, timedelta
@@ -66,8 +67,17 @@ def main() -> int:
             "source_titles": [s["title"] for s in sources],
             "scene_families": [s.get("scene_family") for s in sources],
             "source_local_paths": local_source_files,
+            "source_sha256": [
+                hashlib.sha256((ROOT / p).read_bytes()).hexdigest()
+                for p in local_source_files
+            ],
+            "layout_id": brief["visual"]["layout_id"],
             "licenses": [s["license_name"] for s in sources],
             "preview_paths": [str(Path(s["path"]).relative_to(ROOT)) for s in slides],
+            "preview_sha256": [
+                hashlib.sha256(Path(s["path"]).read_bytes()).hexdigest()
+                for s in slides
+            ],
             "expected_frames": make_frames(brief),
             "checks": checks,
             "status": "SMOKE_ONLY_NO_APPROVAL_NO_PUBLICATION",

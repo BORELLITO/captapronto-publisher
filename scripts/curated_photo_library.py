@@ -19,6 +19,9 @@ from urllib.request import Request, urlopen
 from PIL import Image, ImageDraw, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
+# Direct Actions invocation uses python scripts/curated_photo_library.py. Keep
+# the project root importable before importing canonical scripts.* helpers.
+sys.path.insert(0, str(ROOT))
 PATH = "content/curated_photo_shortlist_v1.json"
 ACCOUNT = "@metodocaptapronto"
 PREVIEW_ONLY = "PINNED_SOURCE_FOR_REVIEW_ONLY"

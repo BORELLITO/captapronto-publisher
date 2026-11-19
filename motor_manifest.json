@@ -21,7 +21,8 @@
     "scripts/release_guard.py",
     "scripts/openverse_cc0.py",
     "scripts/visual_pixel_probe.py",
-    "scripts/final_art_ocr.py"
+    "scripts/final_art_ocr.py",
+    "scripts/final_render_semantics.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -83,6 +84,14 @@
       "can_publish": false,
       "can_sign": false,
       "runner": "pull_request verify_pr only"
+    },
+    "final_render_semantics": {
+      "status": "DIAGNOSTIC_ONLY_NO_RELEASE",
+      "input": "ACTUAL_FINAL_JPEG_CROPPED_PHOTO_AND_360PX",
+      "model": "CLIP ViT B/32 ONNX CPU",
+      "can_publish": false,
+      "can_sign": false,
+      "job": "verify_pr"
     }
   },
   "master_operational_protocol": "docs/PROMPT_MASTER_V2_ORIGINAL.txt",

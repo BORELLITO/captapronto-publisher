@@ -20,7 +20,7 @@
     "pr": 17,
     "head_at_checkpoint": "branch_tip_changes_during_review"
   },
-  "current_phase": "PUBLISH_HOLD_FINAL_JPEG_OCR_VALIDATED_FULL_VISUAL_REVIEW_PENDING",
+  "current_phase": "PUBLISH_HOLD_RENDERED_PIXEL_DIAGNOSTICS_VALIDATED_NO_INDEPENDENT_RELEASE",
   "last_verified_output": {
     "post_id": "captapronto-2026-11-18-001",
     "remote_id": "18155161003555138",
@@ -55,7 +55,11 @@
     "HMAC external reviewer and rights/trademark checks not available; do not enable auto publication",
     "OCR can read all 7 tested JPEG and mobile texts but does not certify the photo relevance, final visual aesthetics, trademarks or rights",
     "Automated brand wordmark was unreadably small in phone preview; size raised and OCR diagnostic added; revalidation in PR required",
-    "Real mobile OCR caught one CAPTAPRONTO wordmark not detected over a light photo; contrast fix needs new real CI verification"
+    "Real mobile OCR caught one CAPTAPRONTO wordmark not detected over a light photo; contrast fix needs new real CI verification",
+    "CLIP actual-final-photo diagnostics remains probabilistic and cannot approve rights/trademarks/aesthetic or theme relevance",
+    "No proven independent full-slide visual rights/art review or segregated signed release provider",
+    "Final render image-crop QA identified 2/4 photo regions needing visual investigation; remaining 2 still unapproved",
+    "Final mobile OCR of 7 slides still flags a brand wordmark in 1; no proven third-party release signer or rights verdict"
   ],
   "issues_p0_p1": [
     "CP-P0-01",
@@ -87,7 +91,9 @@
     "Expected per-slide headline/body recorded in real smoke report; missing words and brand wordmark flagged, SHA256 recorded",
     "Automated visual brand font enlarged from 33px to 57px at master; historical published art untouched",
     "100 offline unit tests in GitHub Actions run 44426924355; no Meta or Cloudinary POST",
-    "Real OCR identified one unreadable lower-right wordmark over light photo; renderer now derives wordmark contrast from actual underlying pixels and tests light/dark backgrounds"
+    "Real OCR identified one unreadable lower-right wordmark over light photo; renderer now derives wordmark contrast from actual underlying pixels and tests light/dark backgrounds",
+    "Photo-region semantic diagnostics on actual full-resolution and mobile final JPEGs with CLIP CPU and source/slide/crop SHA256",
+    "Producer smoke report now includes layout_id and hashes to detect changed photographic sources or rendered slides"
   ],
   "tests_with_evidence": [
     {
@@ -188,6 +194,27 @@
       },
       "approval": "REVIEW_REQUIRED",
       "meta_post": false
+    },
+    {
+      "run_id": "44431342914",
+      "type": "pull_request",
+      "sha": "f6aaa4b5522dfaca092a20a3097c837ad5a627a7",
+      "result": "SUCCESS",
+      "unit_tests": 105,
+      "real_smoke": {
+        "image_posts": 1,
+        "carousel_slides": 6,
+        "final_jpegs": 7,
+        "source_photos": 4,
+        "cropped_photo_regions_analyzed": 4,
+        "semantic_flags": 2,
+        "ocr_examined_slides": 7,
+        "ocr_mobile_flags": 1
+      },
+      "semantic_verdict": "DIAGNOSTIC_ONLY_NEVER_APPROVED",
+      "independent_release": "NOT_AVAILABLE",
+      "meta_publish": "SKIPPED",
+      "rights_clearance": "UNKNOWN"
     }
   ],
   "external_effects_confirmed": {
@@ -207,7 +234,7 @@
     "meta_numeric_id_source": "trusted main push GitHub Actions run 44412443169, live token-linked GET /me/accounts, exact username matched",
     "meta_numeric_id_secret": false
   },
-  "next_single_action": "Run independent semantic/visual and rights inspection of the final JPEG and 360px preview, calibrate against rejected approved images, then implement signer isolated from the generator; maintain PUBLISH_HOLD.",
+  "next_single_action": "Build and calibrate a genuinely independent full-art reviewer using approved/rejected reference images and verify legal/image rights, then a segregated SHA-bound signature; do not disable PUBLISH_HOLD on CLIP/OCR alone.",
   "policy": {
     "automatic_release_state": "PUBLISH_HOLD",
     "manual_historical_approval_preserved": true,

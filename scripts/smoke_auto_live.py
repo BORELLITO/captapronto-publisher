@@ -1,6 +1,7 @@
 """Real-photo full-scale editorial smoke test. NEVER writes approved content or posts to Meta."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from datetime import datetime, timedelta
@@ -31,16 +32,18 @@ def main() -> int:
     if start is None:
         raise RuntimeError("Sem data livre para uma simulação.")
     outputs = []
+    seen_source_ids = set()
     for offset, sequence in enumerate([state["sequence"], state["sequence"] + 1]):
         test_date = start + timedelta(days=offset)
         sim_state = {"sequence": sequence, "history": state.get("history", [])}
         brief = make_brief(test_date, sim_state, queue, published, config)
         needed = 1 if brief["media_type"] == "IMAGE" else 3
         candidates = search_sources(
-            SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS), set(),
+            SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS), seen_source_ids,
             needed, test_date.isoformat()
         )
         sources, photos = load_usable_photographs(candidates, needed, download_photograph)
+        seen_source_ids.update(s["id"] for s in sources)
         try:
             preview_dir = ROOT / "reports/auto_live_smoke" / brief["media_type"].lower()
             preview_dir.mkdir(parents=True, exist_ok=True)
@@ -66,8 +69,17 @@ def main() -> int:
             "source_titles": [s["title"] for s in sources],
             "scene_families": [s.get("scene_family") for s in sources],
             "source_local_paths": local_source_files,
+            "source_sha256": [
+                hashlib.sha256((ROOT / p).read_bytes()).hexdigest()
+                for p in local_source_files
+            ],
+            "layout_id": brief["visual"]["layout_id"],
             "licenses": [s["license_name"] for s in sources],
             "preview_paths": [str(Path(s["path"]).relative_to(ROOT)) for s in slides],
+            "preview_sha256": [
+                hashlib.sha256(Path(s["path"]).read_bytes()).hexdigest()
+                for s in slides
+            ],
             "expected_frames": make_frames(brief),
             "checks": checks,
             "status": "SMOKE_ONLY_NO_APPROVAL_NO_PUBLICATION",

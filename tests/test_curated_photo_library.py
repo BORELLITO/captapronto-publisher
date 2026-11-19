@@ -5,6 +5,8 @@ import copy
 import hashlib
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -63,6 +65,16 @@ class CuratedPhotoTests(unittest.TestCase):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(json.dumps(data), encoding="utf-8")
         return file
+
+    def test_actions_direct_cli_check_works_outside_unittest_runner(self):
+        project_root = Path(__file__).resolve().parents[1]
+        proc = subprocess.run(
+            [sys.executable, "scripts/curated_photo_library.py", "--check"],
+            cwd=project_root, capture_output=True, text=True, timeout=30
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("CURATED_LIBRARY_CHECK:", proc.stdout)
+        self.assertIn('"can_publish": false', proc.stdout)
 
     def test_actual_five_official_source_pages_are_shown_only_as_candidates(self):
         self.assertEqual(len(self.data["entries"]), 5)

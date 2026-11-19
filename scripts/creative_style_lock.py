@@ -57,6 +57,7 @@ PROFESSIONAL_SCENE_PHRASES = (
     "contemporary architecture", "modern office", "modern workplace",
     "professional meeting", "client meeting", "workplace meeting",
 )
+# Verification checkpoint: 2026-11-19 run scene-veto against real external sources.
 RURAL_TOURISM_CONTEXT = (
     "traditional house", "traditional home", "rural", "countryside",
     "country house", "farmhouse", "village", "mountain", "high hill",

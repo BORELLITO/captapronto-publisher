@@ -23,6 +23,7 @@ from scripts.auto_premium_sources import (
     AssetSourceError, SEARCH_TERMS, DEFAULT_TERMS, download_photograph, search_sources, load_usable_photographs,
 )
 from scripts.editorial_brief import effective_editorial_state, make_brief
+from scripts.visual_source_memory import load_visual_source_vetoes, veto_source
 
 TZ = ZoneInfo("America/Sao_Paulo")
 ENGINE = "captapronto-auto-photo-editorial-v1"
@@ -90,6 +91,9 @@ def validate_generated_manifest(batch: dict) -> None:
     if auto.get("engine_version") != ENGINE or auto.get("quality_gate") != "GEOMETRY_AND_RIGHTS_PASSED":
         raise AutoPremiumError("Falta evidência do gate automático.")
     sources = batch.get("source_licensing") or []
+    memory = load_visual_source_vetoes()
+    if any(veto_source(source, memory) for source in sources):
+        raise AutoPremiumError("Fonte rejeitada/quarentenada: lote automático bloqueado.")
     if len(sources) < (1 if batch.get("media_type") == "IMAGE" else 3):
         raise AutoPremiumError("Número insuficiente de fotografias licenciadas.")
     if len({x["id"] for x in sources}) != len(sources):

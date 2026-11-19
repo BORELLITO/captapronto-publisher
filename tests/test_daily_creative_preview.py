@@ -227,6 +227,62 @@ class CandidateTests(unittest.TestCase):
         self.assertFalse(report["can_publish"])
         self.assertFalse((self.root/"reports/daily_creative_preview/2026-11-20").exists())
 
+    def test_old_artifact_title_blocks_repeating_new_post(self):
+        original = self.files_unchanged()
+        prior = [{
+            "post_id": "captapronto-2026-11-19-001",
+            "source_photo_ids": ["used"],
+            "source_pages": ["https://wordpress.org/photos/photo/010101aaa/"],
+            "headline": "A diferença entre hipótese e preço",
+            "caption": "Legacy rejected copy",
+            "photo_dhash64": [],
+        }]
+        result = prepare_candidate(
+            root=self.root, current=NOW, candidate_history=prior,
+            search=lambda *_: self.fail("No images should be fetched for duplicated headline"),
+        )
+        self.assertEqual(result["status"], "REPEATED_EDITORIAL_NO_PREVIEW")
+        self.assertFalse(result["can_publish"])
+        self.assertEqual(self.files_unchanged(), original)
+        self.assertFalse((self.root / "content/approved_media").exists())
+
+    def test_private_draft_source_rejected_even_with_alternate_photo_id(self):
+        # Use distinct editorial wording so that source veto is independently exercised.
+        used = source(101)
+        prior = [{
+            "post_id": "captapronto-2026-11-17-001",
+            "source_photo_ids": ["different-identity"],
+            "source_pages": [used["source_page"]],
+            "headline": "Completely unrelated prior topic",
+            "photo_dhash64": [],
+        }]
+        def discovery(*_):
+            return [used, source(2)]
+        actual = prepare_candidate(
+            root=self.root, current=NOW, candidate_history=prior,
+            search=discovery, download=lambda _: Image.new("RGB",(2400,3000),(90,115,130)),
+        )
+        self.assertEqual(actual["status"],STATUS)
+        self.assertEqual(actual["source_photo_ids"],[source(2)["id"]])
+        self.assertEqual(actual["prior_candidate_artifacts_seen"],1)
+        self.assertEqual(len(actual["source_photo_dhash64"]),1)
+        self.assertRegex(actual["source_photo_dhash64"][0],r"^[0-9a-f]{16}$")
+        self.assertFalse(actual["can_publish"])
+
+    def test_memory_read_failure_blocks_candidate(self):
+        from scripts.candidate_memory import CandidateMemoryError
+        before = self.files_unchanged()
+        with patch("scripts.daily_creative_preview.retrieve_history",
+                   side_effect=CandidateMemoryError("Github API unavailable")), \
+             patch.dict("os.environ", {"CAPTAPRONTO_REQUIRE_CANDIDATE_MEMORY":"1"}):
+            result=prepare_candidate(
+                root=self.root,current=NOW,
+                search=lambda *_: self.fail("Must not generate with missing private memory"),
+            )
+        self.assertEqual(result["status"], "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW")
+        self.assertFalse((self.root / "reports/daily_creative_preview/2026-11-20").exists())
+        self.assertEqual(self.files_unchanged(), before)
+
     def test_source_unavailable_is_reported_not_staged(self):
         before = self.files_unchanged()
         report = prepare_candidate(

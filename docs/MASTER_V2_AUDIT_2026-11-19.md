@@ -52,3 +52,14 @@ Validar em ambiente autorizado a durabilidade do marcador antes de POST e o cen�
 - Nenhum POST/DELETE remoto feito nesta auditoria. O PIN numérico da Meta consta no workflow, mas a ligação via token atual não foi consultada diretamente nesta sessão.
 - **Limitação residual:** teste local do Git não comprova sobrevivência a crash real do runner/Meta, nem qualidade criativa, licença, direitos de personalidade ou aprovação futura. Não liberar publicações automáticas com base nesses testes.
 - **Próxima prioridade:** formar amostragem representativa de JPEGs finais aprovados e rejeitados, aferir visão + legibilidade e revisão de direitos com evidência independente. Manter `PUBLISH_HOLD` até obter laudos vinculados aos hashes e identidade remota.
+
+## Checkpoint QA visual — PR #28, 19/11/2026
+
+- Baseline verificado após merge: `main@ab94d81909b18033d0c12ed3cce06fb945c61997`.
+- PR #28 incorporado: memória visual de quatro rejeições históricas (run `44423560182`, artifact `14482349208`) e três fotografias suspeitas em **quarentena diagnóstica**, não rejeições humanas (run `44506199051`, artifact `14519332518`). Páginas originais, hashes observados e proveniência registrados sem copiar imagens de terceiros para o repositório.
+- A geração agora veta essas fontes tanto na pesquisa quanto antes do download e na validação de manifesto. Identidade/estrutura da memória também verificadas por `motor_guard.py`.
+- CI do PR: run `44508499082`; **135 testes unitários aprovados**, job `publish` skipped, 7 JPEGs novos analisados em smoke apenas diagnóstico (OCR 0 flags, CLIP semântico 3 flags). Isso não valida estética nem direitos.
+- Estado pós-merge observado: `@metodocaptapronto` exclusivo, `auto_publication.enabled=false`, `PUBLISH_HOLD`, `human_approved_only`; fila 17/11 cancelada e 18/11 publicada, ambos desabilitados; `state/published.json` mantém 47 IDs registrados, nenhum 19/11.
+- Próxima ação prioritária: coletar **artes finais positivas/negativas comparáveis**, inspeção estética independente e direitos por SHA. **Não liberar** assinatura visual, Cloudinary/Meta ou imagens antes do gate humano/external.
+
+Detalhes e plano de rollback: `docs/VISUAL_SOURCE_QUARANTINE_2026-11-19.md`.

@@ -128,6 +128,47 @@ class AutomatedPremiumTests(unittest.TestCase):
         self.assertLess(len(caption), 2200)
         self.assertEqual(caption.count("#"), 2)
 
+    def test_question_caption_keeps_question_without_double_punctuation(self):
+        from scripts.editorial_brief import ANGLES
+        item = next(a for a in ANGLES if a[0] == "preparo-documental")
+        brief = {
+            "topic_id": item[0], "hook_draft": item[3],
+            "factual_boundary": item[4],
+        }
+        caption = create_caption(brief, [fake_source(1)])
+        self.assertTrue(caption.startswith("O que você sabe antes de perguntar?\n\n"))
+        self.assertNotIn("?.", caption)
+        self.assertNotIn("!.", caption)
+        self.assertNotIn("..", caption)
+        self.assertIn("Registre pendências com a fonte correspondente", caption)
+        self.assertNotIn("Uma captação responsável pede mais do que", caption)
+        self.assertEqual(len(caption.split("\n\n")), 5)
+        self.assertIn("CC0", caption)
+
+    def test_all_24_editorial_topics_produce_distinct_contextual_captions(self):
+        from scripts.editorial_brief import ANGLES
+        captions = []
+        for topic, pillar, series, hook, boundary, layout in ANGLES:
+            caption = create_caption({
+                "topic_id":topic, "hook_draft":hook, "factual_boundary":boundary,
+            }, [fake_source(1)])
+            self.assertLess(len(caption), 2051, topic)
+            self.assertEqual(len(caption.split("\n\n")), 5, topic)
+            self.assertNotIn("?.", caption, topic)
+            self.assertNotIn("!.", caption, topic)
+            self.assertNotIn("Uma captação responsável pede mais do que", caption, topic)
+            self.assertIn(hook, caption, topic)
+            captions.append(caption)
+        self.assertEqual(len(captions), 24)
+        self.assertEqual(len(set(captions)), 24)
+
+    def test_unknown_editorial_topic_has_no_generic_fallback(self):
+        with self.assertRaisesRegex(Exception, "microtexto editorial canônico"):
+            create_caption({
+                "topic_id": "unknown", "hook_draft": "Uma pergunta?",
+                "factual_boundary": "Sem informação"
+            }, [fake_source(1)])
+
     def test_daily_generator_creates_new_manifest_without_automatic_human_claim(self):
         cfg = json.loads((ROOT / "content/editorial_config.json").read_text(encoding="utf-8"))
         self.assertFalse(cfg["auto_publication"]["enabled"])

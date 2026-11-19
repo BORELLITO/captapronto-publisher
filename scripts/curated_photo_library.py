@@ -155,6 +155,40 @@ def select_pinned(data: dict, brief: dict, state: dict, lock: dict,
         (day + ":" + e["id"]).encode("utf-8")).hexdigest())
 
 
+
+def inventory_topic_coverage(data: dict, lock: dict) -> dict:
+    """Diagnostic-only counts of SHA-pinned, metadata-matching scenes.
+
+    No previous-draft memory is available here, so counts are *upper bounds*.
+    A photograph matching a keyword does not constitute rights, visual or
+    editorial approval, nor guarantee a specific future post can be rendered.
+    """
+    from scripts.editorial_brief import ANGLES
+
+    counts: dict[str, int] = {}
+    for topic, *_ in ANGLES:
+        matched = select_pinned(
+            data, {"account": ACCOUNT, "topic_id": topic},
+            {"history": []}, lock, "2026-11-20",
+        )
+        counts[topic] = len(matched)
+    pinned = sum(row["status"] == PREVIEW_ONLY for row in data["entries"])
+    return {
+        "mode": "PREVIEW_SCENE_CAPACITY_DIAGNOSTIC_ONLY",
+        "account": ACCOUNT,
+        "pinned_review_sources": pinned,
+        "editorial_topics": len(counts),
+        "topic_scene_upper_bounds": counts,
+        "topics_with_at_least_one_preview_scene": sum(n >= 1 for n in counts.values()),
+        "topics_with_six_distinct_preview_scenes": sum(n >= 6 for n in counts.values()),
+        "topics_missing_scene": [topic for topic, n in counts.items() if n == 0],
+        "publication_ready_topics": 0,
+        "rights_independently_cleared": False,
+        "human_approved_artwork": False,
+        "can_publish": False,
+    }
+
+
 def download_pinned(source: dict, opener=urlopen) -> Image.Image:
     if not re.fullmatch(r"[0-9a-f]{64}", str(source.get("expected_download_sha256"))):
         raise CuratedPhotoError("CURATED_PIN_MISSING")
@@ -240,10 +274,15 @@ def main() -> int:
     try:
         manifest = load_inventory()
         if args.check:
+            from scripts.creative_style_lock import load_style_lock
+            capacity = inventory_topic_coverage(manifest, load_style_lock())
             print("CURATED_LIBRARY_CHECK: " + json.dumps({
-                "entries":len(manifest["entries"]),
-                "pinned":sum(x["status"]==PREVIEW_ONLY for x in manifest["entries"]),
-                "can_publish":False
+                "entries": len(manifest["entries"]),
+                "pinned": capacity["pinned_review_sources"],
+                "topics_with_scene": capacity["topics_with_at_least_one_preview_scene"],
+                "topics_with_six_distinct_scenes": capacity["topics_with_six_distinct_preview_scenes"],
+                "topics_missing_scene": capacity["topics_missing_scene"],
+                "can_publish": False,
             }))
             return 0
         if not args.audit:

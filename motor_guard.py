@@ -178,6 +178,14 @@ def assert_canonical_motor() -> dict:
     except (OSError, json.JSONDecodeError) as exc:
         fail(f"configuração visual inválida: {exc}")
     validate_account_isolation(manifest, visual_config)
+    # A missing/corrupt rejection memory must never restore previously flagged photos.
+    from scripts.visual_source_memory import load_visual_source_vetoes, SourceMemoryError
+    try:
+        source_memory = load_visual_source_vetoes(ROOT)
+    except SourceMemoryError as exc:
+        fail(f"fonte visual de quarentena inválida: {exc}")
+    if source_memory["historic_rejections"] != 4 or source_memory["diagnostic_quarantine"] != 3:
+        fail("memória de fontes visuais incompleta")
     auto_policy = visual_config.get("auto_publication") or {}
     approval_gate = (visual_config.get("visual_engine") or {}).get("production_approval_gate")
     if auto_policy.get("enabled") is True:

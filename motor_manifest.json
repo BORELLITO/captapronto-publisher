@@ -144,7 +144,13 @@
       "window_days": 45,
       "release_status": "DIAGNOSTIC_VETO_ONLY",
       "on_unavailable": "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW",
-      "modifies_published_state": false
+      "modifies_published_state": false,
+      "validation_requested": {
+        "date": "2026-11-19",
+        "purpose": "Run real GitHub Actions no-post candidate-memory retrieval and fail-closed repeat veto",
+        "on_success": "Review-only diagnostic; no automatic approval",
+        "release_status": "PUBLISH_HOLD"
+      }
     }
   }
 }

@@ -145,6 +145,10 @@ def inspect_smoke(smoke: list[dict], root: Path, *,
                     if actual_master[field]["recall"] < MASTER_MIN
                     or actual_mobile[field]["recall"] < MOBILE_MIN
                 ]
+                brand_detected = "captapronto" in normalize_words(phone_observed)
+                issues = ["TEXT_OCR_REVIEW_REQUIRED:" + field for field in broken]
+                if not brand_detected:
+                    issues.append("BRAND_WORDMARK_UNRECOGNIZED_AT_360PX")
                 # Never use the string 'PASS' for artistic approval.
                 findings.append({
                     "post_id": post_id,
@@ -156,8 +160,8 @@ def inspect_smoke(smoke: list[dict], root: Path, *,
                     "mobile_preview_sha256": hashlib.sha256(mobile_out.read_bytes()).hexdigest(),
                     "ocr_master": actual_master,
                     "ocr_mobile_360px": actual_mobile,
-                    "findings": (["TEXT_OCR_REVIEW_REQUIRED:" + f for f in broken]
-                                 or ["NO_OCR_GAP_DETECTED_REVIEW_STILL_REQUIRED"]),
+                    "brand_wordmark_detected_mobile_ocr": brand_detected,
+                    "findings": issues or ["NO_OCR_GAP_DETECTED_REVIEW_STILL_REQUIRED"],
                     "visual_art_approval": "UNKNOWN_NOT_APPROVED",
                 })
     if not 1 <= len(findings) <= MAX_SLIDES:
@@ -169,7 +173,8 @@ def inspect_smoke(smoke: list[dict], root: Path, *,
         "inspection_scope": "actual_final_JPEG_and_resampled_360px",
         "slides_inspected": len(findings),
         "ocr_flagged_slides": sum(
-            any(f.startswith("TEXT_OCR_REVIEW_REQUIRED:") for f in row["findings"])
+            any(f.startswith(("TEXT_OCR_REVIEW_REQUIRED:", "BRAND_WORDMARK_UNRECOGNIZED"))
+                for f in row["findings"])
             for row in findings
         ),
         "findings": findings,

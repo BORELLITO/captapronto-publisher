@@ -23,6 +23,7 @@ from scripts.auto_premium_sources import (
     AssetSourceError, SEARCH_TERMS, DEFAULT_TERMS, download_photograph, search_sources, load_usable_photographs,
 )
 from scripts.editorial_brief import effective_editorial_state, make_brief
+from scripts.auto_premium_narrative import topic_frames
 from scripts.visual_source_memory import load_visual_source_vetoes, veto_source
 
 TZ = ZoneInfo("America/Sao_Paulo")
@@ -47,11 +48,30 @@ def blocked_source_ids(state: dict) -> set[str]:
     return ids
 
 
+def _sentence(raw: str) -> str:
+    """Normalize terminal punctuation; never emit ?., !. or .. from a hook."""
+    value = str(raw or "").strip()
+    punctuation = value[-1] if value and value[-1] in ".!?" else "."
+    stem = value.rstrip(" .!?")
+    if not stem:
+        raise AutoPremiumError("Texto editorial vazio após normalização.")
+    return stem + punctuation
+
+
 def create_caption(brief: dict, sources: list[dict]) -> str:
-    hook = str(brief["hook_draft"]).strip().rstrip(".")
-    boundary = str(brief["factual_boundary"]).strip().rstrip(".")
-    if not hook or not boundary:
-        raise AutoPremiumError("Briefing incompleto: não criar legenda.")
+    hook = _sentence(brief["hook_draft"])
+    boundary = _sentence(brief["factual_boundary"])
+    try:
+        frames = topic_frames(str(brief["topic_id"]))
+    except (KeyError, ValueError) as exc:
+        raise AutoPremiumError("Tema sem microtexto editorial canônico.") from exc
+    if len(frames) != 4:
+        raise AutoPremiumError("Microtexto editorial tem estrutura inválida.")
+    # Reuse previously checked, distinct topic narratives rather than
+    # repeating the same generic boilerplate in every future caption.
+    insight = _sentence(frames[0][1])
+    method = _sentence(frames[2][1])
+    next_step = _sentence(frames[3][1])
     license_credits = []
     providers = set()
     for source in sources:
@@ -64,14 +84,13 @@ def create_caption(brief: dict, sources: list[dict]) -> str:
     credit = "; ".join(license_credits)
     source_label = ", ".join(sorted(providers))
     caption = "\n\n".join([
-        hook + ". Uma captação responsável pede mais do que uma impressão rápida.",
-        boundary + ". O contexto orienta a próxima pergunta; não substitui a confirmação com o responsável.",
-        "No registro de campo, diferencie observação, relato e informação confirmada. "
-        "Isso ajuda a encaminhar os dados com clareza ao corretor responsável.",
-        "Conheça o CAPTAPRONTO. Link na bio ✅\n\n"
+        hook,
+        boundary + " " + insight,
+        method + " " + next_step,
+        "Conheça o CAPTAPRONTO. Link na bio ✅\n"
         "#captaçãodeimóveis #metodocaptapronto",
         "Fotografias ilustrativas, recortadas/editadas para esta arte; não representam imóveis anunciados. "
-        "Fontes: " + source_label + ". Créditos e licenças: " + credit + ".",
+        "Fontes: " + source_label + ". Créditos e licenças: " + credit,
     ])
     # The CTA/hashtags deliberately belong to the same paragraph for <=5 blocks.
     # Avoid more than 5 blank-line-separated caption blocks in Meta publishing.

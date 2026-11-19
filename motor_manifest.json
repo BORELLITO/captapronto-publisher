@@ -24,7 +24,8 @@
     "scripts/final_art_ocr.py",
     "scripts/final_render_semantics.py",
     "scripts/visual_qa_calibration.py",
-    "scripts/visual_source_memory.py"
+    "scripts/visual_source_memory.py",
+    "scripts/final_art_evidence.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -37,7 +38,8 @@
     "content/refresh_request.json",
     "content/approved_batches/2026-11-18.json",
     "content/visual_qa_calibration_v1.json",
-    "content/visual_source_quarantine_v1.json"
+    "content/visual_source_quarantine_v1.json",
+    "content/final_art_evidence_v1.json"
   ],
   "execution_contract": [
     "motor_guard.py",

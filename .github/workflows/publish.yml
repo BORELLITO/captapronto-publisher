@@ -109,6 +109,11 @@ jobs:
         run: python motor_guard.py
       - name: Confirmar HOLD e impedir saída para publicação
         run: python scripts/daily_creative_preview.py --check
+      - name: Validar biblioteca temática de fotografias, sem rede
+        run: python scripts/curated_photo_library.py --check
+      - name: Inspecionar bytes de fontes fotográficas (somente kickoff seguro)
+        if: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]') }}
+        run: python scripts/curated_photo_library.py --audit --output reports/daily_creative_preview/library_scout
       - name: Gerar candidata para amanhã (nenhum POST ou staging)
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -138,6 +143,8 @@ jobs:
       - run: python motor_guard.py
       - run: python -m compileall -q motor_guard.py content_engine.py publisher.py carousel_renderer.py scripts
       - run: python -m unittest discover -s tests -v
+      - name: Verificar catálogo fotográfico sem rede ou assinatura
+        run: python scripts/curated_photo_library.py --check
       - name: Verificar geração de candidato sem rede nem liberação
         run: python scripts/daily_creative_preview.py --check
       - name: Auditar base de JPEGs finais, sem promover simulações a aprovadas

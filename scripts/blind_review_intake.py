@@ -85,6 +85,8 @@ def assert_packet(packet: dict) -> dict:
     full = 0
     formats = []
     for case in cases:
+        if not isinstance(case, dict):
+            raise IntakeError("Blind case must be a JSON object.")
         cid = case.get("case_id")
         fmt = case.get("format")
         n = 1 if fmt == "IMAGE" else 6 if fmt == "CAROUSEL" else 0
@@ -101,6 +103,8 @@ def assert_packet(packet: dict) -> dict:
         if case.get("media_digest_sha256") != ordered_digest(media):
             raise IntakeError("Media digest does not match original JPEG SHA256s.")
         for i, item in enumerate(media, 1):
+            if not isinstance(item, dict):
+                raise IntakeError("Blind slide evidence must be an object.")
             path = item.get("mobile_preview")
             digest = item.get("mobile_preview_sha256")
             if item.get("index") != i:
@@ -167,6 +171,8 @@ def check_intake(packet: dict, response: dict) -> dict:
         if not isinstance(answer, dict):
             raise IntakeError("Review case is not a JSON object.")
         cid = answer.get("case_id")
+        if not isinstance(cid, str):
+            raise IntakeError("Review case ID must be a string.")
         if cid not in originals or cid in seen:
             raise IntakeError("Unknown/duplicate review case.")
         seen.add(cid)
@@ -175,7 +181,7 @@ def check_intake(packet: dict, response: dict) -> dict:
         checks = answer.get("checks")
         if not isinstance(checks, dict) or set(checks) != set(CHECKS):
             raise IntakeError("Review checks do not match the canonical rubric.")
-        if any(v not in (None, True, False) for v in checks.values()):
+        if any(v is not None and type(v) is not bool for v in checks.values()):
             raise IntakeError("Each check must be true, false, or null.")
         judgment = answer.get("judgment")
         observations = answer.get("observations")
@@ -232,7 +238,7 @@ def check_intake(packet: dict, response: dict) -> dict:
             "NO_REVIEW_SUBMITTED" if not outcomes else
             "REVIEW_SUBMITTED_BUT_NOT_INDEPENDENTLY_VERIFIED"
         ),
-        "packet_previews_verified": details["preview_count"],
+        "packet_preview_hashes_declared": details["preview_count"],
         "review_cases": 5,
         "reviewed_cases": sum(outcomes.values()),
         "pending_cases": pending,

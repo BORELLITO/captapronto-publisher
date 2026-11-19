@@ -363,8 +363,11 @@ def render_style_locked_preview(
         with Image.open(path) as finished:
             if finished.format != "JPEG" or finished.size != (W, H):
                 raise StyleLockError("Output JPEG is not true 2160x2700.")
-            pixel_audit = audit_nonflat_photo_field(finished)
             finished.verify()
+        # Image.verify() may close fp; reopen the exact same encoded JPEG
+        # to audit *pixels*, not the producer's in-memory canvas.
+        with Image.open(path) as verified_pixels:
+            pixel_audit = audit_nonflat_photo_field(verified_pixels)
         raw = path.read_bytes()
         digest = hashlib.sha1(f"blob {len(raw)}\0".encode("ascii") + raw).hexdigest()
         slides.append({"index": i, "path": path.as_posix(), "git_blob_sha": digest})

@@ -29,7 +29,8 @@
     "scripts/blind_visual_review.py",
     "scripts/blind_review_intake.py",
     "scripts/blind_review_portal.py",
-    "scripts/daily_creative_preview.py"
+    "scripts/daily_creative_preview.py",
+    "scripts/creative_style_lock.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -125,6 +126,9 @@
     "mode": "PREVIEW_ONLY_NO_META_NO_APPROVAL",
     "producer": "scripts/daily_creative_preview.py",
     "publish_enabled": false,
-    "expected_review": "real independent image/caption/rights/factual approval; draft not eligible"
+    "expected_review": "real independent image/caption/rights/factual approval; draft not eligible",
+    "style_lock": "content/creative_style_lock_v1.json",
+    "approved_reference": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+    "release_independent_approval": false
   }
 }

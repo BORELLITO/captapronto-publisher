@@ -56,7 +56,7 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(result["status"], "NO_REVIEW_SUBMITTED")
         self.assertEqual(result["reviewed_cases"], 0)
         self.assertEqual(result["pending_cases"], 5)
-        self.assertEqual(result["packet_previews_verified"], 6)
+        self.assertEqual(result["packet_preview_hashes_declared"], 6)
         self.assertEqual(result["issue_backlog"], [])
         self.assertIsNone(result["false_positive_rate"])
         self.assertFalse(result["independent_reviewer_verified"])

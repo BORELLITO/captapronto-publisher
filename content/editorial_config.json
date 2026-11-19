@@ -472,7 +472,20 @@
     "production_approval_gate": "human_approved_only",
     "current_approved_batch": null,
     "production_gate_note": "PUBLISH_HOLD for automated art: synthetic CI/geometry is not independently verified visual approval; keep historic HUMAN_APPROVED available, do not regenerate rejected art.",
-    "last_approved_batch": "CAPTAPRONTO-PREMIUM-2026-11-18-V1"
+    "last_approved_batch": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+    "preview_style_lock": {
+      "version": "approved-photo-editorial-v1",
+      "reference_batch": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+      "source": "content/creative_style_lock_v1.json",
+      "renderer": "scripts/creative_style_lock.py",
+      "purpose": "PREVIEW_ONLY_NOT_INDEPENDENT_VISUAL_APPROVAL",
+      "require_full_bleed_photography": true,
+      "require_serif_headline": true,
+      "forbid_dominant_flat_color_panels": true,
+      "require_six_unique_photos_per_carousel": true,
+      "block_known_user_rejected_source": true,
+      "hold_release": true
+    }
   },
   "archive_policy": {
     "mode": "post_publish",

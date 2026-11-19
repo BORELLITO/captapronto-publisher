@@ -198,6 +198,16 @@ def prepare_candidate(
         result = _diagnostic(day, status, "EDITORIAL_ALTERNATIVES_EXHAUSTED")
         status_path.write_text(json.dumps(result, indent=2) + "\n")
         return result
+    if anchor:
+        # A same-date revision must preserve the chosen topic and layout.
+        found = next(row for row in LAYOUTS if row[0] == anchor["layout_id"])
+        brief["visual"]["layout_id"] = found[0]
+        brief["visual"]["layout_direction"] = found[1]
+        expected_count = 1 if brief["media_type"] == "IMAGE" else 6
+        if len(anchor["source_photo_ids"]) != expected_count:
+            result = _diagnostic(day, "REVISION_ANCHOR_MEDIA_COUNT_NO_PREVIEW")
+            status_path.write_text(json.dumps(result, indent=2) + "\n")
+            return result
     if (brief.get("status") != "BRIEF_ONLY_NOT_APPROVED"
             or brief.get("post_id") != post_id
             or brief.get("account") != "@metodocaptapronto"
@@ -220,6 +230,15 @@ def prepare_candidate(
             status_path.write_text(json.dumps(result, indent=2) + "\n")
             return result
         source_selection = "DYNAMIC_UNCURATED_REVIEW_ONLY"
+        if anchor:
+            pinned_by_id = {item["id"]: item for item in curated}
+            source_ids = anchor["source_photo_ids"]
+            if not all(source_id in pinned_by_id for source_id in source_ids):
+                result = _diagnostic(day, "REVISION_SOURCE_UNAVAILABLE_NO_PREVIEW",
+                                     "Same-date source must remain SHA-pinned and topic-valid")
+                status_path.write_text(json.dumps(result, indent=2) + "\n")
+                return result
+            curated = [pinned_by_id[source_id] for source_id in source_ids]
         if curated:
             if len(curated) < count:
                 result = _diagnostic(day, "CURATED_LIBRARY_NEEDS_MORE_DISTINCT_SCENES_NO_PREVIEW",
@@ -269,7 +288,7 @@ def prepare_candidate(
                 )
             sources, photos = load_usable_photographs(candidates, count, download)
         try:
-            current_photo_hashes = enforce_source_photo_reuse(photos, prior, _dhash)
+            current_photo_hashes = enforce_source_photo_reuse(photos, veto_history, _dhash)
         except CandidateMemoryError as exc:
             result = _diagnostic(day, "REPEATED_PHOTO_NO_PREVIEW", str(exc))
             status_path.write_text(json.dumps(result, indent=2) + "\n")
@@ -325,6 +344,13 @@ def prepare_candidate(
                 "source_photo_ids": [source["id"] for source in sources],
                 "source_photo_dhash64": current_photo_hashes,
                 "prior_candidate_artifacts_seen": len(prior),
+                "review_revision": ({
+                    "mode": "SAME_DATE_SOURCE_AND_TOPIC_LOCKED_REVIEW_ONLY",
+                    "previous_post_id": anchor["post_id"],
+                    "previous_topic_id": anchor["topic_id"],
+                    "previous_source_photo_ids": anchor["source_photo_ids"],
+                    "cannot_publish": True,
+                } if anchor else None),
                 "sources_unverified_for_release": [
                     {
                         "title": source.get("title"), "provider": source.get("provider"),
@@ -381,7 +407,18 @@ def main() -> int:
         if not 1 <= args.days_ahead <= 7:
             raise CandidateError("days_ahead must be 1-7.")
         target = datetime.now(TZ).date() + timedelta(days=args.days_ahead)
-        report = prepare_candidate(date_override=target)
+        requested_replay = os.getenv("CAPTAPRONTO_REPLAY_HELD_SAME_DAY") == "1"
+        if requested_replay and not (
+            os.getenv("CAPTAPRONTO_REQUIRE_CANDIDATE_MEMORY") == "1"
+            and os.getenv("GITHUB_ACTIONS") == "true"
+            and os.getenv("GITHUB_REPOSITORY") == "BORELLITO/captapronto-publisher"
+            and os.getenv("GITHUB_REF") == "refs/heads/main"
+            and os.getenv("GITHUB_EVENT_NAME") == "push"
+        ):
+            raise CandidateError("UNTRUSTED_SAME_DAY_REVIEW_REPLAY_CONTEXT")
+        report = prepare_candidate(
+            date_override=target, same_day_revision=requested_replay,
+        )
         print("DAILY_CANDIDATE_RESULT: " + json.dumps({
             "post_id": report["post_id"], "status": report["status"],
             "files": len(report.get("media") or []), "publish": False,

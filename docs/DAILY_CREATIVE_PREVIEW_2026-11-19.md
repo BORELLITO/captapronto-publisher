@@ -34,3 +34,10 @@ Próximas dependências para autopublicação: **revisão externa verificável p
 
 ## Rollback
 Reverter as alterações de `scripts/daily_creative_preview.py`, `motor_manifest.json`, testes e o pequeno bloco de workflow. Manter toda a fila, ledger e as artes humanas aprovadas.
+
+## Validação de integração na main — PR #33
+- Merge do <https://github.com/BORELLITO/captapronto-publisher/pull/33> para `main@46916c38f038bd4f6f3ebfb287de19b0b1b3a04d`.
+- GitHub Actions PR `44524967452`: **169/169 testes aprovados** (incluindo JPEGs IMAGE e CAROUSEL reais criados em sandbox/mocks), job `publish` ignorado.
+- GitHub Actions `push` da main `44525542078`: **sucesso com 169/169 testes**, `motor_guard` ativo, conferência autenticada somente leitura `@metodocaptapronto` ↔ ID `17841428090324231`, step `Executar publisher` **SKIPPED** e nenhum POST remoto.
+- A primeira geração de candidato com **fontes externas reais** no novo agendamento ainda **não ocorreu** neste checkpoint; depende da próxima execução do cron matinal e disponibilidade das fontes. Não afirmar que já existe arte premium real para amanhã.
+- Estado do lançamento: `review_candidate_pipeline.enabled=true` apenas para artifacts de revisão; `daily_autonomy.enabled=false`, `auto_publication.enabled=false`, `PUBLISH_HOLD` e `human_approved_only` permanecem.

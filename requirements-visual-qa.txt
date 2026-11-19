@@ -1,0 +1,3 @@
+# Optional independent pixel diagnostics. Never used in Meta/Cloudinary production.
+# ONNX CPU inference without a paid API or GPU.
+fastembed==0.9.1

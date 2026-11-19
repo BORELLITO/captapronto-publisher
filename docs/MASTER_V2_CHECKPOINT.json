@@ -20,7 +20,7 @@
     "pr": 17,
     "head_at_checkpoint": "branch_tip_changes_during_review"
   },
-  "current_phase": "PUBLISH_HOLD_P0_VISUAL_REJECTED_ID_UNKNOWN",
+  "current_phase": "PUBLISH_HOLD_PIXEL_DIAGNOSTIC_VALIDATED_RELEASE_UNVERIFIED",
   "last_verified_output": {
     "post_id": "captapronto-2026-11-18-001",
     "remote_id": "18155161003555138",
@@ -49,7 +49,10 @@
     "Live Wikimedia search after relevance filter: insufficient rights-cleared relevant photos; smoke blocked",
     "Mobile body text originally below 12px at 360px; geometry/font guard updated but real revised artwork unapproved",
     "Instagram numeric ID now verified and pinned in workflow, but visual/release HMAC approval provider remains absent",
-    "Visual inspection of Openverse-real JPEG smoke still fails: office trademark on desk, tourist/historic doors in carousel"
+    "Visual inspection of Openverse-real JPEG smoke still fails: office trademark on desk, tourist/historic doors in carousel",
+    "Independent ONNX CLIP diagnostic initially flagged 0/4 real photos, despite human visual rejection: model is not calibrated or sufficient for release",
+    "New source photographs still require verified scene-to-topic and final-slide review; CLIP 2/4 flags is diagnostic only",
+    "HMAC external reviewer and rights/trademark checks not available; do not enable auto publication"
   ],
   "issues_p0_p1": [
     "CP-P0-01",
@@ -60,7 +63,8 @@
     "CP-P1-07",
     "CP-P1-08",
     "CP-P0-04",
-    "CP-P0-05"
+    "CP-P0-05",
+    "CP-P1-09"
   ],
   "changes_committed": [
     "P0 emergency hold in main",
@@ -72,7 +76,10 @@
     "source-of-truth report/runbook/manifest reconciled",
     "Openverse WordPress CC0 discovery with provider/URL/license guard, Wikimedia fallback",
     "Carousel photos used only once; typographic pauses",
-    "Real JPEG smoke: semantic coherence still REJECTED, no public release"
+    "Real JPEG smoke: semantic coherence still REJECTED, no public release",
+    "CLIP ONNX CPU independent pixel diagnostic on real source photographs with SHA256",
+    "Source smoke saves source JPEGs and independent scene scores; no signing or Meta credentials",
+    "Regression for Welcome, Lisbon, barn padlock and software monitor photos"
   ],
   "tests_with_evidence": [
     {
@@ -108,6 +115,37 @@
       "live_ig_username": "metodocaptapronto",
       "identity_only_get": true,
       "instagram_post": false
+    },
+    {
+      "run_id": "44423560182",
+      "type": "pull_request",
+      "result": "success",
+      "inference": "Qdrant CLIP ViT-B/32 ONNX CPU, real 4 source photos",
+      "source_count": 4,
+      "flags_before_recalibration": 0,
+      "rejected_by_visual_inspection": 4,
+      "policy": "NO_AUTO_APPROVAL",
+      "meta_publish": "skipped"
+    },
+    {
+      "run_id": "44424439546",
+      "kind": "pull_request_vision",
+      "unit_tests": 95,
+      "model": "CLIP ONNX CPU",
+      "real_photo_count": 4,
+      "flagged_count": 2,
+      "visual_release": "REJECTED_OR_UNKNOWN",
+      "instagram_post": false
+    },
+    {
+      "run_id": "44425199674",
+      "kind": "pull_request_vision",
+      "unit_tests": 95,
+      "model": "CLIP ONNX CPU",
+      "real_photo_count": 4,
+      "flagged_count": 2,
+      "visual_release": "REVIEW_REQUIRED",
+      "instagram_post": false
     }
   ],
   "external_effects_confirmed": {
@@ -127,7 +165,7 @@
     "meta_numeric_id_source": "trusted main push GitHub Actions run 44412443169, live token-linked GET /me/accounts, exact username matched",
     "meta_numeric_id_secret": false
   },
-  "next_single_action": "Validate an independent actual-pixel visual reviewer on rejected/acceptable sample before allowing any signed release; PUBLISH_HOLD remains.",
+  "next_single_action": "Establish a genuinely independent multimodal review of the final 2160x2700 JPEG and 360px preview (text, visual semantics, trademark/personality rights), validate on rejected and approved fixtures and require signed SHA-bound release; keep PUBLISH_HOLD.",
   "policy": {
     "automatic_release_state": "PUBLISH_HOLD",
     "manual_historical_approval_preserved": true,

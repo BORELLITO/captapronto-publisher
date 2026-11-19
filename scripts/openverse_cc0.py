@@ -38,7 +38,23 @@ UNSUITABLE_WORDS = (
     "milky way", "galaxy", "night sky", "graffiti", "historic",
     "ruin", "cemetery", "hospital", "statue", "sculpture",
     "keyboard brand", "laptop brand", "legos", "advertisement",
+    "welcome sign", "welcome", "signboard", "screen door", "barn",
+    "padlock", "security lock", "old wood door", "lisbon", "portugal",
+    "computer screen", "computer monitor", "coding", "programming",
+    "two monitors", "workstation", "office laptop",
+    "elevator", "lift door", "push", "pull sign", "commercial glass door",
+    "storefront door",
 )
+# Positive semantics are more stable than growing endless geographic blacklists.
+# A bare keyword "door" or "desk" is insufficient to prove housing/fieldwork.
+SCENE_REQUIRED_CUES = {
+    "door": ("front door", "entrance door", "residential door", "house door",
+             "home entrance", "door of a house", "home front door"),
+    "office desk": ("notebook", "notepad", "pen", "paper",
+                    "stationery", "writing desk", "field notes"),
+    "notebook": ("notebook", "notepad", "paper", "pen", "notes"),
+    "house": ("house", "residential", "home", "apartment", "facade", "façade"),
+}
 QUERY_FAMILIES = {
     "house": ("house", "home", "residential building", "residential street", "facade", "façade"),
     "door": ("door", "entrance", "doorway", "gate"),
@@ -90,6 +106,8 @@ def openverse_candidate(row: dict, term: str, blocked: set[str]) -> dict | None:
     if len(title) < 7 or any(w in metadata for w in UNSUITABLE_WORDS):
         return None
     if not any(word in title for word in QUERY_FAMILIES[category]):
+        return None
+    if not any(positive in title for positive in SCENE_REQUIRED_CUES[category]):
         return None
     try:
         width, height = int(row.get("width") or 0), int(row.get("height") or 0)

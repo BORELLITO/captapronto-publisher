@@ -19,7 +19,8 @@
     "scripts/auto_premium_design.py",
     "scripts/auto_premium_narrative.py",
     "scripts/release_guard.py",
-    "scripts/openverse_cc0.py"
+    "scripts/openverse_cc0.py",
+    "scripts/visual_pixel_probe.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -58,7 +59,16 @@
     "model": "same canonical motor, not parallel",
     "fail_closed": true,
     "release_status": "PUBLISH_HOLD",
-    "condition": "Only after independently signed image/caption review, numeric Meta identity binding and real visual checks; PR/CI green is insufficient"
+    "condition": "Only after independently signed image/caption review, numeric Meta identity binding and real visual checks; PR/CI green is insufficient",
+    "pixel_diagnostics": {
+      "status": "DIAGNOSTIC_ONLY_NO_RELEASE",
+      "model": "Qdrant CLIP ViT-B/32 ONNX CPU",
+      "runner": "PR verification only",
+      "input": "real source photos SHA256",
+      "output": "reports/auto_live_smoke/visual_pixel_probe.json",
+      "can_sign": false,
+      "can_publish": false
+    }
   },
   "master_operational_protocol": "docs/PROMPT_MASTER_V2_ORIGINAL.txt",
   "protocol_version": "2.0",

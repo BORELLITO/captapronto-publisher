@@ -109,6 +109,24 @@ jobs:
       - name: Produzir previews reais IMAGE e CAROUSEL sem Meta/Cloudinary
         continue-on-error: true
         run: python scripts/smoke_auto_live.py
+      # Separate, read-only and explicitly non-signing local vision diagnostic.
+      # Source-network/model failures are visible in logs and never become PASS approval.
+      - name: Cache CLIP ONNX CPU weights (non-publishing)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/captapronto-fastembed
+          key: captapronto-clip-v1-onnx-cpu
+      - name: Instalar revisor visual de pixels local (somente diagnóstico)
+        if: hashFiles('reports/auto_live_smoke/report.json') != ''
+        continue-on-error: true
+        run: python -m pip install -r requirements-visual-qa.txt
+      - name: Analisar fotos reais com CLIP ONNX sem aprovar publicação
+        if: hashFiles('reports/auto_live_smoke/report.json') != ''
+        continue-on-error: true
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          FASTEMBED_CACHE_PATH: ${{ runner.temp }}/captapronto-fastembed
+        run: timeout 240s python scripts/visual_pixel_probe.py
       - name: Simular leitura no celular sem aprovar visual
         run: python scripts/premium_preview.py
       - uses: actions/upload-artifact@v4

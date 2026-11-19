@@ -10,7 +10,7 @@ from scripts.auto_premium_sources import search_sources
 from scripts.auto_premium import validate_generated_manifest, AutoPremiumError
 
 
-def row(n=1,title="Office with Two Monitors on a Desk"):
+def row(n=1,title="Office Desk with Paper Notebook and Pen"):
     return {
         "id": f"69d1b679-7bcd-4b14-876a-{n:012d}",
         "source":"wordpress", "provider":"wordpress", "category":"photograph",
@@ -62,6 +62,17 @@ class OpenverseCC0SafetyTests(unittest.TestCase):
             {"title":"Apartment with river waterfront view"},
             {"title":"Office desk", "tags":[{"name":"Christmas decor"},{"name":"desk"}]},
             {"title":"Modern House", "tags":[{"name":"toy"},{"name":"house"}]},
+            {"title":"Black and White Screen Door Welcome Sign"},
+            {"title":"Lisbon, Portugal Door"},
+            {"title":"Security Lock On An Old Wood Barn Door"},
+            {"title":"Office with Two Monitors on a Desk"},
+            {"title":"Software Developer Coding Workstation Office Desk"},
+            {"title":"Mid-century modern elevator doors"},
+            {"title":"door, push, handle"},
+            {"title":"Commercial storefront door glass push handle"},
+            {"title":"The upper half of a metal blue door with the number 5, and Hebrew text"},
+            {"title":"An interesting door located in the Gothic district of Barcelona, Spain"},
+            {"title":"Ibrahim Sharif’s Office Desk"},
         ):
             with self.subTest(changed=changed):
                 self.assertIsNone(openverse_candidate({**valid,**changed},"office desk",set()))

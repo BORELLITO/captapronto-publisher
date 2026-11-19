@@ -100,6 +100,12 @@ jobs:
         run: python scripts/final_art_evidence.py
       - name: Preparar revisão cega dos JPEGs finais sem aprovação
         run: python scripts/blind_visual_review.py
+      - name: Validar recebimento de parecer não assinado sem liberar publicação
+        run: python scripts/blind_review_intake.py
+      - name: Criar formulário visual offline para celular
+        run: python scripts/blind_review_portal.py
+      - name: Validar formulário não assinado e recusar aprovação fabricada
+        run: python scripts/blind_review_intake.py
       - name: Calibrar alertas com JPEGs humanos e observações rejeitadas históricas
         run: python scripts/visual_qa_calibration.py
       - run: python -m json.tool content/editorial_config.json > /dev/null

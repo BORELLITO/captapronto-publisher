@@ -128,6 +128,23 @@ class CandidateMemoryTests(unittest.TestCase):
             enforce_source_photo_reuse([img], [{**fake_candidate(), "photo_dhash64": ["invalid"]}], _dhash)
         img.close()
 
+    def test_http_failure_reports_safe_endpoint_and_code(self):
+        from unittest.mock import patch
+        from urllib.error import HTTPError, URLError
+        from scripts.candidate_memory import _request
+        for path, prefix in (
+            ("/repos/BORELLITO/captapronto-publisher/actions/artifacts?per_page=100", "INDEX"),
+            ("/repos/BORELLITO/captapronto-publisher/actions/artifacts/123/zip", "ZIP"),
+        ):
+            with self.subTest(path=path):
+                with patch("scripts.candidate_memory.urlopen",
+                           side_effect=HTTPError("https://api.github.com"+path,403,"forbidden",{},None)):
+                    with self.assertRaisesRegex(CandidateMemoryError, f"GITHUB_MEMORY_{prefix}_HTTP_403"):
+                        _request("https://api.github.com"+path, "testtoken")
+                with patch("scripts.candidate_memory.urlopen", side_effect=URLError("network")):
+                    with self.assertRaisesRegex(CandidateMemoryError, f"GITHUB_MEMORY_{prefix}_TRANSPORT_URLError"):
+                        _request("https://api.github.com"+path,"testtoken")
+
     def test_candidate_artifact_date_window_and_name(self):
         self.assertTrue(is_eligible_artifact(listing("https://api.github.com/"),
                                              DATE))

@@ -1,0 +1,127 @@
+"""Preview-only integration: exact SHA-pinned catalog outranks random discovery."""
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from PIL import Image, ImageDraw
+
+from scripts.curated_photo_library import CuratedPhotoError
+from scripts.daily_creative_preview import STATUS, prepare_candidate
+
+ROOT=Path(__file__).resolve().parents[1]
+NOW=datetime.fromisoformat("2026-11-19T08:10:00-03:00")
+
+
+def brief(kind="IMAGE",topic="caderno-desorganizado"):
+    return {
+        "schema_version":1, "status":"BRIEF_ONLY_NOT_APPROVED",
+        "post_id":"captapronto-2026-11-20-001", "date":"2026-11-20",
+        "account":"@metodocaptapronto",
+        "expected_sequence":48 if kind=="IMAGE" else 49,
+        "media_type":kind,
+        "topic_id":topic,"topic_pillar":"metodo",
+        "hook_draft":"Anotar não basta",
+        "factual_boundary":"Informação útil precisa ser localizável e atualizada",
+        "visual":{"layout_id":"documental-close"},
+        "gates":{"ready_to_publish":False},
+    }
+
+
+def mock_photo(source):
+    # Distinct photographic-like pattern; no internet.
+    im=Image.new("RGB",(1536,2048),(130,140,135))
+    draw=ImageDraw.Draw(im)
+    for i in range(12):
+        draw.rectangle((105*i,132*i,105*i+150,132*i+230),
+                       fill=(70+i*11,110+i*7,98+i*8))
+    return im
+
+
+class CuratedCandidateTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(prefix="cp-curated-pipeline-")
+        self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name)
+        for sub in ("content","state"):
+            (self.root/sub).mkdir()
+        for file in (
+            "content/editorial_config.json",
+            "content/curated_photo_shortlist_v1.json",
+        ):
+            target=self.root/file
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(ROOT/file,target)
+        (self.root/"state/published.json").write_text('{"published":{}}')
+        (self.root/"content/queue.json").write_text('{"posts":[]}')
+        (self.root/"content/editorial_state.json").write_text(
+            '{"sequence":48,"history":[]}'
+        )
+
+    def no_search(self,*_):
+        self.fail("Pinned catalog must not silently fall back to random discovery.")
+
+    def test_pinned_office_photo_selected_for_note_taking_and_remains_unapproved(self):
+        with patch("scripts.daily_creative_preview.make_brief",return_value=brief()):
+            report=prepare_candidate(
+                root=self.root,current=NOW,candidate_history=[],
+                search=self.no_search,curated_downloader=mock_photo,
+            )
+        self.assertEqual(report["status"],STATUS)
+        self.assertEqual(report["source_selection"],
+                         "PINNED_CURATED_SOURCE_SHA256_REVIEW_ONLY")
+        self.assertEqual(report["source_photo_ids"],["curated-wp-54687c82e4"])
+        self.assertEqual(report["source_photo_dhash64"].__len__(),1)
+        self.assertEqual(len(report["media"]),1)
+        self.assertFalse(report["can_publish"])
+        self.assertFalse(report["can_stage"])
+        self.assertFalse(report["can_sign_visual_release"])
+        self.assertEqual(
+            report["review_requirements"]["independent_final_art_qa"],"PENDING"
+        )
+        self.assertFalse((self.root/"content/approved_batches").exists())
+
+    def test_pinned_image_hash_failure_blocks_entire_day_without_fallback(self):
+        def mismatched(_):
+            raise CuratedPhotoError("CURATED_CONTENT_SHA_CHANGED_FAIL_CLOSED")
+        with patch("scripts.daily_creative_preview.make_brief",return_value=brief()):
+            report=prepare_candidate(
+                root=self.root,current=NOW,candidate_history=[],
+                search=self.no_search,curated_downloader=mismatched,
+            )
+        self.assertEqual(report["status"],"CURATED_SOURCE_INVALID_NO_PREVIEW")
+        self.assertFalse(report["can_publish"])
+        self.assertFalse((self.root/"reports/daily_creative_preview/2026-11-20").exists())
+
+    def test_insufficient_distinct_curated_photos_block_six_slide_carousel(self):
+        with patch("scripts.daily_creative_preview.make_brief",
+                   return_value=brief(kind="CAROUSEL")):
+            report=prepare_candidate(
+                root=self.root,current=NOW,candidate_history=[],
+                search=self.no_search,
+                curated_downloader=lambda _: self.fail("No download required"),
+            )
+        self.assertEqual(report["status"],
+                         "CURATED_LIBRARY_NEEDS_MORE_DISTINCT_SCENES_NO_PREVIEW")
+        self.assertFalse(report["can_publish"])
+        self.assertFalse((self.root/"content/approved_media").exists())
+
+    def test_invalid_catalog_disables_candidate_creation(self):
+        p=self.root/"content/curated_photo_shortlist_v1.json"
+        j=json.loads(p.read_text())
+        j["account"]="@victorborelli.imoveis"
+        p.write_text(json.dumps(j))
+        with patch("scripts.daily_creative_preview.make_brief",return_value=brief()):
+            report=prepare_candidate(root=self.root,current=NOW,
+                                     candidate_history=[],search=self.no_search)
+        self.assertEqual(report["status"],"CURATED_LIBRARY_INVALID_NO_PREVIEW")
+        self.assertFalse(report["can_publish"])
+
+
+if __name__=="__main__":
+    unittest.main()

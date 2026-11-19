@@ -112,7 +112,8 @@ jobs:
       - name: Validar biblioteca temática de fotografias, sem rede
         run: python scripts/curated_photo_library.py --check
       - name: Inspecionar bytes de fontes fotográficas (somente kickoff seguro)
-        if: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]') }}
+        if: >-
+          ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]') }}
         run: python scripts/curated_photo_library.py --audit --output reports/daily_creative_preview/library_scout
       - name: Gerar candidata para amanhã (nenhum POST ou staging)
         env:

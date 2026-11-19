@@ -36,7 +36,13 @@ SCENE_TERMS = (
 )
 GENERIC_WRITING = (
     "random text", "writing text", "random writing", "handwritten text",
-    "generic paper", "text, paper", "office supplies", "blank notebook",
+    "generic paper", "text paper", "office supplies", "blank notebook",
+)
+# User-approved editorial reference shows specific, grounded professional
+# scenes. Panoramas/skyline fills are too generic for instructional posts.
+UNSUITABLE_WIDE_SCENES = (
+    "panoramic view", "panorama", "urban landscape", "city skyline",
+    "cityscape", "rooftops", "rooftop view", "aerial view",
 )
 # The editorial sequence is topic-specific, not a repeating 06/06 CTA.
 CTA_BY_TOPIC = {
@@ -115,6 +121,17 @@ def load_style_lock(root: Path = ROOT) -> dict:
             raise StyleLockError("Rejected reference has been promoted or corrupted.")
         pages.add(canonical_source_page(row["source_page"]))
         ids.add(str(row["source_id"]))
+    # Assistant diagnostic vetoes are NOT labeled as user judgments.
+    diagnostic = config.get("diagnostic_source_quarantine", [])
+    if not isinstance(diagnostic, list):
+        raise StyleLockError("Diagnostic quarantine has invalid schema.")
+    for row in diagnostic:
+        if (row.get("status") != "ASSISTANT_VISUAL_DIAGNOSTIC_ONLY"
+                or row.get("publication") != "NOT_PUBLISHED"
+                or not re.fullmatch(r"[0-9a-f]{64}", str(row.get("original_sha256", "")))):
+            raise StyleLockError("Diagnostic negative misclassified as user approval.")
+        pages.add(canonical_source_page(row["source_page"]))
+        ids.add(str(row["source_id"]))
     config["_blocked_pages"] = pages
     config["_blocked_ids"] = ids
     config["_anchor_digest_sha256"] = hashlib.sha256(
@@ -153,7 +170,7 @@ def eligible_sources(candidates: list[dict], state: dict, lock: dict) -> list[di
                 or url in used_pages or url in lock["_blocked_pages"]
                 or sid in found_ids or url in found_pages):
             continue
-        if any(term in title for term in GENERIC_WRITING):
+        if any(term in title for term in GENERIC_WRITING + UNSUITABLE_WIDE_SCENES):
             continue
         # Full-bleed photography needs an identifiable environment, not a
         # random close-up of letters, a pen, or anonymous clutter.
@@ -339,7 +356,8 @@ def render_style_locked_preview(
         title_end, title_meta = _draw_big_title(
             draw, frame["headline"], x, top, width
         )
-        accent_y = max(title_end + 35, 1150)
+        # Keep support above the busy photo region while respecting title bounds.
+        accent_y = max(title_end + 35, 990)
         if accent_y + 180 >= 2300:
             raise StyleLockError("Editorial hierarchy collided with footer.")
         draw.rounded_rectangle((x, accent_y, x + 160, accent_y + 12),

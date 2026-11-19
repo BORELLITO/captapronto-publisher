@@ -77,6 +77,16 @@
       "publication": "NOT_PUBLISHED",
       "reason": "2026-11-19 GitHub Actions run 44601062590: rural traditional Gurung hill house photo is inconsistent with professional urban property-capture editorial; machine layout QA passed but aesthetic scene suitability failed diagnostic",
       "reference_use": "DIAGNOSTIC_QUARANTINE_NOT_USER_LABEL"
+    },
+    {
+      "post_id": "captapronto-2026-11-20-001",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Wemindji,_residential_street_2.jpg",
+      "source_id": "22a62feda923bba5a913562e1bf8d18ef3a13801",
+      "original_sha256": "3d557410520a430571e2bb160ed49d7ac15545c5b3a159b6ccece80790307fce",
+      "status": "ASSISTANT_VISUAL_DIAGNOSTIC_ONLY",
+      "publication": "NOT_PUBLISHED",
+      "reason": "Run 44606638682: remote generic residential street photo in Wemindji used for note-taking message 'Anotar não basta'; passes professional geographic keywords but fails specific story context; pending user aesthetic judgment",
+      "reference_use": "DIAGNOSTIC_QUARANTINE_NOT_USER_LABEL"
     }
   ]
 }

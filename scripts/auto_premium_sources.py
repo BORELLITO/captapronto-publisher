@@ -21,6 +21,7 @@ from urllib.request import Request, urlopen
 from PIL import Image, ImageOps
 
 from scripts.openverse_cc0 import search_wordpress_cc0
+from scripts.visual_source_memory import load_visual_source_vetoes, veto_source
 
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 # Wikimedia requires an identifiable User-Agent, not Python's default agent.
@@ -196,13 +197,16 @@ def search_sources(terms: list[str], blocked: set[str], required: int, date_key:
     """
     if required < 1 or required > 6:
         raise AssetSourceError("Número de fotos fora dos limites de busca.")
-    items = search_wordpress_cc0(terms, blocked, required, date_key)
+    memory = load_visual_source_vetoes()
+    items = [item for item in search_wordpress_cc0(terms, blocked, required, date_key)
+             if not veto_source(item, memory)]
     if len(items) >= required:
         return items
     try:
         commons = search_wikimedia_sources(terms, blocked, required, date_key)
     except AssetSourceError:
         commons = []
+    commons = [item for item in commons if not veto_source(item, memory)]
     by_id = {photo["id"]: photo for photo in [*items, *commons]}
     output = sorted(
         by_id.values(),
@@ -243,10 +247,14 @@ def download_photograph(source: dict, opener=urlopen) -> Image.Image:
 def load_usable_photographs(candidates: list[dict], count: int,
                             downloader=download_photograph) -> tuple[list[dict], list[Image.Image]]:
     """Try alternate licensed sources if a provider image fails to download."""
+    # Defense in depth: callers cannot bypass search-time quarantine.
+    memory = load_visual_source_vetoes()
     selected, images = [], []
     for source in candidates:
         if len(images) >= count:
             break
+        if veto_source(source, memory):
+            continue
         try:
             image = downloader(source)
         except (AssetSourceError, HTTPError, URLError, TimeoutError, OSError, ValueError):

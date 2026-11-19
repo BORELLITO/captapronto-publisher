@@ -44,7 +44,7 @@ class FinalArtOCRTests(unittest.TestCase):
             root = Path(tmp)
             smoke, jpg = self.fixture(root)
             def reader(_path: Path, *, mobile: bool) -> str:
-                return "captação exige critério registre apenas informações verificadas sobre imóvel"
+                return "captação exige critério registre apenas informações verificadas sobre imóvel captapronto"
             report = inspect_smoke(smoke, root, ocr=reader)
             self.assertEqual(report["engine"], ENGINE)
             self.assertEqual(report["slides_inspected"], 1)
@@ -68,6 +68,8 @@ class FinalArtOCRTests(unittest.TestCase):
             report = inspect_smoke(smoke, root, ocr=reader)
             self.assertEqual(report["ocr_flagged_slides"], 1)
             self.assertTrue(any("TEXT_OCR_REVIEW_REQUIRED" in issue
+                                for issue in report["findings"][0]["findings"]))
+            self.assertTrue(any("BRAND_WORDMARK_UNRECOGNIZED" in issue
                                 for issue in report["findings"][0]["findings"]))
             self.assertFalse(report["can_publish"])
 

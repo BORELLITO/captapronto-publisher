@@ -44,6 +44,11 @@ UNSUITABLE_WIDE_SCENES = (
     "panoramic view", "panorama", "urban landscape", "city skyline",
     "cityscape", "rooftops", "rooftop view", "aerial view",
 )
+PREMIUM_REAL_ESTATE_CUES = (
+    "modern", "contemporary", "architectur", "office", "meeting",
+    "real estate", "property", "residential facade", "residential street",
+    "building entrance", "house exterior", "front facade",
+)
 # The editorial sequence is topic-specific, not a repeating 06/06 CTA.
 CTA_BY_TOPIC = {
     "primeira-observacao": "O OLHAR VEM ANTES DA PLACA",
@@ -140,7 +145,8 @@ def load_style_lock(root: Path = ROOT) -> dict:
     return config
 
 
-def eligible_sources(candidates: list[dict], state: dict, lock: dict) -> list[dict]:
+def eligible_sources(candidates: list[dict], state: dict, lock: dict,
+                     brief: dict | None = None) -> list[dict]:
     """Reject obvious scene mismatches; no model declares visual or rights approval."""
     used = {
         str(source_id)
@@ -176,6 +182,11 @@ def eligible_sources(candidates: list[dict], state: dict, lock: dict) -> list[di
         # random close-up of letters, a pen, or anonymous clutter.
         if not any(term in title for term in SCENE_TERMS):
             continue
+        # A keyword 'house' is not enough to depict professional property
+        # assessment; generic country house travel imagery is a known failure.
+        if brief and brief.get("topic_id") == "promessa-preco":
+            if not any(term in title for term in PREMIUM_REAL_ESTATE_CUES):
+                continue
         found_ids.add(sid)
         found_pages.add(url)
         kept.append(item)

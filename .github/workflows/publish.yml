@@ -133,8 +133,12 @@ jobs:
         if: hashFiles('reports/auto_live_smoke/report.json') != ''
         continue-on-error: true
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-por tesseract-ocr-eng
+          if command -v tesseract >/dev/null && tesseract --list-langs 2>/dev/null | grep -qx por; then
+            echo "Tesseract por já instalado; não usar apt."
+          else
+            timeout 75s sudo apt-get update -qq
+            timeout 75s sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-por tesseract-ocr-eng
+          fi
       - name: Inspecionar texto nos JPEGs finais e em 360px, somente diagnóstico
         if: hashFiles('reports/auto_live_smoke/report.json') != ''
         continue-on-error: true

@@ -330,7 +330,7 @@ def persist_publish_claim(post_id: str, inflight: dict[str, Any]) -> None:
             or os.getenv("GITHUB_REF") != "refs/heads/main"
             or os.getenv("GITHUB_EVENT_NAME") not in {"schedule", "workflow_dispatch"}):
         raise PublisherError("PUBLISH_CLAIM_NOT_DURABLE: executor GitHub canônico não verificado.")
-    if not re.fullmatch(r"captapronto-\\d{4}-\\d{2}-\\d{2}-001", post_id):
+    if not re.fullmatch(r"captapronto-\d{4}-\d{2}-\d{2}-001", post_id):
         raise PublisherError("PUBLISH_CLAIM_NOT_DURABLE: post ID inválido.")
     record = inflight.get(post_id)
     persisted = load_json(INFLIGHT_PATH, {"inflight": {}})

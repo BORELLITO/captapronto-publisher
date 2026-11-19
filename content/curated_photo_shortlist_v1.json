@@ -14,7 +14,8 @@
     "semantic_scene_independent_review_required": true,
     "rights_people_logos_and_property_context_required": true,
     "alternate_images_and_backgrounds_no_reuse": true,
-    "no_publication_or_hmac": true
+    "no_publication_or_hmac": true,
+    "verified_shortlist_is_not_final_visual_approval": true
   },
   "entries": [
     {
@@ -63,9 +64,18 @@
       "provider": "WordPress Photo Directory",
       "license_name": "CC0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "expected_download_sha256": null,
-      "verification": "BYTES_PENDING_ACTIONS_SCOUT",
-      "status": "SOURCE_SHORTLIST_NOT_APPROVED"
+      "expected_download_sha256": "6a8a91941a66a3526639db72a668fd5033c83e453c623bff8ef82e2b8907a416",
+      "verification": "BYTES_VERIFIED_AND_VISUALLY_SHORTLISTED",
+      "status": "PINNED_SOURCE_FOR_REVIEW_ONLY",
+      "byte_audit": {
+        "run_id": 44613051753,
+        "artifact_id": 14571564419,
+        "dhash64": "17cbf07040c60c1c",
+        "source_image_full_resolution_not_claimed": true,
+        "reviewed_by": "assistant_diagnostic_only",
+        "independently_approved_visual": false,
+        "reason": "Real 1536×2048 office photograph, warm natural wood desk with monitors and office context; candidate for data/notes content, not approved final artwork"
+      }
     },
     {
       "id": "wp-11168f480a",
@@ -113,9 +123,18 @@
       "provider": "WordPress Photo Directory",
       "license_name": "CC0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "expected_download_sha256": null,
-      "verification": "BYTES_PENDING_ACTIONS_SCOUT",
-      "status": "SOURCE_SHORTLIST_NOT_APPROVED"
+      "expected_download_sha256": "091ce545a5f9a710b497e54d7051903f280123a30426ae1f11998d1646e95baf",
+      "verification": "BYTES_VERIFIED_AND_VISUALLY_SHORTLISTED",
+      "status": "PINNED_SOURCE_FOR_REVIEW_ONLY",
+      "byte_audit": {
+        "run_id": 44613051753,
+        "artifact_id": 14571564419,
+        "dhash64": "0f04062e66ec6602",
+        "source_image_full_resolution_not_claimed": true,
+        "reviewed_by": "assistant_diagnostic_only",
+        "independently_approved_visual": false,
+        "reason": "Real 1365×2048 modern urban apartment with distinct wooden balconies and editorial architectural lines; candidate for real-estate context, not an actual listed property"
+      }
     },
     {
       "id": "wp-1986a8c7c3",

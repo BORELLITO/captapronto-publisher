@@ -108,8 +108,14 @@ class _SignedArtifactRedirect(HTTPRedirectHandler):
             raise CandidateMemoryError("GITHUB_REDIRECT_NOT_TRUSTED")
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
         if redirected is not None and urlsplit(req.full_url).hostname != destination.hostname:
-            redirected.remove_header("Authorization")
-            redirected.remove_header("X-GitHub-Api-Version")
+            # urllib normalizes custom header names when constructing Request;
+            # remove by its ACTUAL stored key rather than an assumed case.
+            for key in tuple(redirected.headers):
+                if key.casefold() in ("authorization", "x-github-api-version"):
+                    redirected.remove_header(key)
+            for key in tuple(redirected.unredirected_hdrs):
+                if key.casefold() in ("authorization", "x-github-api-version"):
+                    redirected.remove_header(key)
         return redirected
 
 

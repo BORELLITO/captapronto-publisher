@@ -227,10 +227,11 @@ class CandidateTests(unittest.TestCase):
         self.assertFalse(report["can_publish"])
         self.assertFalse((self.root/"reports/daily_creative_preview/2026-11-20").exists())
 
-    def test_old_artifact_title_blocks_repeating_new_post(self):
+    def test_old_artifact_title_auto_rotates_to_distinct_new_topic(self):
         original = self.files_unchanged()
         prior = [{
             "post_id": "captapronto-2026-11-19-001",
+            "topic_id": "promessa-preco",
             "source_photo_ids": ["used"],
             "source_pages": ["https://wordpress.org/photos/photo/010101aaa/"],
             "headline": "A diferença entre hipótese e preço",
@@ -239,12 +240,36 @@ class CandidateTests(unittest.TestCase):
         }]
         result = prepare_candidate(
             root=self.root, current=NOW, candidate_history=prior,
-            search=lambda *_: self.fail("No images should be fetched for duplicated headline"),
+            search=lambda _terms, _blocked, _count, _day: [source(i) for i in (1, 2, 3)],
+            download=lambda _item: Image.new("RGB", (2400, 3000), (91, 100, 105)),
         )
-        self.assertEqual(result["status"], "REPEATED_EDITORIAL_NO_PREVIEW")
+        self.assertEqual(result["status"], STATUS)
+        self.assertNotEqual(result["topic_id"], "promessa-preco")
+        self.assertNotEqual(result["brief"]["hook_draft"],
+                            "A diferença entre hipótese e preço")
+        self.assertEqual(result["sequence_snapshot"], 48)
+        self.assertEqual(result["format"], "IMAGE")
         self.assertFalse(result["can_publish"])
         self.assertEqual(self.files_unchanged(), original)
         self.assertFalse((self.root / "content/approved_media").exists())
+
+    def test_topic_exhaustion_never_falls_back_to_repetition(self):
+        from scripts.editorial_brief import ANGLES
+        prior = [{
+            "post_id": f"captapronto-2026-11-{i+1:02d}-001",
+            "topic_id": a[0],
+            "headline": a[3],
+            "source_photo_ids": [f"used-{i}"],
+            "source_pages": [f"https://wordpress.org/photos/photo/aaa{i:03x}/"],
+            "photo_dhash64": [],
+        } for i, a in enumerate(ANGLES)]
+        out = prepare_candidate(
+            root=self.root, current=NOW, candidate_history=prior,
+            search=lambda *_: self.fail("No topic may be reused"),
+        )
+        self.assertEqual(out["status"], "REPEATED_EDITORIAL_NO_PREVIEW")
+        self.assertFalse(out["can_publish"])
+        self.assertFalse((self.root / "reports/daily_creative_preview/2026-11-20").exists())
 
     def test_private_draft_source_rejected_even_with_alternate_photo_id(self):
         # Use distinct editorial wording so that source veto is independently exercised.

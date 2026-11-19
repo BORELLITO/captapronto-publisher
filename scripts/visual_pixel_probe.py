@@ -21,7 +21,10 @@ ROOT = Path(__file__).resolve().parents[1]
 IMAGE_MODEL = "Qdrant/clip-ViT-B-32-vision"
 TEXT_MODEL = "Qdrant/clip-ViT-B-32-text"
 ENGINE = "captapronto-pixel-probe-clip-v1"
-RISK_MARGIN = 0.012
+# Historical audit: at 0.012, 0/4 rejected scene photos were flagged;
+# at 0.04 the same archived scores flag 4/4. This raises diagnostic
+# sensitivity ONLY, with unknown false-positive rate and NO approval rights.
+RISK_MARGIN = 0.04
 
 # Short English prompts match CLIP's original English-centric training.
 POSITIVE_SCENES = {
@@ -119,7 +122,7 @@ RISK_SCENES = {
 }
 
 # Clear policy separation: this threshold is just a *flag* criterion.
-# No score means APPROVED, and no category absence proves absence of a logo.
+# No diagnostic score grants approval; a missing flag does not prove absence of logos.
 MAX_SOURCE_PHOTOS = 8
 MAX_IMAGE_BYTES = 18_000_000
 # Independent metadata cross-check supplements CLIP, never substitutes pixel review.

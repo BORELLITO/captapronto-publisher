@@ -50,6 +50,7 @@ Essa política está em `content/editorial_config.json > context_first_contract`
 - **Diagnóstico visual independente em CI:** `scripts/visual_pixel_probe.py` testa pixels de fotografias reais com FastEmbed CLIP ONNX CPU e grava scores/hashes por imagem; não assina laudos nem autoriza Cloudinary/Meta. O modelo ainda precisa de calibração com fotos aprovadas/rejeitadas. Detalhes em `docs/PIXEL_QA_DIAGNOSTICS_V1.md`.
 - **OCR independente da arte final:** `scripts/final_art_ocr.py` confere as palavras da manchete/corpo e a assinatura da marca diretamente no JPEG 2160×2700 e na prévia 360px usando Tesseract `por+eng`. Flags não liberam publicação; veja `docs/FINAL_ART_OCR_RUNBOOK_V1.md`.
 - **Semântica da fotografia após o render:** `scripts/final_render_semantics.py` examina 4 recortes de fotografias diretamente nos 7 JPEGs finais e em 360px, relacionando SHA da foto original/slide/crop; reusa CLIP ONNX em modo diagnóstico, não produz aprovação. Veja `docs/FINAL_RENDER_SEMANTIC_QA_V1.md`.
+- **Calibração auditável (não liberada):** `scripts/visual_qa_calibration.py` confere os seis JPEGs aprovados de **uma** publicação e quatro cenas rejeitadas de arquivo histórico. Limite de alerta CLIP ajustado para `0.04` sobre os quatro scores reais, sem taxa de falso positivo medida. Resultado é `INSUFFICIENT_GROUND_TRUTH_FOR_INDEPENDENT_APPROVAL`; veja `docs/VISUAL_QA_CALIBRATION_V1.md`.
 
 ## Lote premium aprovado e travas de produção
 

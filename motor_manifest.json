@@ -22,7 +22,8 @@
     "scripts/openverse_cc0.py",
     "scripts/visual_pixel_probe.py",
     "scripts/final_art_ocr.py",
-    "scripts/final_render_semantics.py"
+    "scripts/final_render_semantics.py",
+    "scripts/visual_qa_calibration.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -92,6 +93,17 @@
       "can_publish": false,
       "can_sign": false,
       "job": "verify_pr"
+    },
+    "visual_qa_calibration": {
+      "scope": "ARCHIVED_SCORE_REGRESSION_AND_HUMAN_APPROVED_JPEG_BLOB_CHECK",
+      "state": "INSUFFICIENT_GROUND_TRUTH_FOR_RELEASE",
+      "human_approved_independent_posts": 1,
+      "human_approved_slides_from_same_post": 6,
+      "historical_internal_rejected_source_photos": 4,
+      "diagnostic_margin": 0.04,
+      "can_publish": false,
+      "can_sign": false,
+      "report": "reports/visual_qa_calibration_report.json"
     }
   },
   "master_operational_protocol": "docs/PROMPT_MASTER_V2_ORIGINAL.txt",

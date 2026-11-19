@@ -32,6 +32,21 @@ def source(i: int) -> dict:
     }
 
 
+def mock_facade_photo(item=None, *, base=(91, 100, 105)):
+    """Texture-bearing offline fixture; uniform flat panels must fail QA."""
+    im = Image.new("RGB", (2400, 3000), base)
+    draw = ImageDraw.Draw(im)
+    # Building-like repeating facade slats covering the measured pixel region.
+    # This is TEST DATA, never a licensed/approved production photo.
+    for x in range(0, 2400, 126):
+        draw.rectangle((x, 0, x + 48, 2999),
+                       fill=tuple(min(255, c + 36) for c in base))
+    for y in range(120, 3000, 340):
+        draw.rectangle((0, y, 2399, y + 30),
+                       fill=tuple(max(0, c - 22) for c in base))
+    return im
+
+
 class CandidateTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="cp-creative-test-")
@@ -63,7 +78,7 @@ class CandidateTests(unittest.TestCase):
         result = prepare_candidate(
             root=self.root, current=NOW,
             search=lambda terms, block, need, day: [source(1), source(2)],
-            download=lambda item: Image.new("RGB", (2400, 3000), (91, 100, 105)),
+            download=mock_facade_photo,
         )
         self.assertEqual(result["status"], STATUS)
         self.assertEqual(result["date"], "2026-11-20")
@@ -205,7 +220,7 @@ class CandidateTests(unittest.TestCase):
             return [source(1),source(2)]
         result = prepare_candidate(
             root=self.root, current=NOW, search=discovery,
-            download=lambda item: Image.new("RGB",(2400,3000),(122,135,140)),
+            download=lambda item: mock_facade_photo(item, base=(122, 135, 140)),
         )
         self.assertEqual(len(calls),2)
         self.assertEqual(result["status"],STATUS)
@@ -249,7 +264,7 @@ class CandidateTests(unittest.TestCase):
                     "in real estate office interior around office desk"
                 )} for i in (1, 2, 3)
             ],
-            download=lambda _item: Image.new("RGB", (2400, 3000), (91, 100, 105)),
+            download=mock_facade_photo,
         )
         self.assertEqual(result["status"], STATUS)
         self.assertNotEqual(result["topic_id"], "promessa-preco")
@@ -293,7 +308,7 @@ class CandidateTests(unittest.TestCase):
             return [used, source(2)]
         actual = prepare_candidate(
             root=self.root, current=NOW, candidate_history=prior,
-            search=discovery, download=lambda _: Image.new("RGB",(2400,3000),(90,115,130)),
+            search=discovery, download=lambda item: mock_facade_photo(item, base=(90, 115, 130)),
         )
         self.assertEqual(actual["status"],STATUS)
         self.assertEqual(actual["source_photo_ids"],[source(2)["id"]])

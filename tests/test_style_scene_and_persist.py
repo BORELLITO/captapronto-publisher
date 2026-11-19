@@ -64,6 +64,54 @@ class SpecificSceneGateTests(unittest.TestCase):
                                      brief={"topic_id": topic}), []
                 )
 
+    def test_actual_wemindji_street_from_run_44606638682_is_diagnostic_veto(self):
+        lock = load_style_lock()
+        page = "https://commons.wikimedia.org/wiki/File:Wemindji,_residential_street_2.jpg"
+        self.assertIn(page, lock["_blocked_pages"])
+        self.assertIn("22a62feda923bba5a913562e1bf8d18ef3a13801",
+                      lock["_blocked_ids"])
+        evidence = [row for row in lock["diagnostic_source_quarantine"]
+                    if row["source_page"] == page]
+        self.assertEqual(len(evidence), 1)
+        self.assertEqual(evidence[0]["status"], "ASSISTANT_VISUAL_DIAGNOSTIC_ONLY")
+        candidate = {**src(111, "Wemindji residential street 2.jpg"),
+                     "source_page": page}
+        self.assertEqual(eligible_sources([candidate], {"history": []}, lock,
+                                         brief={"topic_id": "caderno-desorganizado"}), [])
+
+    def test_topic_story_alignment_rejects_residential_street_for_note_taking(self):
+        lock = load_style_lock()
+        choices = [
+            src(121, "Residential street near building entrance"),
+            src(122, "Modern residential facade with trees"),
+            src(123, "Professional meeting around office desk"),
+            src(124, "Modern office interior and workplace desk"),
+        ]
+        kept = eligible_sources(choices, {"history": []}, lock,
+                                brief={"topic_id": "caderno-desorganizado"})
+        self.assertEqual([x["id"] for x in kept],
+                         ["unique-source-123", "unique-source-124"])
+        # A different subject may legitimately use the residential street,
+        # but no topic/meta label alone grants production release.
+        street = eligible_sources([choices[0]], {"history": []}, lock,
+                                  brief={"topic_id": "observacao-e-fato"})
+        self.assertEqual(len(street), 1)
+
+    def test_topic_price_requires_property_scene_and_listening_requires_meeting(self):
+        lock = load_style_lock()
+        scenes = [
+            src(131, "Professional meeting around office desk"),
+            src(132, "Modern residential facade with trees"),
+            src(133, "Client meeting at modern workplace"),
+        ]
+        price = eligible_sources(scenes, {"history": []}, lock,
+                                 brief={"topic_id": "promessa-preco"})
+        listening = eligible_sources(scenes, {"history": []}, lock,
+                                     brief={"topic_id": "silencio-proprietario"})
+        self.assertEqual([x["id"] for x in price], ["unique-source-132"])
+        self.assertEqual([x["id"] for x in listening],
+                         ["unique-source-131", "unique-source-133"])
+
     def test_specific_professional_scenes_allowed_but_not_human_approved(self):
         lock = load_style_lock()
         good = [
@@ -74,7 +122,7 @@ class SpecificSceneGateTests(unittest.TestCase):
             src(105, "Residential street near building entrance"),
         ]
         allowed = eligible_sources(good, {"history": []}, lock,
-                                   brief={"topic_id": "silencio-proprietario"})
+                                   brief={"topic_id": "observacao-e-fato"})
         self.assertEqual(len(allowed), 5)
         self.assertEqual(lock["approved_reference"]["approved_unit_count"], 1)
         self.assertFalse(any(x.get("HUMAN_APPROVED") for x in allowed))

@@ -15,7 +15,11 @@
     "rights_people_logos_and_property_context_required": true,
     "alternate_images_and_backgrounds_no_reuse": true,
     "no_publication_or_hmac": true,
-    "verified_shortlist_is_not_final_visual_approval": true
+    "verified_shortlist_is_not_final_visual_approval": true,
+    "latest_verified_artifact_run_id": 44613051753,
+    "latest_verified_artifact_id": 14571564419,
+    "pinned_visuals_are_preview_only": true,
+    "not_enough_distinct_scenes_for_six_slide_carousel": true
   },
   "entries": [
     {
@@ -32,16 +36,24 @@
       "category": "office-planning",
       "topics": [
         "caderno-desorganizado",
-        "processo-sem-notas",
-        "preparo-documental"
+        "processo-sem-notas"
       ],
       "scene_variation": "large-window-office-desks",
       "provider": "WordPress Photo Directory",
       "license_name": "CC0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "expected_download_sha256": null,
-      "verification": "BYTES_PENDING_ACTIONS_SCOUT",
-      "status": "SOURCE_SHORTLIST_NOT_APPROVED"
+      "expected_download_sha256": "add89b25ae47f56df16972d9483fbca6dd3a5c3805772a6fbab0ed97b96f0e5d",
+      "verification": "BYTES_VERIFIED_AND_VISUALLY_SHORTLISTED",
+      "status": "PINNED_SOURCE_FOR_REVIEW_ONLY",
+      "byte_audit": {
+        "run_id": 44613051753,
+        "artifact_id": 14571564419,
+        "dhash64": "1f8f8caec2d8feff",
+        "source_image_full_resolution_not_claimed": true,
+        "reviewed_by": "assistant_diagnostic_only",
+        "independently_approved_visual": false,
+        "reason": "Real 1536x2048 daylight open-plan office with multiple desks and monitors; scene context for work organization only. Generic office visual; final art aesthetics, privacy and licensing require independent review. Not approved for release."
+      }
     },
     {
       "id": "wp-54687c82e4",
@@ -100,7 +112,14 @@
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "expected_download_sha256": null,
       "verification": "BYTES_PENDING_ACTIONS_SCOUT",
-      "status": "SOURCE_SHORTLIST_NOT_APPROVED"
+      "status": "SOURCE_SHORTLIST_NOT_APPROVED",
+      "visual_assessment": {
+        "status": "ASSISTANT_DIAGNOSTIC_SHORTLIST_NOT_PINNED",
+        "checked_on": "2026-11-19",
+        "audit_run_id": 44613051753,
+        "sha256_observed": "91f678241a8722fd9795d2d5ff08b53b6bd0dbc45ebec07611d51d26d23b9bc0",
+        "reason": "Geodesic glass pod with red chairs feels unconventional and may imply wrong client-meeting context. Pixels available for audit but NOT promoted."
+      }
     },
     {
       "id": "wp-75966e418e",
@@ -159,7 +178,14 @@
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "expected_download_sha256": null,
       "verification": "BYTES_PENDING_ACTIONS_SCOUT",
-      "status": "SOURCE_SHORTLIST_NOT_APPROVED"
+      "status": "SOURCE_SHORTLIST_NOT_APPROVED",
+      "visual_assessment": {
+        "status": "ASSISTANT_DIAGNOSTIC_SHORTLIST_NOT_PINNED",
+        "checked_on": "2026-11-19",
+        "audit_run_id": 44613051753,
+        "sha256_observed": "0c3df9c2cef60991af0ba8b621cda9a5ba36745fd566215565511dcc5632211b",
+        "reason": "Generic beige apartment facade with rooftop antennas; does not reach the newer premium editorial reference. Pixels available for audit but NOT promoted."
+      }
     }
   ]
 }

@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.auto_premium_design import render_approved_media
+from scripts.auto_premium_design import render_approved_media, make_frames
 from scripts.auto_premium_sources import DEFAULT_TERMS, SEARCH_TERMS, download_photograph, search_sources, load_usable_photographs
 from scripts.editorial_brief import effective_editorial_state, make_brief, next_available_day
 
@@ -68,6 +68,7 @@ def main() -> int:
             "source_local_paths": local_source_files,
             "licenses": [s["license_name"] for s in sources],
             "preview_paths": [str(Path(s["path"]).relative_to(ROOT)) for s in slides],
+            "expected_frames": make_frames(brief),
             "checks": checks,
             "status": "SMOKE_ONLY_NO_APPROVAL_NO_PUBLICATION",
         })

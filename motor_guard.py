@@ -186,6 +186,15 @@ def assert_canonical_motor() -> dict:
         fail(f"fonte visual de quarentena inválida: {exc}")
     if source_memory["historic_rejections"] != 4 or source_memory["diagnostic_quarantine"] != 3:
         fail("memória de fontes visuais incompleta")
+    # Evidence labels are immutable within each cohort: CI must never silently
+    # promote prior smoke art into human-approved production artwork.
+    from scripts.final_art_evidence import load_registry, EvidenceError
+    try:
+        _final_art_evidence = load_registry(ROOT)
+    except EvidenceError as exc:
+        fail(f"registro de evidência visual inválido: {exc}")
+    if len(_final_art_evidence["smoke_cohorts"]) != 2:
+        fail("registro de JPGs finais incompleto")
     auto_policy = visual_config.get("auto_publication") or {}
     approval_gate = (visual_config.get("visual_engine") or {}).get("production_approval_gate")
     if auto_policy.get("enabled") is True:

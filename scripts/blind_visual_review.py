@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.final_art_evidence import (
     EvidenceError, load_registry, verify_human_approved, verify_archive,
 )
+from scripts.blind_review_intake import build_unsigned_template
 
 ENGINE = "captapronto-blind-final-art-review-v1"
 FORMAT_COUNTS = {"IMAGE": 1, "CAROUSEL": 6}
@@ -167,22 +168,7 @@ def build_packet(root: Path = ROOT, *, output: Path | None = None,
         ],
         "can_publish": False, "can_sign_visual_release": False,
     }
-    template = {
-        "schema_version": 1, "purpose": "UNSIGNED_INDEPENDENT_VISUAL_REVIEW_INPUT",
-        "account": "@metodocaptapronto",
-        "reviewer_reference": None, "reviewed_at": None,
-        "cases": [
-            {"case_id": case["case_id"],
-             "media_digest_sha256": case["media_digest_sha256"],
-             "judgment": None,
-             "checks": {check: None for check in REVIEW_CHECKS},
-             "observations": None,
-             "rights_source_evidence": None}
-            for case in packet_cases
-        ],
-        "review_input_is_not_a_release": True,
-        "release_signature_sha256": None,
-    }
+    template = build_unsigned_template(packet)
     (out / "blind_review_packet.json").write_text(
         json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

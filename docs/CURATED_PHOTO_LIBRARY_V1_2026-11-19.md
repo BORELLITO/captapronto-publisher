@@ -34,3 +34,15 @@ A página oficial WordPress afirma CC0, mas **orienta verificar direitos e leis 
 - Marcar apenas fontes comprovadas como `PINNED_SOURCE_FOR_REVIEW_ONLY` com SHA exato; ligar prioridade da biblioteca no gerador **sem pular memória, licença, compatibilidade temática ou revisão visual final**.
 - Expandir o acervo gradualmente para carrosséis de seis cenas diferentes. Se menos de seis fotos coerentes, **não gerar carrossel**.
 - Meta/postagens só após verificação independente e release válido. `PUBLISH_HOLD` preservado.
+
+## Evidência real e promoção restrita de duas fontes (19/11)
+
+- GitHub Actions push **`44613051753`** gerou artifact privado `14571564419`, com `library_scout/audit.json`, contato e thumbnails. O ZIP foi baixado e conferido por CRC: 11 entradas sem erros.
+- Os **cinco** downloads foram JPEG reais, com dimensões de acordo com a página. A auditoria calculou SHA-256 e dHash individuais, sem duplicatas próximas.
+- Inspeção visual do contato: o escritório com mesa de madeira foi retido como candidato a pautas de método/anotações; o edifício com sacadas de madeira como candidato a pautas de arquitetura/imóvel. Escritório amplo genérico, sala futurista de reunião e fachada bege mais comum **não foram promovidos**; continuam em catálogo com pin nulo. Essa triagem é diagnóstico de fonte do assistente, **não revisão estética independente nem aprovação da arte final**.
+- Dois pins exatos por byte: `wp-54687c82e4` SHA-256 `6a8a91941a66a3526639db72a668fd5033c83e453c623bff8ef82e2b8907a416`, `wp-75966e418e` SHA-256 `091ce545a5f9a710b497e54d7051903f280123a30426ae1f11998d1646e95baf`.
+- `scripts/daily_creative_preview.py` agora tenta primeiro **fonte curada por tópico** e confere SHA no download. Se houver uma fonte elegível para IMAGE, usa ela sem pesquisa genérica; se faltar fonte curada para seis slides, **bloqueia** em vez de misturar com cinco cenas aleatórias. Se houver inconsistência, falha fechada sem fallback.
+- Para assuntos ainda não cobertos por fontes pinadas, a descoberta externa original pode continuar gerando **apenas prévias não aprovadas**, sob Style Lock, memória, direitos pendentes e bloqueio de publicação. Nunca confundir essa descoberta com biblioteca curada.
+- Toda prévia registra `source_selection`, e o resultado conserva `can_publish=false`, `can_stage=false`, `can_sign_visual_release=false` e critérios externos pendentes.
+
+**Validação exigida:** CI de PR, testes de seleção/corrompimento/quantidade/carimbo de conta, run `push` real. A eventual arte renderizada com imagens pinadas **não é automaticamente aprovada** e precisa de inspeção própria.

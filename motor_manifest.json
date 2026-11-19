@@ -155,12 +155,17 @@
       }
     },
     "curated_library": {
-      "phase": "SOURCE_PAGES_VERIFIED_BYTES_AUDIT_PENDING",
+      "phase": "TWO_SHA_PINNED_SCENE_CANDIDATES_FOR_PREVIEW_ONLY",
       "catalog": "content/curated_photo_shortlist_v1.json",
       "module": "scripts/curated_photo_library.py",
       "out": "reports/daily_creative_preview/library_scout/",
       "release": "NO_META_NO_APPROVAL_NO_HMAC",
-      "selection_requires_sha256_pin": true
+      "selection_requires_sha256_pin": true,
+      "verified_source_count": 2,
+      "audit_run_id": 44613051753,
+      "no_independent_art_review": true,
+      "preferred_over_dynamic_discovery_only_for_matching_topic": true,
+      "fallback_on_corrupt_bytes": false
     }
   }
 }

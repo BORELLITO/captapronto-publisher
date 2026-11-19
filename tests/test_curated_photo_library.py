@@ -80,9 +80,15 @@ class CuratedPhotoTests(unittest.TestCase):
         self.assertEqual(len(self.data["entries"]), 5)
         self.assertEqual({e["provider"] for e in self.data["entries"]},
                          {"WordPress Photo Directory"})
-        self.assertTrue(all(e["status"]=="SOURCE_SHORTLIST_NOT_APPROVED"
-                            and e["expected_download_sha256"] is None
-                            for e in self.data["entries"]))
+        pinned=[e for e in self.data["entries"] if e["status"]==PREVIEW_ONLY]
+        pending=[e for e in self.data["entries"] if e["status"]=="SOURCE_SHORTLIST_NOT_APPROVED"]
+        self.assertEqual({e["id"] for e in pinned},
+                         {"wp-54687c82e4","wp-75966e418e"})
+        self.assertEqual(len(pending),3)
+        self.assertTrue(all(e["expected_download_sha256"] is None
+                            for e in pending))
+        self.assertTrue(all(len(e["expected_download_sha256"]) == 64
+                            for e in pinned))
         self.assertEqual(len({e["scene_variation"] for e in self.data["entries"]}),5)
         self.assertTrue(all(e["license_name"]=="CC0" for e in self.data["entries"]))
         self.assertFalse(self.data["policy"]["source_page_checked"] == "SIGNED_RIGHTS_GRANT")
@@ -143,7 +149,17 @@ class CuratedPhotoTests(unittest.TestCase):
         returned=select_pinned(self.data, {
             "account":"@metodocaptapronto","topic_id":"caderno-desorganizado"
         },{"history":[]},lock,"2026-11-20")
-        self.assertEqual(returned,[])
+        self.assertEqual([e["curation_id"] for e in returned],["wp-54687c82e4"])
+        self.assertNotIn("wp-2226a1fcdb",
+                         [e["curation_id"] for e in returned])
+        disabled=copy.deepcopy(self.data)
+        for e in disabled["entries"]:
+            e["status"]="SOURCE_SHORTLIST_NOT_APPROVED"
+            e["verification"]="BYTES_PENDING_ACTIONS_SCOUT"
+            e["expected_download_sha256"]=None
+        self.assertEqual(select_pinned(disabled,{
+            "account":"@metodocaptapronto","topic_id":"caderno-desorganizado"
+        },{"history":[]},lock,"2026-11-20"),[])
         with self.assertRaises(CuratedPhotoError):
             select_pinned(self.data,{
                 "account":"@victorborelli.imoveis","topic_id":"caderno-desorganizado"
@@ -152,6 +168,10 @@ class CuratedPhotoTests(unittest.TestCase):
     def test_exact_jpeg_sha_is_required_and_mutation_denied(self):
         raw = photo_bytes()
         data=copy.deepcopy(self.data)
+        for e in data["entries"]:
+            e["status"]="SOURCE_SHORTLIST_NOT_APPROVED"
+            e["verification"]="BYTES_PENDING_ACTIONS_SCOUT"
+            e["expected_download_sha256"]=None
         data["entries"][0].update(
             status=PREVIEW_ONLY,
             verification="BYTES_VERIFIED_AND_VISUALLY_SHORTLISTED",

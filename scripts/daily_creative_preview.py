@@ -37,6 +37,9 @@ from scripts.auto_premium_sources import (
     load_usable_photographs, search_sources,
 )
 from scripts.editorial_brief import effective_editorial_state, make_brief
+from scripts.curated_photo_library import (
+    CuratedPhotoError, load_inventory, select_pinned, download_pinned,
+)
 
 TZ = ZoneInfo("America/Sao_Paulo")
 REPORT_DIR = "reports/daily_creative_preview"
@@ -72,6 +75,7 @@ def prepare_candidate(
     *, root: Path = ROOT, current: datetime | None = None,
     date_override: date | None = None, search=search_sources,
     download=download_photograph, candidate_history=None,
+    curated_downloader=download_pinned,
 ) -> dict:
     now = (current or datetime.now(TZ)).astimezone(TZ)
     day = date_override or now.date() + timedelta(days=1)
@@ -158,39 +162,66 @@ def prepare_candidate(
     terms = SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS)
     photos: list[Image.Image] = []
     try:
-        # Provider's legacy keyword order sometimes returns only notebooks.
+        # A pinned, source-specific, SHA-bound library is preferred over
+        # searching random stock images. Unverified catalog entries do not
+        # qualify. All pinned candidates remain REVIEW ONLY, NOT approved.
+        try:
+            curated = (select_pinned(
+                load_inventory(root), brief, memory_state, lock, day.isoformat()
+            ) if (root / "content/curated_photo_shortlist_v1.json").is_file() else [])
+        except CuratedPhotoError as exc:
+            result = _diagnostic(day, "CURATED_LIBRARY_INVALID_NO_PREVIEW", str(exc))
+            status_path.write_text(json.dumps(result, indent=2) + "\n")
+            return result
+        source_selection = "DYNAMIC_UNCURATED_REVIEW_ONLY"
+        if curated:
+            if len(curated) < count:
+                result = _diagnostic(day, "CURATED_LIBRARY_NEEDS_MORE_DISTINCT_SCENES_NO_PREVIEW",
+                                     f"Have {len(curated)} pinned source(s); required {count}")
+                status_path.write_text(json.dumps(result, indent=2) + "\n")
+                return result
+            sources = curated[:count]
+            try:
+                photos = [curated_downloader(row) for row in sources]
+            except (CuratedPhotoError, AssetSourceError, OSError, ValueError) as exc:
+                result = _diagnostic(day, "CURATED_SOURCE_INVALID_NO_PREVIEW", str(exc))
+                status_path.write_text(json.dumps(result, indent=2) + "\n")
+                return result
+            source_selection = "PINNED_CURATED_SOURCE_SHA256_REVIEW_ONLY"
+        else:
+            # Provider's legacy keyword order sometimes returns only notebooks.
         # Retry two strictly professional/real-estate query families; do not
         # loosen CC0/rights, privacy, source or scene-fit vetoes to make a quota.
-        keyword_groups = [
-            terms,
-            ["residential house", "house", "residential building", "facade"],
-            ["architecture", "real estate", "office", "residential street"],
-        ]
-        combined = {}
-        diagnostics = []
-        for group in keyword_groups:
-            try:
-                fresh = search(group, blocked_source_ids(state), count, day.isoformat())
-            except AssetSourceError:
-                diagnostics.append("DISCOVERY_UNAVAILABLE")
-                continue
-            for item in fresh:
-                combined[(str(item.get("id")), str(item.get("source_page")))] = item
-            candidates = eligible_sources(list(combined.values()), memory_state, lock, brief=brief)
-            if len(candidates) >= count:
-                break
-            diagnostics.append(f"SCENE_VETO_REMAINING_{count-len(candidates)}")
-        else:
-            if not combined:
+            keyword_groups = [
+                terms,
+                ["residential house", "house", "residential building", "facade"],
+                ["architecture", "real estate", "office", "residential street"],
+            ]
+            combined = {}
+            diagnostics = []
+            for group in keyword_groups:
+                try:
+                    fresh = search(group, blocked_source_ids(state), count, day.isoformat())
+                except AssetSourceError:
+                    diagnostics.append("DISCOVERY_UNAVAILABLE")
+                    continue
+                for item in fresh:
+                    combined[(str(item.get("id")), str(item.get("source_page")))] = item
+                candidates = eligible_sources(list(combined.values()), memory_state, lock, brief=brief)
+                if len(candidates) >= count:
+                    break
+                diagnostics.append(f"SCENE_VETO_REMAINING_{count-len(candidates)}")
+            else:
+                if not combined:
+                    raise AssetSourceError(
+                        "Source providers returned no licensed candidates after "
+                        + str(len(keyword_groups)) + " search families."
+                    )
                 raise AssetSourceError(
-                    "Source providers returned no licensed candidates after "
-                    + str(len(keyword_groups)) + " search families."
+                    "STYLE_LOCK_VETO: no sufficient distinct contextual photo sources after "
+                    + str(len(keyword_groups)) + " source families; " + ",".join(diagnostics)
                 )
-            raise AssetSourceError(
-                "STYLE_LOCK_VETO: no sufficient distinct contextual photo sources after "
-                + str(len(keyword_groups)) + " source families; " + ",".join(diagnostics)
-            )
-        sources, photos = load_usable_photographs(candidates, count, download)
+            sources, photos = load_usable_photographs(candidates, count, download)
         try:
             current_photo_hashes = enforce_source_photo_reuse(photos, prior, _dhash)
         except CandidateMemoryError as exc:
@@ -241,6 +272,7 @@ def prepare_candidate(
                     "render_diagnostics": metrics,
                     "status": "MATCHES_MACHINE_RULES_NOT_INDEPENDENTLY_APPROVED",
                 },
+                "source_selection": source_selection,
                 "source_photo_ids": [source["id"] for source in sources],
                 "source_photo_dhash64": current_photo_hashes,
                 "prior_candidate_artifacts_seen": len(prior),
@@ -305,7 +337,7 @@ def main() -> int:
             "post_id": report["post_id"], "status": report["status"],
             "files": len(report.get("media") or []), "publish": False,
         }))
-        if report["status"] in {"SOURCE_UNAVAILABLE_NO_PREVIEW", "STYLE_SOURCE_VETO_NO_PREVIEW", "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW", "REPEATED_EDITORIAL_NO_PREVIEW", "REPEATED_PHOTO_NO_PREVIEW"}:
+        if report["status"] in {"SOURCE_UNAVAILABLE_NO_PREVIEW", "STYLE_SOURCE_VETO_NO_PREVIEW", "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW", "REPEATED_EDITORIAL_NO_PREVIEW", "REPEATED_PHOTO_NO_PREVIEW", "CURATED_LIBRARY_INVALID_NO_PREVIEW", "CURATED_SOURCE_INVALID_NO_PREVIEW", "CURATED_LIBRARY_NEEDS_MORE_DISTINCT_SCENES_NO_PREVIEW"}:
             print("::warning::Licensed on-topic source unavailable; no candidate and no publication.")
         return 0
     except (CandidateError, StyleLockError, DesignQualityError, ValueError, OSError, KeyError, TypeError) as exc:

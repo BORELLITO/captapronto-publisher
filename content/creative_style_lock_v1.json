@@ -67,6 +67,16 @@
       "publication": "NOT_PUBLISHED",
       "reason": "House in Sikkim India and visible wires; generic regional travel scene, not professional real estate editorial",
       "reference_use": "DIAGNOSTIC_QUARANTINE_NOT_USER_LABEL"
+    },
+    {
+      "post_id": "captapronto-2026-11-20-001",
+      "source_page": "https://wordpress.org/photos/photo/873632438c/",
+      "source_id": "ov-3c487eb8-6fb3-4fcb-bd36-5a8561cc903c",
+      "original_sha256": "49ef4b5acbe5d1c2b3e6dbd2485c56240ebe2820ab3a1cf0d8fb6850612bab6c",
+      "status": "ASSISTANT_VISUAL_DIAGNOSTIC_ONLY",
+      "publication": "NOT_PUBLISHED",
+      "reason": "2026-11-19 GitHub Actions run 44601062590: rural traditional Gurung hill house photo is inconsistent with professional urban property-capture editorial; machine layout QA passed but aesthetic scene suitability failed diagnostic",
+      "reference_use": "DIAGNOSTIC_QUARANTINE_NOT_USER_LABEL"
     }
   ]
 }

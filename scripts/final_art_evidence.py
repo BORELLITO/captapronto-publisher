@@ -18,6 +18,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))  # Support direct scripts/final_art_evidence.py invocation.
 REGISTRY = ROOT / "content/final_art_evidence_v1.json"
 OUTPUT = ROOT / "reports/final_art_evidence_report.json"
 ACCOUNT = "@metodocaptapronto"

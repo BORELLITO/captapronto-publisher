@@ -143,10 +143,21 @@ jobs:
         continue-on-error: true
         run: |
           if command -v tesseract >/dev/null && tesseract --list-langs 2>/dev/null | grep -qx por; then
-            echo "Tesseract por já instalado; não usar apt."
+            echo "OCR_READY: Tesseract português já disponível."
           else
-            timeout 75s sudo apt-get update -qq
-            timeout 75s sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-por tesseract-ocr-eng
+            # Install from the runner's existing apt package indexes first.
+            # Avoid an unnecessary apt update, which stalled in a real run.
+            if ! timeout 45s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq tesseract-ocr tesseract-ocr-por tesseract-ocr-eng; then
+              echo "OCR_APT_RETRY: tentando atualização curta do índice."
+              timeout 30s sudo apt-get update -qq || true
+              timeout 45s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq tesseract-ocr tesseract-ocr-por tesseract-ocr-eng || true
+            fi
+          fi
+          if command -v tesseract >/dev/null && tesseract --list-langs 2>/dev/null | grep -qx por; then
+            echo "OCR_READY: tesseract por+eng."
+          else
+            echo "OCR_UNAVAILABLE: diagnóstico permanece UNKNOWN; nenhum release autorizado."
+            exit 2
           fi
       - name: Inspecionar texto nos JPEGs finais e em 360px, somente diagnóstico
         if: hashFiles('reports/auto_live_smoke/report.json') != ''

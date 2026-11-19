@@ -127,6 +127,15 @@ jobs:
           HF_HUB_DISABLE_TELEMETRY: "1"
           FASTEMBED_CACHE_PATH: ${{ runner.temp }}/captapronto-fastembed
         run: timeout 240s python scripts/visual_pixel_probe.py
+      # Reuse cached CLIP encoders for independent checks of actual photo
+      # regions after rendering, including 360px pixel evidence.
+      - name: Diagnosticar fotografias já inseridas nos JPEGs finais e no celular
+        if: hashFiles('reports/auto_live_smoke/report.json') != ''
+        continue-on-error: true
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          FASTEMBED_CACHE_PATH: ${{ runner.temp }}/captapronto-fastembed
+        run: timeout 150s python scripts/final_render_semantics.py
       # OCR checks the FINAL encoded JPEG, not the renderer's self-declared QA.
       # Optional diagnostics: no API keys, no Meta/Cloudinary, no signed release.
       - name: Instalar Tesseract OCR português/inglês para auditoria visual

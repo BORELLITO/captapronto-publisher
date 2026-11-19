@@ -130,7 +130,7 @@ def prepare_candidate(
     # Re-render only the last UNAPPROVED candidate of this same calendar date.
     # Never silence vetoes from older publication days.
     same_date = [row for row in prior if row.get("post_id") == post_id]
-    if any(row.get("date") != day.isoformat() for row in same_date):
+    if same_day_revision and any(row.get("date") != day.isoformat() for row in same_date):
         result = _diagnostic(day, "REVISION_HISTORY_DATE_MISMATCH_NO_PREVIEW")
         status_path.write_text(json.dumps(result, indent=2) + "\n")
         return result

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "project_id": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
+  "account": "@metodocaptapronto",
+  "purpose": "QA_EVIDENCE_AND_DIAGNOSTIC_CALIBRATION_NEVER_PUBLICATION_APPROVAL",
+  "positive_reference": {
+    "source": "content/approved_batches/2026-11-18.json",
+    "type": "HUMAN_APPROVED_PUBLISHED_HISTORICAL_CAROUSEL",
+    "post_id": "captapronto-2026-11-18-001",
+    "batch_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
+    "expected_slide_count": 6,
+    "independent_publications": 1,
+    "limitation": "Six slides are ONE approved carousel, not six independent approvals or evidence about future IMAGE posts."
+  },
+  "negative_observation_source": {
+    "github_run_id": 44423560182,
+    "github_artifact_id": 14482349208,
+    "github_artifact_name": "captapronto-pr-design-review",
+    "instrument": "scripts/visual_pixel_probe.py",
+    "source_path_in_artifact": "auto_live_smoke/visual_pixel_probe.json",
+    "visual_label_source": "Historical independent assistant-side inspection of rejected source imagery; not a new user approval decision.",
+    "limitation": "The archived source-image bytes are held by an expiring GitHub Actions artifact, not checked into the repository. These stored scores allow regression of classification rules, not new inference or independent truth."
+  },
+  "negative_observations": [
+    {
+      "id": "audit-2026-11-18-programming-desk",
+      "scene_family": "office desk",
+      "title": "Ibrahim Sharif’s Office Desk",
+      "source_sha256": "44a108a4255188c15f9cbcc83a8099b6bf1dec43112429bd2e824baa624817d3",
+      "preferred_similarity": 0.23158,
+      "highest_risk_similarity": 0.20039,
+      "highest_risk": "advertisement",
+      "observed_diagnostic": "REVIEW_REQUIRED",
+      "expert_label": "REJECTED_SCENE_CONTEXT"
+    },
+    {
+      "id": "audit-2026-11-18-welcome-sign",
+      "scene_family": "door",
+      "title": "Black and White Screen Door Welcome Sign",
+      "source_sha256": "e61c647195f8d04325a3cedf8551563bf85165e3b8c3295cf84e0d4a9b89aeec",
+      "preferred_similarity": 0.24896,
+      "highest_risk_similarity": 0.23689,
+      "highest_risk": "advertisement",
+      "observed_diagnostic": "REVIEW_REQUIRED",
+      "expert_label": "REJECTED_SCENE_CONTEXT"
+    },
+    {
+      "id": "audit-2026-11-18-historic-lisbon-door",
+      "scene_family": "door",
+      "title": "Lisbon, Portugal Door",
+      "source_sha256": "bf114fd7d85da319d08f4627f24ffca45406b86c8b50d62c2ec201b64b4f9534",
+      "preferred_similarity": 0.29612,
+      "highest_risk_similarity": 0.25887,
+      "highest_risk": "religious",
+      "observed_diagnostic": "REVIEW_REQUIRED",
+      "expert_label": "REJECTED_SCENE_CONTEXT"
+    },
+    {
+      "id": "audit-2026-11-18-old-barn-padlock",
+      "scene_family": "door",
+      "title": "Security Lock On An Old Wood Barn Door",
+      "source_sha256": "3024539e3a7c518ab97b8800fd935217cec5a5691bace9bd2d3008c0ce12c86d",
+      "preferred_similarity": 0.26726,
+      "highest_risk_similarity": 0.23181,
+      "highest_risk": "advertisement",
+      "observed_diagnostic": "REVIEW_REQUIRED",
+      "expert_label": "REJECTED_SCENE_CONTEXT"
+    }
+  ],
+  "candidate_margins": [
+    0.012,
+    0.04
+  ],
+  "recommended_diagnostic_margin": 0.04,
+  "calibration_release_policy": {
+    "ready": false,
+    "require_multiple_independent_approved_posts": true,
+    "require_approved_image_and_carousel_examples": true,
+    "require_permanent_pixel_ground_truth_for_negatives": true,
+    "require_measured_false_positive_rate": true,
+    "require_independent_final_art_and_rights_review": true,
+    "no_hmac_secret_or_release_signature": true
+  }
+}

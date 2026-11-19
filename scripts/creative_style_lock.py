@@ -56,6 +56,7 @@ PROFESSIONAL_SCENE_PHRASES = (
     "contemporary residential", "modern architecture",
     "contemporary architecture", "modern office", "modern workplace",
     "professional meeting", "client meeting", "workplace meeting",
+    "modern apartment building",
 )
 # Verification checkpoint: 2026-11-19 run scene-veto against real external sources.
 RURAL_TOURISM_CONTEXT = (
@@ -71,15 +72,16 @@ TOPIC_SCENE_REQUIREMENTS = {
     "caderno-desorganizado": (
         "office desk", "work desk", "office interior", "modern workplace",
         "office meeting", "professional meeting", "real estate office",
-        "meeting table", "office workspace",
+        "meeting table", "office workspace", "modern office space",
     ),
     "processo-sem-notas": (
         "office desk", "work desk", "office interior", "office meeting",
         "modern workplace", "real estate office", "meeting table",
+        "modern office space",
     ),
     "preparo-documental": (
         "office desk", "work desk", "office interior", "real estate office",
-        "office meeting", "meeting table",
+        "office meeting", "meeting table", "modern office space",
     ),
     "silencio-proprietario": (
         "client meeting", "professional meeting", "business meeting",
@@ -93,6 +95,7 @@ TOPIC_SCENE_REQUIREMENTS = {
         "modern residential", "contemporary residential", "residential facade",
         "front facade", "property exterior", "real estate office",
         "modern architecture", "contemporary architecture",
+        "modern apartment building",
     ),
 }
 

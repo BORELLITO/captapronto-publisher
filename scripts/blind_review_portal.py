@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import sys
 from pathlib import Path
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -28,6 +31,26 @@ def build_portal(packet_file: Path, template_file: Path, target: Path,
     packet = json.loads(packet_file.read_text(encoding="utf-8"))
     template = json.loads(template_file.read_text(encoding="utf-8"))
     state = assert_packet(packet)
+    # Verify the exact JPEG previews that the offline HTML will actually load.
+    preview_root = packet_file.parent.resolve()
+    verified_on_disk = 0
+    for case in packet["cases"]:
+        for item in case["media"]:
+            name = item["mobile_preview"]
+            if not name:
+                continue
+            path = (preview_root / name).resolve()
+            if not path.is_relative_to(preview_root) or not path.is_file():
+                raise PortalError("Preview file is missing or escapes the packet.")
+            if hashlib.sha256(path.read_bytes()).hexdigest() != item["mobile_preview_sha256"]:
+                raise PortalError("Preview JPEG hash is not equal to the bound manifest.")
+            with Image.open(path) as image:
+                if image.format != "JPEG" or image.size != (360, 450):
+                    raise PortalError("Preview JPEG encoding or mobile geometry invalid.")
+                image.verify()
+            verified_on_disk += 1
+    if verified_on_disk != state["preview_count"]:
+        raise PortalError("Not all declared previews are present and verified.")
     intake = check_intake(packet, template)
     if intake["reviewed_cases"] != 0:
         raise PortalError("Portal must never embed an already completed review.")
@@ -192,7 +215,7 @@ document.getElementById('export').addEventListener('click',()=>{
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(html, encoding="utf-8")
     return {"status": "LOCAL_HTML_CREATED_NO_REVIEW",
-            "mobile_previews": state["preview_count"],
+            "mobile_previews_verified_on_disk": verified_on_disk,
             "ready_for_diagnostic_entry": state["preview_complete"],
             "html_path": str(target), "can_publish": False}
 
@@ -209,7 +232,7 @@ def main() -> int:
     try:
         result = build_portal(args.packet, args.template, args.out)
         print("BLIND_REVIEW_PORTAL: " + json.dumps({
-            "status": result["status"], "preview_count": result["mobile_previews"],
+            "status": result["status"], "preview_count": result["mobile_previews_verified_on_disk"],
             "release": False,
         }))
         return 0

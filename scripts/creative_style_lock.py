@@ -183,6 +183,26 @@ def assert_distinct_photos(photos: list[Image.Image]) -> None:
                 raise StyleLockError("Visually repeated source photography, including renamed copies.")
 
 
+def audit_nonflat_photo_field(final_jpeg: Image.Image) -> dict:
+    """Independent pixels: catch the actual 20-Nov flat right-panel failure.
+
+    Checked against all six real approved historical JPEGs, whose same-region
+    luminance SD is >= 30; the rejected split-panel JPEG scored 0.0.
+    This is only a conservative panel veto, NOT an aesthetic approval model.
+    """
+    if final_jpeg.size != (W, H):
+        raise StyleLockError("Final JPEG dimensions do not match approved reference.")
+    region = final_jpeg.crop((
+        round(.68*W), round(.42*H), round(.83*W), round(.58*H)
+    )).convert("L")
+    from PIL import ImageStat
+    sd = ImageStat.Stat(region).stddev[0]
+    if sd <= 2.0:
+        raise StyleLockError("STYLE_LOCK_VETO: flat image panel repeats rejected aesthetic.")
+    return {"right_middle_luma_stddev": round(sd, 2),
+            "flat_panel_veto_passed": True, "aesthetic_approved": False}
+
+
 def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
     face = "LiberationSerif-Bold.ttf" if bold else "LiberationSerif-Regular.ttf"
     choice = [
@@ -343,6 +363,7 @@ def render_style_locked_preview(
         with Image.open(path) as finished:
             if finished.format != "JPEG" or finished.size != (W, H):
                 raise StyleLockError("Output JPEG is not true 2160x2700.")
+            pixel_audit = audit_nonflat_photo_field(finished)
             finished.verify()
         raw = path.read_bytes()
         digest = hashlib.sha1(f"blob {len(raw)}\0".encode("ascii") + raw).hexdigest()
@@ -353,6 +374,7 @@ def render_style_locked_preview(
             "full_bleed_photo": True, "dominant_flat_panel": False,
             "serif_headline": True, "photo_unique_in_unit": True,
             "release_approved": False,
+            "pixel_audit": pixel_audit,
             "text_metrics": [title_meta, support_meta],
         })
     return slides, diagnostics

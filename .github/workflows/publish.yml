@@ -230,7 +230,9 @@ jobs:
             reports/auto_live_smoke/
           if-no-files-found: warn
   publish:
-    if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) }}
+    # The one-time no-post kickoff never loads any production Meta credential.
+    if: >-
+      ${{ github.event_name != 'pull_request' && !(github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) && !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:

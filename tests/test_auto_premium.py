@@ -136,13 +136,13 @@ class AutomatedPremiumTests(unittest.TestCase):
             "factual_boundary": item[4],
         }
         caption = create_caption(brief, [fake_source(1)])
-        self.assertTrue(caption.startswith("O que você sabe antes de perguntar?\\n\\n"))
+        self.assertTrue(caption.startswith("O que você sabe antes de perguntar?\n\n"))
         self.assertNotIn("?.", caption)
         self.assertNotIn("!.", caption)
         self.assertNotIn("..", caption)
         self.assertIn("Registre pendências com a fonte correspondente", caption)
         self.assertNotIn("Uma captação responsável pede mais do que", caption)
-        self.assertEqual(len(caption.split("\\n\\n")), 5)
+        self.assertEqual(len(caption.split("\n\n")), 5)
         self.assertIn("CC0", caption)
 
     def test_all_24_editorial_topics_produce_distinct_contextual_captions(self):
@@ -153,7 +153,7 @@ class AutomatedPremiumTests(unittest.TestCase):
                 "topic_id":topic, "hook_draft":hook, "factual_boundary":boundary,
             }, [fake_source(1)])
             self.assertLess(len(caption), 2051, topic)
-            self.assertEqual(len(caption.split("\\n\\n")), 5, topic)
+            self.assertEqual(len(caption.split("\n\n")), 5, topic)
             self.assertNotIn("?.", caption, topic)
             self.assertNotIn("!.", caption, topic)
             self.assertNotIn("Uma captação responsável pede mais do que", caption, topic)

@@ -191,6 +191,42 @@ class CandidateTests(unittest.TestCase):
                 self.assertFalse((self.root / "reports").exists())
         (self.root / "content/editorial_config.json").write_text(json.dumps(self.config))
 
+    def test_retries_scenic_references_after_rejected_generic_notebook(self):
+        calls = []
+        def discovery(terms, blocked, needed, date_key):
+            calls.append(tuple(terms))
+            if len(calls) == 1:
+                return [{
+                    **source(88),
+                    "id": "ov-d58d11e1-1863-461c-9511-3c0b2087b965",
+                    "title": "writing text, random text, text, paper, notebook, pen.",
+                    "source_page": "https://wordpress.org/photos/photo/632620a981/",
+                }]
+            return [source(1),source(2)]
+        result = prepare_candidate(
+            root=self.root, current=NOW, search=discovery,
+            download=lambda item: Image.new("RGB",(2400,3000),(122,135,140)),
+        )
+        self.assertEqual(len(calls),2)
+        self.assertEqual(result["status"],STATUS)
+        self.assertEqual(result["source_photo_ids"],[source(1)["id"]])
+        self.assertNotIn("632620a981",json.dumps(result))
+        self.assertFalse(result["can_publish"])
+
+    def test_repeated_generic_sources_get_style_veto_no_preview(self):
+        generic = {
+            **source(77),
+            "title":"writing text, random text, text, paper, notebook, pen.",
+        }
+        report=prepare_candidate(
+            root=self.root,current=NOW,
+            search=lambda *_:[generic],
+            download=lambda item: self.fail("Rejected scene cannot be downloaded"),
+        )
+        self.assertEqual(report["status"],"STYLE_SOURCE_VETO_NO_PREVIEW")
+        self.assertFalse(report["can_publish"])
+        self.assertFalse((self.root/"reports/daily_creative_preview/2026-11-20").exists())
+
     def test_source_unavailable_is_reported_not_staged(self):
         before = self.files_unchanged()
         report = prepare_candidate(

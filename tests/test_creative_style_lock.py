@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 from scripts.creative_style_lock import (
     ACC, CTA_BY_TOPIC, ROOT, StyleLockError, VERSION,
     assert_distinct_photos, eligible_sources, load_style_lock,
-    render_style_locked_preview,
+    audit_nonflat_photo_field, render_style_locked_preview,
 )
 from scripts.editorial_brief import ANGLES
 
@@ -133,6 +133,21 @@ class StyleLockTests(unittest.TestCase):
                     self.assertGreater(len(render.resize((50,50)).getcolors(10000) or []),120)
             finally:
                 img.close()
+
+    def test_actual_approved_images_pass_nonflat_but_split_panel_fails(self):
+        for index in range(1,7):
+            path = ROOT / "content/approved_media/2026-11-18" / f"slide_{index:02d}.jpg"
+            with self.subTest(index=index), Image.open(path) as im:
+                report = audit_nonflat_photo_field(im)
+                self.assertTrue(report["flat_panel_veto_passed"])
+                self.assertGreater(report["right_middle_luma_stddev"], 10)
+                self.assertFalse(report["aesthetic_approved"])
+        bad = Image.new("RGB", (2160,2700),(18,58,64))
+        try:
+            with self.assertRaisesRegex(StyleLockError,"flat image panel"):
+                audit_nonflat_photo_field(bad)
+        finally:
+            bad.close()
 
     def test_carousel_requires_six_distinct_photographs(self):
         lock=load_style_lock()

@@ -137,7 +137,7 @@ def prepare_candidate(
                 continue
             for item in fresh:
                 combined[(str(item.get("id")), str(item.get("source_page")))] = item
-            candidates = eligible_sources(list(combined.values()), state, lock)
+            candidates = eligible_sources(list(combined.values()), state, lock, brief=brief)
             if len(candidates) >= count:
                 break
             diagnostics.append(f"SCENE_VETO_REMAINING_{count-len(candidates)}")

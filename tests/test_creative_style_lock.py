@@ -116,6 +116,18 @@ class StyleLockTests(unittest.TestCase):
         self.assertEqual(lock["diagnostic_source_quarantine"][0]["status"],
                          "ASSISTANT_VISUAL_DIAGNOSTIC_ONLY")
 
+    def test_property_price_post_needs_professional_scene_not_country_house(self):
+        lock=load_style_lock()
+        country_house={**src(101),"title":"A house in Sikkim India"}
+        valid={**src(102),"title":"Modern residential facade and architecture"}
+        brief={"topic_id":"promessa-preco"}
+        accepted=eligible_sources([country_house,valid],{"history":[]},lock,brief=brief)
+        self.assertEqual([item["id"] for item in accepted],["source-102"])
+        self.assertIn("https://wordpress.org/photos/photo/69162a2c4d/",
+                      lock["_blocked_pages"])
+        self.assertTrue(all(r["status"]=="ASSISTANT_VISUAL_DIAGNOSTIC_ONLY"
+                            for r in lock["diagnostic_source_quarantine"]))
+
     def test_source_renaming_does_not_bypass_visual_repeat(self):
         im=scene(1)
         with self.assertRaisesRegex(StyleLockError,"Visually repeated"):

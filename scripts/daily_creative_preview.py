@@ -123,21 +123,37 @@ def prepare_candidate(
         result = _diagnostic(day, "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW", str(exc))
         status_path.write_text(json.dumps(result, indent=2) + "\n")
         return result
-    brief = make_brief(day, state, queue, ledger, config)
+    memory_state = enrich_state(state, prior)
+    # Previously rejected/draft topics should influence creative selection,
+    # never the official published sequence or ledger.
+    excluded = set()
+    for _ in range(25):
+        try:
+            brief = make_brief(
+                day, memory_state, queue, ledger, config,
+                excluded_topic_ids=excluded,
+            )
+        except ValueError:
+            result = _diagnostic(day, "REPEATED_EDITORIAL_NO_PREVIEW",
+                                 "NO_DISTINCT_TOPIC_REMAINING")
+            status_path.write_text(json.dumps(result, indent=2) + "\n")
+            return result
+        repeats = repeat_findings(brief, prior)
+        if not repeats:
+            break
+        excluded.add(brief["topic_id"])
+    else:
+        result = _diagnostic(day, "REPEATED_EDITORIAL_NO_PREVIEW",
+                             "EDITORIAL_ALTERNATIVES_EXHAUSTED")
+        status_path.write_text(json.dumps(result, indent=2) + "\n")
+        return result
     if (brief.get("status") != "BRIEF_ONLY_NOT_APPROVED"
             or brief.get("post_id") != post_id
             or brief.get("account") != "@metodocaptapronto"
             or brief.get("gates", {}).get("ready_to_publish") is not False):
         raise CandidateError("Editorial brief is not a safe unpublished draft.")
-    editorial_repeats = repeat_findings(brief, prior)
-    if editorial_repeats:
-        result = _diagnostic(day, "REPEATED_EDITORIAL_NO_PREVIEW",
-                             ",".join(editorial_repeats))
-        status_path.write_text(json.dumps(result, indent=2) + "\n")
-        return result
     # All new previews require the approved, SHA-bound photo-first baseline.
     lock = load_style_lock(ROOT)
-    memory_state = enrich_state(state, prior)
     count = 1 if brief["media_type"] == "IMAGE" else 6
     terms = SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS)
     photos: list[Image.Image] = []

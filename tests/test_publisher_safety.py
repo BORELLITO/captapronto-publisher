@@ -693,6 +693,7 @@ class PublicationSafetyTests(unittest.TestCase):
             patch.object(publisher, "api", side_effect=[{"id": "container"}, {}]),
             patch.object(publisher, "wait_until_ready"),
             patch.object(publisher, "save_json"),
+            patch.object(publisher, "persist_publish_claim"),
         ):
             with self.assertRaises(publisher.PublisherError):
                 publisher.publish_post("ig-id", post, inflight)

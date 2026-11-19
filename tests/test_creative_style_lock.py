@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 from scripts.creative_style_lock import (
     ACC, CTA_BY_TOPIC, ROOT, StyleLockError, VERSION,
     assert_distinct_photos, eligible_sources, load_style_lock,
-    audit_nonflat_photo_field, render_style_locked_preview,
+    audit_nonflat_photo_field, render_style_locked_preview, _photographic_base,
 )
 from scripts.editorial_brief import ANGLES
 
@@ -167,6 +167,52 @@ class StyleLockTests(unittest.TestCase):
                     self.assertGreater(len(render.resize((50,50)).getcolors(10000) or []),120)
             finally:
                 img.close()
+
+    def test_refined_art_direction_gradient_is_local_and_preserves_photo(self):
+        # Independently inspect rendered pixels. A localized petrol gradient
+        # must protect the headline without replacing the photo by a flat panel.
+        photo = Image.new("RGB", (2160, 2700), (181, 172, 161))
+        try:
+            output = _photographic_base(photo, 1)
+            try:
+                left_top = sum(output.getpixel((150, 150)))
+                right_top = sum(output.getpixel((2000, 150)))
+                right_middle = sum(output.getpixel((2000, 1550)))
+                right_footer = sum(output.getpixel((2000, 2630)))
+                self.assertLess(left_top + 100, right_top)
+                self.assertGreater(right_middle, right_top)
+                self.assertGreater(right_middle, right_footer + 40)
+                self.assertEqual(photo.getpixel((150, 150)), (181, 172, 161))
+            finally:
+                output.close()
+        finally:
+            photo.close()
+
+    def test_refined_hierarchy_official_logo_and_preview_only(self):
+        lock = load_style_lock()
+        with tempfile.TemporaryDirectory(prefix="cp-refined-review-") as tmp:
+            image = scene(18)
+            try:
+                _, diagnostics = render_style_locked_preview(
+                    sample_brief(topic="observacao-e-fato"),
+                    [image], Path(tmp), lock=lock,
+                )
+                d = diagnostics[0]
+                headline_end = d["text_metrics"][0]["rect"][3]
+                rule_y = d["art_direction"]["text_rule_y"]
+                support_start = d["text_metrics"][1]["rect"][1]
+                self.assertGreaterEqual(rule_y, headline_end + 65)
+                self.assertLess(rule_y - headline_end, 200)
+                self.assertGreaterEqual(support_start - rule_y, 70)
+                self.assertEqual(d["art_direction"]["overlay"],
+                                 "SMOOTH_LOCAL_PETROL_VIGNETTE")
+                self.assertEqual(d["footer_metrics"]["official_avatar_icon_px"], 76)
+                self.assertGreaterEqual(d["footer_metrics"]["font_px"], 58)
+                self.assertFalse(d["art_direction"]["publication_approved"])
+                self.assertFalse(d["release_approved"])
+                self.assertFalse(d["pixel_audit"]["aesthetic_approved"])
+            finally:
+                image.close()
 
     def test_actual_approved_images_pass_nonflat_but_split_panel_fails(self):
         for index in range(1,7):

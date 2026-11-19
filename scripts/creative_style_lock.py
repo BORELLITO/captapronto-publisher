@@ -372,21 +372,36 @@ def _draw_support(draw: ImageDraw.ImageDraw, text: str, x: int, y: int,
 
 
 def _photographic_base(photo: Image.Image, index: int) -> Image.Image:
-    # The approved slides are DARK, PHOTO FULL-BLEED scenes, not split panels.
+    """Preserve a real full-bleed photo under a smooth, localized petrol vignette.
+
+    The newest user-approved visual *direction* needs a dark text corner,
+    visible architecture and an understated footer. This is not permission
+    to substitute synthesized scenery for a licensed source photograph.
+    """
     base = ImageOps.fit(photo.convert("RGB"), (W, H), method=Image.Resampling.LANCZOS)
-    base = ImageEnhance.Color(base).enhance(0.85)
-    base = ImageEnhance.Contrast(base).enhance(1.05).convert("RGBA")
-    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    for y in range(0, H, 12):
-        # Strong title legibility and a subtle footer gradient, no solid panel.
-        top = max(0.0, 1 - y / 1900.0)
-        bottom = max(0.0, (y - 2180.0) / 520.0)
-        alpha = max(42, min(215, round(185 * top + 125 * bottom)))
-        d.rectangle((0, y, W, min(H, y + 12)), fill=(7, 12, 11, alpha))
-    base = Image.alpha_composite(base, layer)
-    layer.close()
-    out = base.convert("RGB")
+    base = ImageEnhance.Color(base).enhance(0.93)
+    base = ImageEnhance.Contrast(base).enhance(1.08)
+    # Render the mask small and upscale smoothly: no 12px horizontal bands,
+    # no flat fill, and much less darkening of the photograph on the right.
+    gw, gh = 144, 180
+    low_mask = Image.new("L", (gw, gh))
+    pixels = low_mask.load()
+    for iy in range(gh):
+        yn = iy / (gh - 1)
+        top = max(0.0, 1.0 - yn / 0.62) ** 1.15
+        footer = max(0.0, (yn - 0.79) / 0.21) ** 1.45
+        for ix in range(gw):
+            xn = ix / (gw - 1)
+            left = max(0.0, 1.0 - xn) ** 1.1
+            pixels[ix, iy] = min(222, round(
+                50 * top + 165 * top * left + 153 * footer
+            ))
+    mask = low_mask.resize((W, H), Image.Resampling.BICUBIC)
+    petrol = Image.new("RGB", (W, H), (7, 31, 39))
+    out = Image.composite(petrol, base, mask)
+    petrol.close()
+    mask.close()
+    low_mask.close()
     base.close()
     return out
 
@@ -423,25 +438,37 @@ def render_style_locked_preview(
             draw, frame["headline"], x, top, width
         )
         # Keep support above the busy photo region while respecting title bounds.
-        accent_y = max(title_end + 35, 990)
+        # The approved refined hierarchy puts the rule directly under the
+        # title, not hundreds of pixels lower. Dynamic height still accommodates
+        # longer headlines without overlapping the supporting paragraph.
+        accent_y = max(title_end + 65, 730)
         if accent_y + 180 >= 2300:
             raise StyleLockError("Editorial hierarchy collided with footer.")
         draw.rounded_rectangle((x, accent_y, x + 160, accent_y + 12),
                                radius=5, fill=ORANGE)
         body_y = accent_y + 75
         support_meta = _draw_support(draw, frame["body"], x, body_y, width)
+        # The small CP icon comes from the ORIGINAL approved avatar asset.
+        # Never regenerate a brand icon from a model or use a slide counter.
+        from carousel_renderer import _official_brand_icon
+        icon = _official_brand_icon().resize((76, 76), Image.Resampling.LANCZOS)
         footer = "CAPTAPRONTO"
         note = "E-book para captadores imobiliários"
-        font = _sans(58)
-        footer_y = 2510
-        draw.text((160, footer_y), footer, font=font, fill=OFFWHITE,
+        brand_font = _sans(58)
+        note_font = _sans(52)
+        footer_y = 2498
+        icon_x = 160
+        canvas.paste(icon, (icon_x, footer_y - 4), icon)
+        icon.close()
+        word_x = icon_x + 95
+        draw.text((word_x, footer_y), footer, font=brand_font, fill=OFFWHITE,
                   stroke_width=3, stroke_fill=(8, 14, 15))
-        dot_x = 160 + draw.textlength(footer, font=font) + 35
-        draw.ellipse((dot_x, footer_y + 24, dot_x + 17, footer_y + 41), fill=ORANGE)
-        note_x = dot_x + 43
-        if note_x + draw.textlength(note, font=font) >= W - 155:
+        dot_x = word_x + draw.textlength(footer, font=brand_font) + 25
+        draw.ellipse((dot_x, footer_y + 24, dot_x + 16, footer_y + 40), fill=ORANGE)
+        note_x = dot_x + 39
+        if note_x + draw.textlength(note, font=note_font) >= W - 155:
             raise StyleLockError("Brand footer too wide for approved safe area.")
-        draw.text((note_x, footer_y), note, font=font, fill=OFFWHITE,
+        draw.text((note_x, footer_y + 3), note, font=note_font, fill=OFFWHITE,
                   stroke_width=3, stroke_fill=(8, 14, 15))
         path = out / f"slide_{i:02d}.jpg"
         canvas.save(path, format="JPEG", quality=92, subsampling=0, optimize=True)
@@ -465,6 +492,15 @@ def render_style_locked_preview(
             "release_approved": False,
             "pixel_audit": pixel_audit,
             "text_metrics": [title_meta, support_meta],
-            "footer_metrics": {"font_px": 58, "contrast_stroke_px": 3},
+            "footer_metrics": {
+                "font_px": 58, "note_font_px": 52,
+                "contrast_stroke_px": 3, "official_avatar_icon_px": 76,
+            },
+            "art_direction": {
+                "reference": "USER_APPROVED_2026_11_19_REFINED_DIRECTION_ONLY",
+                "overlay": "SMOOTH_LOCAL_PETROL_VIGNETTE",
+                "text_rule_y": accent_y,
+                "publication_approved": False,
+            },
         })
     return slides, diagnostics

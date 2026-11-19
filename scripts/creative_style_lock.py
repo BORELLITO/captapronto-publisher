@@ -44,11 +44,26 @@ UNSUITABLE_WIDE_SCENES = (
     "panoramic view", "panorama", "urban landscape", "city skyline",
     "cityscape", "rooftops", "rooftop view", "aerial view",
 )
-PREMIUM_REAL_ESTATE_CUES = (
-    "modern", "contemporary", "architectur", "office", "meeting",
-    "real estate", "property", "residential facade", "residential street",
-    "building entrance", "house exterior", "front facade",
+# A loose title keyword ('house', 'home', 'residential') previously let a
+# photographed rural Gurung house through for a professional urban real-estate
+# lesson. Specific visual scene is now mandatory for EVERY topic, not price only.
+# Metadata is a conservative veto, never proof of visual suitability.
+PROFESSIONAL_SCENE_PHRASES = (
+    "residential facade", "residential street", "building entrance",
+    "house exterior", "front facade", "property exterior",
+    "office interior", "office meeting", "business meeting",
+    "real estate office", "real estate agent", "modern residential",
+    "contemporary residential", "modern architecture",
+    "contemporary architecture", "modern office", "modern workplace",
+    "professional meeting", "client meeting", "workplace meeting",
 )
+RURAL_TOURISM_CONTEXT = (
+    "traditional house", "traditional home", "rural", "countryside",
+    "country house", "farmhouse", "village", "mountain", "high hill",
+    "himalaya", "forest", "tourist", "travel destination", "heritage",
+    "ancient", "temple", "gurung", "sikkim",
+)
+
 # The editorial sequence is topic-specific, not a repeating 06/06 CTA.
 CTA_BY_TOPIC = {
     "primeira-observacao": "O OLHAR VEM ANTES DA PLACA",
@@ -176,17 +191,13 @@ def eligible_sources(candidates: list[dict], state: dict, lock: dict,
                 or url in used_pages or url in lock["_blocked_pages"]
                 or sid in found_ids or url in found_pages):
             continue
-        if any(term in title for term in GENERIC_WRITING + UNSUITABLE_WIDE_SCENES):
+        if any(term in title for term in GENERIC_WRITING + UNSUITABLE_WIDE_SCENES + RURAL_TOURISM_CONTEXT):
             continue
-        # Full-bleed photography needs an identifiable environment, not a
-        # random close-up of letters, a pen, or anonymous clutter.
-        if not any(term in title for term in SCENE_TERMS):
+        # Require a contextual professional scene rather than a generic noun.
+        # In the future this veto can be supplemented with trusted picture
+        # understanding, but never self-authorize a final aesthetic release.
+        if not any(phrase in title for phrase in PROFESSIONAL_SCENE_PHRASES):
             continue
-        # A keyword 'house' is not enough to depict professional property
-        # assessment; generic country house travel imagery is a known failure.
-        if brief and brief.get("topic_id") == "promessa-preco":
-            if not any(term in title for term in PREMIUM_REAL_ESTATE_CUES):
-                continue
         found_ids.add(sid)
         found_pages.add(url)
         kept.append(item)

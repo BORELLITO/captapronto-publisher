@@ -647,17 +647,4 @@ jobs:
           if-no-files-found: error
       - name: Salvar fila e estados
         if: always() && env.DRY_RUN != 'true'
-        run: |
-          git config user.name "captapronto-publisher[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state/ content/ archive/
-          git diff --cached --quiet || git commit -m "chore: registrar ciclo editorial do CAPTAPRONTO"
-          for attempt in 1 2 3; do
-            if git push; then
-              exit 0
-            fi
-            echo "Push do estado falhou (tentativa $attempt/3); repetindo operação idempotente."
-            sleep $((attempt * 2))
-          done
-          echo "Não foi possível persistir o estado no GitHub após 3 tentativas."
-          exit 1
+        run: bash scripts/persist_runtime_state.sh

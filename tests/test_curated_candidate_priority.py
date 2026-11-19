@@ -158,6 +158,94 @@ class CuratedCandidateTests(unittest.TestCase):
         self.assertFalse(report["can_publish"])
         self.assertFalse((self.root/"content/approved_media").exists())
 
+    def test_same_day_revision_keeps_topic_photo_and_cannot_publish(self):
+        # Two DIFFERENT rejected review attempts for the same date must not
+        # permanently exhaust the photo library for a corrected private render.
+        newer = {
+            "post_id": "captapronto-2026-11-20-001", "date": "2026-11-20",
+            "topic_id": "caderno-desorganizado", "layout_id": "documental-close",
+            "headline": "Anotar não basta",
+            "source_photo_ids": ["curated-wp-54687c82e4"],
+            "source_pages": ["https://wordpress.org/photos/photo/54687c82e4/"],
+            "photo_dhash64": [],
+        }
+        older = {**newer, "topic_id": "observacao-e-fato",
+                 "source_photo_ids": ["curated-wp-75966e418e"],
+                 "source_pages": ["https://wordpress.org/photos/photo/75966e418e/"]}
+        with patch("scripts.daily_creative_preview.make_brief",
+                   return_value=brief()):
+            blocked = prepare_candidate(
+                root=self.root, current=NOW, candidate_history=[newer, older],
+                search=self.no_search,
+                curated_downloader=lambda _: self.fail("Regular mode cannot repeat"),
+            )
+        self.assertEqual(blocked["status"],
+                         "CURATED_LIBRARY_NO_FRESH_MATCHING_TOPIC_NO_PREVIEW")
+        with patch("scripts.daily_creative_preview.make_brief",
+                   return_value=brief()):
+            revised = prepare_candidate(
+                root=self.root, current=NOW, candidate_history=[newer, older],
+                same_day_revision=True, search=self.no_search,
+                curated_downloader=mock_photo,
+            )
+        self.assertEqual(revised["status"], STATUS)
+        self.assertEqual(revised["topic_id"], newer["topic_id"])
+        self.assertEqual(revised["source_photo_ids"], newer["source_photo_ids"])
+        self.assertEqual(revised["brief"]["visual"]["layout_id"],
+                         newer["layout_id"])
+        self.assertEqual(revised["review_revision"]["mode"],
+                         "SAME_DATE_SOURCE_AND_TOPIC_LOCKED_REVIEW_ONLY")
+        self.assertFalse(revised["can_publish"])
+        self.assertFalse(revised["can_stage"])
+        self.assertFalse(revised["can_sign_visual_release"])
+
+    def test_same_day_revision_never_bypasses_older_day_source_veto(self):
+        same = {
+            "post_id": "captapronto-2026-11-20-001", "date": "2026-11-20",
+            "topic_id": "caderno-desorganizado", "layout_id": "documental-close",
+            "headline": "Anotar não basta",
+            "source_photo_ids": ["curated-wp-54687c82e4"],
+            "source_pages": ["https://wordpress.org/photos/photo/54687c82e4/"],
+            "photo_dhash64": [],
+        }
+        different_day = {**same, "post_id": "captapronto-2026-11-19-001",
+                         "date": "2026-11-19", "headline": "Outra pauta"}
+        with patch("scripts.daily_creative_preview.make_brief",
+                   return_value=brief()):
+            report = prepare_candidate(
+                root=self.root, current=NOW,
+                candidate_history=[same, different_day],
+                same_day_revision=True, search=self.no_search,
+                curated_downloader=lambda _: self.fail("Cross-day photo veto"),
+            )
+        self.assertEqual(report["status"],
+                         "CURATED_LIBRARY_NO_FRESH_MATCHING_TOPIC_NO_PREVIEW")
+        self.assertFalse(report["can_publish"])
+
+    def test_same_day_revision_rejects_corrupt_date_or_unpinned_source(self):
+        same = {
+            "post_id": "captapronto-2026-11-20-001", "date": "2026-11-19",
+            "topic_id": "caderno-desorganizado", "layout_id": "documental-close",
+            "headline": "Anotar não basta",
+            "source_photo_ids": ["curated-wp-54687c82e4"],
+            "source_pages": [], "photo_dhash64": [],
+        }
+        report = prepare_candidate(root=self.root, current=NOW,
+                                   candidate_history=[same],
+                                   same_day_revision=True, search=self.no_search)
+        self.assertEqual(report["status"], "REVISION_HISTORY_DATE_MISMATCH_NO_PREVIEW")
+        same["date"] = "2026-11-20"
+        same["source_photo_ids"] = ["curated-wp-not-pinned"]
+        with patch("scripts.daily_creative_preview.make_brief",
+                   return_value=brief()):
+            report = prepare_candidate(
+                root=self.root, current=NOW, candidate_history=[same],
+                same_day_revision=True, search=self.no_search,
+                curated_downloader=lambda _: self.fail("Unpinned source"),
+            )
+        self.assertEqual(report["status"], "REVISION_SOURCE_UNAVAILABLE_NO_PREVIEW")
+        self.assertFalse((self.root/"content/approved_batches").exists())
+
     def test_invalid_catalog_disables_candidate_creation(self):
         p=self.root/"content/curated_photo_shortlist_v1.json"
         j=json.loads(p.read_text())

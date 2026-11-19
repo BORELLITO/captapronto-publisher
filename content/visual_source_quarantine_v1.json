@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "project_id": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
+  "account": "@metodocaptapronto",
+  "purpose": "CONSERVATIVE_SOURCE_QUARANTINE_NOT_ART_APPROVAL",
+  "source": "GitHub Actions actual smoke JPEG pixel diagnostics",
+  "evidence": {
+    "workflow_run_id": 44506199051,
+    "artifact_id": 14519332518,
+    "artifact_name": "captapronto-pr-design-review",
+    "observer": "CLIP_PIXEL_DIAGNOSTIC_NOT_HUMAN_REJECTION"
+  },
+  "quarantined": [
+    {
+      "source_page": "https://wordpress.org/photos/photo/96263ef372/",
+      "smoke_source_sha256": "534c90c9195220c94bc3d94d739d246638ac6393d041aae29f744594b7292dc2",
+      "source_title": "Front Door Design with Shoe rack, Safety door and Unique design",
+      "status": "QUARANTINED_VISUAL_RISK",
+      "reason": "VISUAL_SCENE_RISK",
+      "risk_family": "elevator_door",
+      "post_id": "captapronto-2026-11-21-001"
+    },
+    {
+      "source_page": "https://wordpress.org/photos/photo/893636f70e/",
+      "smoke_source_sha256": "577b6190fd9c0f806ad9efc596bde3b4fdfd13583a66677681b20e5cc4e3fbb1",
+      "source_title": "Early morning. Looking out through the entrance doors.",
+      "status": "QUARANTINED_VISUAL_RISK",
+      "reason": "VISUAL_SCENE_RISK",
+      "risk_family": "elevator_door",
+      "post_id": "captapronto-2026-11-21-001"
+    },
+    {
+      "source_page": "https://wordpress.org/photos/photo/85637fa217/",
+      "smoke_source_sha256": "48a2ece4928ce3552797e3bcc1664065dabf01730a8c459c82785d8afcf024bf",
+      "source_title": "A quaint white house with a brown roof is surrounded by trees displaying vibrant autumn foliage.",
+      "status": "QUARANTINED_VISUAL_RISK",
+      "reason": "VISUAL_SCENE_RISK",
+      "risk_family": "landmark",
+      "post_id": "captapronto-2026-11-21-001"
+    }
+  ],
+  "disclaimer": "A flag is not a human rejection. Quarantine only prevents repeated selection until verified review. Stored SHA is for the exact JPEG emitted by the smoke, not proof that every external variant has the same bytes. Do not infer image/model/property releases."
+}

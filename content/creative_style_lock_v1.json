@@ -46,5 +46,17 @@
       "publication": "NOT_PUBLISHED",
       "reference_use": "NEGATIVE_VETO_ONLY"
     }
+  ],
+  "diagnostic_source_quarantine": [
+    {
+      "post_id": "captapronto-2026-11-20-001",
+      "source_page": "https://wordpress.org/photos/photo/89163ef013/",
+      "source_id": "ov-65e0ca64-c082-402b-be0c-26afb5e40df1",
+      "original_sha256": "11fa54c6ad0f8b0cd3feb88d1b020e276d3458d23512ca21e2fbe1af745407f1",
+      "status": "ASSISTANT_VISUAL_DIAGNOSTIC_ONLY",
+      "publication": "NOT_PUBLISHED",
+      "reason": "generic high-angle panoramic urban landscape, weak scene-specific editorial link; user has not judged this new candidate",
+      "reference_use": "DIAGNOSTIC_QUARANTINE_NOT_USER_LABEL"
+    }
   ]
 }

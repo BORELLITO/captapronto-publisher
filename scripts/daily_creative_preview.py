@@ -142,6 +142,11 @@ def prepare_candidate(
                 break
             diagnostics.append(f"SCENE_VETO_REMAINING_{count-len(candidates)}")
         else:
+            if not combined:
+                raise AssetSourceError(
+                    "Source providers returned no licensed candidates after "
+                    + str(len(keyword_groups)) + " search families."
+                )
             raise AssetSourceError(
                 "STYLE_LOCK_VETO: no sufficient distinct contextual photo sources after "
                 + str(len(keyword_groups)) + " source families; " + ",".join(diagnostics)

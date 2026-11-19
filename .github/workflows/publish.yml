@@ -95,6 +95,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
     steps:
       - name: Baixar motor canônico
         uses: actions/checkout@v5
@@ -109,6 +110,9 @@ jobs:
       - name: Confirmar HOLD e impedir saída para publicação
         run: python scripts/daily_creative_preview.py --check
       - name: Gerar candidata para amanhã (nenhum POST ou staging)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CAPTAPRONTO_REQUIRE_CANDIDATE_MEMORY: "1"
         run: python scripts/daily_creative_preview.py --days-ahead 1
       - name: Guardar evidência da prévia para revisão
         if: always()
@@ -235,6 +239,9 @@ jobs:
       ${{ github.event_name != 'pull_request' && !(github.event_name == 'workflow_dispatch' && inputs.prepare_review_preview == true) && !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
     env:
       META_ACCESS_TOKEN: "${{ secrets.META_ACCESS_TOKEN }}"
       META_PAGE_NAME: "Método CaptaPronto"
@@ -518,6 +525,9 @@ jobs:
           if-no-files-found: error
       - name: Gerar arte e legenda de amanhã para revisão (nunca publicar)
         if: github.event_name == 'schedule' && github.event.schedule == '10 11 * * *'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CAPTAPRONTO_REQUIRE_CANDIDATE_MEMORY: "1"
         run: python scripts/daily_creative_preview.py
       - name: Guardar arte candidata sem aprovação
         if: github.event_name == 'schedule' && github.event.schedule == '10 11 * * *'

@@ -30,7 +30,8 @@
     "scripts/blind_review_intake.py",
     "scripts/blind_review_portal.py",
     "scripts/daily_creative_preview.py",
-    "scripts/creative_style_lock.py"
+    "scripts/creative_style_lock.py",
+    "scripts/candidate_memory.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -129,6 +130,21 @@
     "expected_review": "real independent image/caption/rights/factual approval; draft not eligible",
     "style_lock": "content/creative_style_lock_v1.json",
     "approved_reference": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
-    "release_independent_approval": false
+    "release_independent_approval": false,
+    "crossday_memory": {
+      "module": "scripts/candidate_memory.py",
+      "source": "private GitHub Actions preview candidate artifacts",
+      "access": "actions:read only; no Media credentials",
+      "scopes": [
+        "source page",
+        "source photo id",
+        "perceptual photo dHash",
+        "headline"
+      ],
+      "window_days": 45,
+      "release_status": "DIAGNOSTIC_VETO_ONLY",
+      "on_unavailable": "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW",
+      "modifies_published_state": false
+    }
   }
 }

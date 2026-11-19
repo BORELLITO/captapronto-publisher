@@ -64,6 +64,38 @@ RURAL_TOURISM_CONTEXT = (
     "himalaya", "forest", "tourist", "travel destination", "heritage",
     "ancient", "temple", "gurung", "sikkim",
 )
+# Editorial relevance must be judged against the actual TOPIC, not merely
+# whether a photograph looks vaguely related to real estate. A generic
+# residential street is not a suitable visual for "Anotar não basta".
+TOPIC_SCENE_REQUIREMENTS = {
+    "caderno-desorganizado": (
+        "office desk", "work desk", "office interior", "modern workplace",
+        "office meeting", "professional meeting", "real estate office",
+        "meeting table", "office workspace",
+    ),
+    "processo-sem-notas": (
+        "office desk", "work desk", "office interior", "office meeting",
+        "modern workplace", "real estate office", "meeting table",
+    ),
+    "preparo-documental": (
+        "office desk", "work desk", "office interior", "real estate office",
+        "office meeting", "meeting table",
+    ),
+    "silencio-proprietario": (
+        "client meeting", "professional meeting", "business meeting",
+        "office meeting", "real estate office", "building entrance",
+    ),
+    "parceria-corretor": (
+        "client meeting", "professional meeting", "business meeting",
+        "office meeting", "real estate office",
+    ),
+    "promessa-preco": (
+        "modern residential", "contemporary residential", "residential facade",
+        "front facade", "property exterior", "real estate office",
+        "modern architecture", "contemporary architecture",
+    ),
+}
+
 
 # The editorial sequence is topic-specific, not a repeating 06/06 CTA.
 CTA_BY_TOPIC = {
@@ -198,6 +230,12 @@ def eligible_sources(candidates: list[dict], state: dict, lock: dict,
         # In the future this veto can be supplemented with trusted picture
         # understanding, but never self-authorize a final aesthetic release.
         if not any(phrase in title for phrase in PROFESSIONAL_SCENE_PHRASES):
+            continue
+        # Conservative evidence-only semantic gate for known failure topics.
+        # Unlisted topics still need manual visual review; metadata can be wrong.
+        topic = brief.get("topic_id") if isinstance(brief, dict) else None
+        allowed_for_topic = TOPIC_SCENE_REQUIREMENTS.get(topic)
+        if allowed_for_topic and not any(phrase in title for phrase in allowed_for_topic):
             continue
         found_ids.add(sid)
         found_pages.add(url)

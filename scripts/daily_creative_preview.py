@@ -22,6 +22,11 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.auto_premium import blocked_source_ids, create_caption, read_json
+from scripts.candidate_memory import (
+    CandidateMemoryError, retrieve_history, repeat_findings,
+    enrich_state, enforce_source_photo_reuse,
+)
+from scripts.creative_style_lock import _dhash
 from scripts.auto_premium_design import DesignQualityError
 from scripts.creative_style_lock import (
     StyleLockError, VERSION as STYLE_VERSION, eligible_sources, load_style_lock,
@@ -66,7 +71,7 @@ def _diagnostic(day: date, status: str, detail: str = "") -> dict:
 def prepare_candidate(
     *, root: Path = ROOT, current: datetime | None = None,
     date_override: date | None = None, search=search_sources,
-    download=download_photograph,
+    download=download_photograph, candidate_history=None,
 ) -> dict:
     now = (current or datetime.now(TZ)).astimezone(TZ)
     day = date_override or now.date() + timedelta(days=1)
@@ -107,14 +112,32 @@ def prepare_candidate(
         read_json(root / "content/editorial_state.json", {"sequence": 0, "history": []}),
         queue, ledger,
     )
+    # Candidate history is read-only and can never promote a previous draft.
+    # The real Actions workflow enforces retrieval. Offline mock tests inject
+    # bounded fake history; no repo data or credentials are required there.
+    try:
+        prior = (candidate_history if candidate_history is not None
+                 else retrieve_history() if os.getenv("CAPTAPRONTO_REQUIRE_CANDIDATE_MEMORY") == "1"
+                 else [])
+    except CandidateMemoryError as exc:
+        result = _diagnostic(day, "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW", str(exc))
+        status_path.write_text(json.dumps(result, indent=2) + "\n")
+        return result
     brief = make_brief(day, state, queue, ledger, config)
     if (brief.get("status") != "BRIEF_ONLY_NOT_APPROVED"
             or brief.get("post_id") != post_id
             or brief.get("account") != "@metodocaptapronto"
             or brief.get("gates", {}).get("ready_to_publish") is not False):
         raise CandidateError("Editorial brief is not a safe unpublished draft.")
+    editorial_repeats = repeat_findings(brief, prior)
+    if editorial_repeats:
+        result = _diagnostic(day, "REPEATED_EDITORIAL_NO_PREVIEW",
+                             ",".join(editorial_repeats))
+        status_path.write_text(json.dumps(result, indent=2) + "\n")
+        return result
     # All new previews require the approved, SHA-bound photo-first baseline.
     lock = load_style_lock(ROOT)
+    memory_state = enrich_state(state, prior)
     count = 1 if brief["media_type"] == "IMAGE" else 6
     terms = SEARCH_TERMS.get(brief["topic_pillar"], DEFAULT_TERMS)
     photos: list[Image.Image] = []
@@ -137,7 +160,7 @@ def prepare_candidate(
                 continue
             for item in fresh:
                 combined[(str(item.get("id")), str(item.get("source_page")))] = item
-            candidates = eligible_sources(list(combined.values()), state, lock, brief=brief)
+            candidates = eligible_sources(list(combined.values()), memory_state, lock, brief=brief)
             if len(candidates) >= count:
                 break
             diagnostics.append(f"SCENE_VETO_REMAINING_{count-len(candidates)}")
@@ -152,6 +175,12 @@ def prepare_candidate(
                 + str(len(keyword_groups)) + " source families; " + ",".join(diagnostics)
             )
         sources, photos = load_usable_photographs(candidates, count, download)
+        try:
+            current_photo_hashes = enforce_source_photo_reuse(photos, prior, _dhash)
+        except CandidateMemoryError as exc:
+            result = _diagnostic(day, "REPEATED_PHOTO_NO_PREVIEW", str(exc))
+            status_path.write_text(json.dumps(result, indent=2) + "\n")
+            return result
         caption = create_caption(brief, sources)
         # PREVIEW only: rights/scene/facts are still unverified.
         with tempfile.TemporaryDirectory(prefix=".private-preview-", dir=base) as tmp:
@@ -197,6 +226,8 @@ def prepare_candidate(
                     "status": "MATCHES_MACHINE_RULES_NOT_INDEPENDENTLY_APPROVED",
                 },
                 "source_photo_ids": [source["id"] for source in sources],
+                "source_photo_dhash64": current_photo_hashes,
+                "prior_candidate_artifacts_seen": len(prior),
                 "sources_unverified_for_release": [
                     {
                         "title": source.get("title"), "provider": source.get("provider"),
@@ -258,7 +289,7 @@ def main() -> int:
             "post_id": report["post_id"], "status": report["status"],
             "files": len(report.get("media") or []), "publish": False,
         }))
-        if report["status"] in {"SOURCE_UNAVAILABLE_NO_PREVIEW", "STYLE_SOURCE_VETO_NO_PREVIEW"}:
+        if report["status"] in {"SOURCE_UNAVAILABLE_NO_PREVIEW", "STYLE_SOURCE_VETO_NO_PREVIEW", "CANDIDATE_MEMORY_UNAVAILABLE_NO_PREVIEW", "REPEATED_EDITORIAL_NO_PREVIEW", "REPEATED_PHOTO_NO_PREVIEW"}:
             print("::warning::Licensed on-topic source unavailable; no candidate and no publication.")
         return 0
     except (CandidateError, StyleLockError, DesignQualityError, ValueError, OSError, KeyError, TypeError) as exc:

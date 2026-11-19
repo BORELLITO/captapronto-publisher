@@ -31,7 +31,8 @@
     "scripts/blind_review_portal.py",
     "scripts/daily_creative_preview.py",
     "scripts/creative_style_lock.py",
-    "scripts/candidate_memory.py"
+    "scripts/candidate_memory.py",
+    "scripts/persist_runtime_state.sh"
   ],
   "canonical_config": [
     "content/editorial_config.json",

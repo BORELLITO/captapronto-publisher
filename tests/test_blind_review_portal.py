@@ -1,10 +1,12 @@
 """Offline mobile reviewer portal regressions: exact SHA-bound imagery and no release."""
 from __future__ import annotations
 
+import base64
 import copy
 import hashlib
 import io
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,6 +47,24 @@ class OfflinePortalTests(unittest.TestCase):
             self.assertNotIn("fetch(", html)
             self.assertNotIn("META_ACCESS_TOKEN", html)
             self.assertNotIn("CAPTAPRONTO_VISUAL_RELEASE_HMAC_KEY", html)
+            # Regression for browser JS data contract: embedding a full
+            # blind_review_packet.json instead of this reduced payload broke
+            # render (.forEach on undefined), despite all Python unit tests.
+            encoded = re.search(
+                r'<script type="application/json" id="source">([^<]+)</script>', html
+            ).group(1)
+            data = json.loads(base64.b64decode(encoded))
+            self.assertEqual(len(data["cases"]), 5)
+            self.assertEqual(data["previews"], 6)
+            self.assertEqual(len(data["checks"]), 8)
+            self.assertNotIn("review_checks", data)
+            blank64 = re.search(
+                r'<script type="application/json" id="blank">([^<]+)</script>', html
+            ).group(1)
+            form = json.loads(base64.b64decode(blank64))
+            self.assertEqual(len(form["packet_fingerprint_sha256"]), 64)
+            self.assertTrue(form["review_input_is_not_a_release"])
+            self.assertIsNone(form["release_signature_sha256"])
 
     def test_replaced_preview_jpeg_is_blocked_even_if_name_is_unchanged(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "reports", prefix="cp-portal-") as tmp:

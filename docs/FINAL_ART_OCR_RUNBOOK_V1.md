@@ -14,6 +14,7 @@ Tesseract OCR (Apache-2.0) e modelos `por`/`eng` estão disponíveis no Ubuntu 2
 - Recusar path absoluto, `..`, saída fora de `reports/auto_live_smoke`, arquivo ausente, oversized, JPEG com dimensões incorretas e binários duplicados no lote.
 - Calcular SHA-256 **dos bytes finais do JPEG** e SHA-256 da prévia 360px; registrar ambos em `reports/auto_live_smoke/final_art_ocr.json`.
 - Comparar palavras informativas da manchete e corpo com o texto detectado, removendo diferenças de caixa e acentos. `MASTER_MIN=0.70`, `MOBILE_MIN=0.40` são **limiares iniciais apenas para sinalizar** suspeitas, NÃO limites de aprovação. O motor preserva as palavras ausentes por slide como evidência.
+- Inspecionar também se a palavra `CAPTAPRONTO` aparece no OCR da prévia mobile. O logo antigo tinha 33 px no master (5,5 px quando reduzido para 360 px); a via automática agora emprega marca discreta maior, de 57 px no master (aprox. 9,5 px mobile). A detecção por OCR é indicativa, não prova que o símbolo gráfico está íntegro.
 - JPEG mobile é redimensionado realmente antes de reconhecimento; ampliar posteriormente para o OCR **não recupera detalhes perdidos** pela redução.
 - Relatório sempre declara `DIAGNOSTIC_ONLY_NEVER_AUTO_APPROVED`, `can_publish=false`, `can_sign_visual_release=false`, `rights_and_personality_review=UNKNOWN_NOT_REVIEWED`.
 - A camada CLIP existente inspeciona fotografias de origem, não substitui o OCR e não demonstra visualmente a qualidade da arte final.

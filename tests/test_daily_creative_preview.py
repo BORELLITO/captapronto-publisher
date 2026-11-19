@@ -240,7 +240,15 @@ class CandidateTests(unittest.TestCase):
         }]
         result = prepare_candidate(
             root=self.root, current=NOW, candidate_history=prior,
-            search=lambda _terms, _blocked, _count, _day: [source(i) for i in (1, 2, 3)],
+            # This fixture tests editorial rotation, not a mismatched photo;
+            # it must contain a context-rich professional scene that remains
+            # valid for the rotated topic without relaxing production gates.
+            search=lambda _terms, _blocked, _count, _day: [
+                {**source(i), "title": (
+                    "Modern residential facade beside professional meeting "
+                    "in real estate office interior around office desk"
+                )} for i in (1, 2, 3)
+            ],
             download=lambda _item: Image.new("RGB", (2400, 3000), (91, 100, 105)),
         )
         self.assertEqual(result["status"], STATUS)

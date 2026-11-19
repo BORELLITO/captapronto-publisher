@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 from scripts.visual_source_memory import canonical_source_page
 from scripts.creative_style_lock import _normalize
@@ -90,6 +90,29 @@ def parse_candidate_zip(raw: bytes) -> dict | None:
     }
 
 
+def _trusted_redirect_host(host: str | None) -> bool:
+    return host in {
+        "api.github.com", "pipelines.actions.githubusercontent.com",
+        "results-receiver.actions.githubusercontent.com",
+        "objects.githubusercontent.com", "productionresultssa0.blob.core.windows.net",
+    } or bool(host and (host.endswith(".blob.core.windows.net")
+                           or host.endswith(".actions.githubusercontent.com")))
+
+
+class _SignedArtifactRedirect(HTTPRedirectHandler):
+    """Signed artifact storage must NOT receive the GitHub bearer token."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        destination = urlsplit(newurl)
+        if destination.scheme != "https" or not _trusted_redirect_host(destination.hostname):
+            raise CandidateMemoryError("GITHUB_REDIRECT_NOT_TRUSTED")
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and urlsplit(req.full_url).hostname != destination.hostname:
+            redirected.remove_header("Authorization")
+            redirected.remove_header("X-GitHub-Api-Version")
+        return redirected
+
+
 def _request(url: str, token: str) -> bytes:
     address = urlsplit(url)
     if address.scheme != "https" or address.hostname != "api.github.com":
@@ -100,14 +123,11 @@ def _request(url: str, token: str) -> bytes:
                "User-Agent": "CAPTAPRONTO-private-candidate-memory"}
     endpoint = "ZIP" if address.path.endswith("/zip") else "INDEX"
     try:
-        with urlopen(Request(url, headers=headers), timeout=25) as resp:
+        opener = build_opener(_SignedArtifactRedirect())
+        with opener.open(Request(url, headers=headers), timeout=25) as resp:
             # GitHub redirects ZIP download to a signed storage endpoint.
             final = urlsplit(resp.geturl())
-            if final.scheme != "https" or final.hostname not in {
-                "api.github.com", "pipelines.actions.githubusercontent.com",
-                "results-receiver.actions.githubusercontent.com",
-                "objects.githubusercontent.com", "productionresultssa0.blob.core.windows.net",
-            } and not (final.hostname or "").endswith(".blob.core.windows.net"):
+            if final.scheme != "https" or not _trusted_redirect_host(final.hostname):
                 raise CandidateMemoryError("GITHUB_REDIRECT_NOT_TRUSTED")
             data = resp.read(MAX_ZIP + 1)
             if len(data) > MAX_ZIP:

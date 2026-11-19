@@ -20,6 +20,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 REGISTRY = ROOT / "content/visual_qa_calibration_v1.json"
 OUTPUT = ROOT / "reports/visual_qa_calibration_report.json"
 ENGINE = "captapronto-ground-truth-diagnostic-v1"

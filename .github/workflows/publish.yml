@@ -311,6 +311,19 @@ jobs:
         env:
           CAPTAPRONTO_IDENTITY_ONLY: "1"
         run: python scripts/meta_preflight.py
+      - name: Reconciliar o post histórico de 18-11 por GET (nunca publicar)
+        if: github.event_name == 'push'
+        # API indisponível é UNKNOWN, não falseia o CI nem libera publicação.
+        continue-on-error: true
+        run: python scripts/meta_remote_receipt_reconcile.py
+      - name: Guardar evidência da reconciliação remota privada
+        if: github.event_name == 'push' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-meta-receipt-readonly-${{ github.run_id }}
+          path: reports/meta_remote_receipt_2026-11-18.json
+          retention-days: 30
+          if-no-files-found: warn
       - name: Pesquisar e selecionar horário diário
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true')
         run: |

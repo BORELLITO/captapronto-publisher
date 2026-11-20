@@ -121,6 +121,12 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: python scripts/photo_prospect_scout.py --topics primeira-observacao,portao-fechado,rota-ineficiente --output reports/daily_creative_preview/prospect_scout
+      - name: Pesquisar Commons CC0 em triagem separada (sem aprovar nem publicar)
+        if: >-
+          ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'chore(creative): kickoff review candidate [no-post]') }}
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python scripts/commons_cc0_scout.py --topics dados-sem-verificar,retorno-sem-contexto,rota-ineficiente --output reports/daily_creative_preview/commons_scout
       - name: Gerar candidata para amanhã (nenhum POST ou staging)
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -156,6 +162,8 @@ jobs:
         run: python scripts/curated_photo_library.py --check
       - name: Validar triador fotográfico offline sem rede
         run: python scripts/photo_prospect_scout.py --check
+      - name: Validar triador Commons CC0 offline sem rede
+        run: python scripts/commons_cc0_scout.py --check
       - name: Verificar geração de candidato sem rede nem liberação
         run: python scripts/daily_creative_preview.py --check
       - name: Auditar base de JPEGs finais, sem promover simulações a aprovadas

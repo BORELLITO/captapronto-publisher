@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import re
+import sys
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -22,12 +23,15 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw, ImageOps
 
+# Direct script invocation in GitHub Actions must resolve the canonical root.
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
 from scripts.creative_style_lock import _dhash, eligible_sources, load_style_lock
 from scripts.curated_photo_library import load_inventory
 from scripts.editorial_brief import ANGLES
 from scripts.openverse_cc0 import search_wordpress_cc0
 
-ROOT = Path(__file__).resolve().parents[1]
 ACCOUNT = "@metodocaptapronto"
 MAX_BYTES = 16_000_000
 MAX_RESULTS_PER_TOPIC = 3

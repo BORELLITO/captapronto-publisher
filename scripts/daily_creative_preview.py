@@ -148,6 +148,22 @@ def prepare_candidate(
     # Earlier same-date previews may be revised, never deemed published.
     veto_history = ([row for row in prior if row.get("post_id") != post_id]
                     if anchor else prior)
+    # A same-date visual revision may keep its original source, but may NEVER
+    # override evidence that the identical photo was used in an older date.
+    # Report the cause before a topic-availability fallback hides it.
+    if anchor:
+        anchor_ids = set(anchor["source_photo_ids"])
+        anchor_pages = set(anchor.get("source_pages") or [])
+        for previous in veto_history:
+            used_ids = set(previous.get("source_photo_ids") or [])
+            used_pages = set(previous.get("source_pages") or [])
+            if anchor_ids.intersection(used_ids) or anchor_pages.intersection(used_pages):
+                result = _diagnostic(
+                    day, "REVISION_SOURCE_UNAVAILABLE_NO_PREVIEW",
+                    "SAME_DATE_ANCHOR_SOURCE_ALREADY_USED_ON_ANOTHER_DAY",
+                )
+                status_path.write_text(json.dumps(result, indent=2) + "\n")
+                return result
     memory_state = enrich_state(state, veto_history)
     # Bind the positive style reference and exact photo catalog before choosing
     # a topic. A random topic must not force use of an irrelevant stock image.

@@ -40,3 +40,15 @@ Hierarquia e rodapé V2 estão tecnicamente verificáveis em 360×450. A decisã
 | Assinatura final por SHA, staging e publicação | **BLOQUEADOS**; `auto_publication.enabled=false`, `PUBLISH_HOLD` |
 
 **Próximo passo único:** avaliar o resultado do GET do perfil; se o campo de URL for insuficiente ou não apontar ao destino correto, corrigir a legenda **em nova versão** e gerar novo hash antes de solicitar aceite humano visual/direitos. **Jamais corrigir legenda silenciosamente ou liberar a arte V2 com fato não verificado.**
+
+## Resultado do GET autenticado na Meta — 20/11 (após PR #69)
+
+- **PR [#69](https://github.com/BORELLITO/captapronto-publisher/pull/69) MERGED**, commit `c0052126db6eb3e3acd8edc710a4ff7b8e4802f9`. [CI #44728560338](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44728560338): **284 testes PASS**, `publish` SKIPPED em PR.
+- **Push principal autenticado:** [run #44729093817](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44729093817) SUCCESS; 284 testes, `NO_APPROVED_BATCH` e `Nenhum post pendente para publicar`. Identidade `@metodocaptapronto` ligada unicamente ao ID numérico `17841428090324231`, verificado em `GET /me/accounts`. GET histórico de 18/11 retornou `REMOTE_RECEIPT_MATCH`.
+- **Consulta de perfil (GET, não POST):** `GET /17841428090324231?fields=id,username,website`, após verificação do PIN e usuário, confirmou `website_present=true` e **host `pay.kiwify.com.br`**. Status técnico exato `PROFILE_WEBSITE_PRESENT_TARGET_NOT_VERIFIED`.
+- **Limites importantíssimos:** a API comprova que há campo de website definido na conta Meta, **NÃO** valida que o endereço completo abra corretamente no celular, que o produto na página seja o e-book CAPTAPRONTO nem que o link múltiplo de perfil esteja visível. `ebook_destination_verified=false`, `website_reachability_verified=false`, `caption_link_in_bio_claim_cleared=false`.
+- **Prova de bytes:** artifact privado `14624653568`, arquivo `captapronto-profile-cta-readonly-44729093817`, ZIP SHA-256 `6f8bee8ca5429c310067ba04d8c6e5d1acfb5a60f3c4f6cc6c494574cad5f87d`; 1 JSON, CRC íntegro, scan básico sem token ou segredo. Relatório JSON SHA-256 `b6dc7dbcfa3ad791af855a934ad63c196429c7008f78f66f9947affef4cdfc34`.
+- **Veredito específico:** o texto “Link na bio” recebeu **evidência parcial positiva** do campo website (domínio Kiwify), mas o **CTA de produto permanece PENDING** até verificação do link/destino real. Nenhuma legenda foi modificada ou aprovada e **nenhuma publicação/staging/assinatura ocorreu**.
+
+**Decisão:** manter a arte V2 inalterada, com direitos de terceiros e aprovação estética humana pendentes. Próxima ação apenas quando houver URL completa e verificável do e-book ou revisão humana exata; é proibido inventar destino ou inferir liberação a partir do domínio.
+

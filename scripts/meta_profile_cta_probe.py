@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+from ipaddress import ip_address
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -39,6 +40,12 @@ def website_host(value: object) -> str | None:
                 or host == "localhost" or host.endswith(".local")
                 or host.endswith(".internal")):
             return None
+        try:
+            ip_address(host)
+        except ValueError:
+            pass  # A DNS hostname; never fetch it here.
+        else:
+            return None  # No direct IP, loopback, link-local or RFC1918.
         return host
     except (ValueError, TypeError):
         return None

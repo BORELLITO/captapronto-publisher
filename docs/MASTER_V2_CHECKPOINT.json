@@ -3,7 +3,7 @@
   "project_id": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
   "account": "@metodocaptapronto",
   "motor_id": "captapronto-one-engine-v1",
-  "timestamp_iso_tz": "2026-11-20T07:06:50-03:00",
+  "timestamp_iso_tz": "2026-11-20T07:20:00-03:00",
   "source_snapshot": {
     "prompt_original": "docs/PROMPT_MASTER_V2_ORIGINAL.txt",
     "observed_main_before_hold": "6ce39fc426cdfa6f480263210fe59ae3e51bf962",
@@ -25,7 +25,13 @@
     "meta_remote_receipt_zip_sha256": "6fbc554c78f29a0f1898186f3ef54106d6e7fb244deb534620fcb8e7e89d4a9f",
     "latest_private_candidate_audit": "docs/ARTE_2026-11-21_QA.md",
     "latest_preview_github_run": "44716216673",
-    "latest_preview_artifact_id": "14618903628"
+    "latest_preview_artifact_id": "14618903628",
+    "latest_held_candidate": "captapronto-2026-11-21-001",
+    "latest_held_candidate_artifact_id": "14618903628",
+    "latest_held_candidate_run": "44716216673",
+    "latest_held_candidate_zip_sha256": "a4f4795e1ba514b00025ce70ee41fa1c6454aa19440a399135965e0509fabf96",
+    "latest_qa_document": "docs/ARTE_2026-11-21_QA.md",
+    "latest_review_tool": "scripts/held_candidate_review.py"
   },
   "repository": {
     "full_name": "BORELLITO/captapronto-publisher",
@@ -33,11 +39,11 @@
     "default_branch": "main",
     "working_branch": "main",
     "pr": 61,
-    "head_at_checkpoint": "d7d98fabd83c32bc29ad82b300c5884eecb2db1c",
-    "runtime_change_sha": "32e4251ebfac61cf5cfc9848890a32e0e88acd57",
-    "latest_pr": 66
+    "head_at_checkpoint": "9cf28ccccad660b51223d72377367227ed0e42a9",
+    "runtime_change_sha": "8b5531ee1708e6350535f0d22213c07ff5e0831c",
+    "latest_pr": 67
   },
-  "current_phase": "PRIVATE_IMAGE_21NOV_REAL_NOTEBOOK_QA_REVIEW_PENDING_PUBLISH_HOLD",
+  "current_phase": "HELD_IMAGE_21NOV_EXACT_HASH_REVIEW_PACKET_QA_PENDING",
   "last_verified_output": {
     "post_id": "captapronto-2026-11-18-001",
     "remote_id": "18155161003555138",
@@ -50,7 +56,15 @@
     "account": "@metodocaptapronto",
     "remote_media_timestamp_utc": "2026-11-18T18:08:48+00:00",
     "live_receipt_verdict": "REMOTE_RECEIPT_MATCH",
-    "media_get_run_id": 44670091694
+    "media_get_run_id": 44670091694,
+    "next_held_image_post_id": "captapronto-2026-11-21-001",
+    "next_held_image_status": "REVIEW_PENDING_NOT_APPROVED",
+    "next_held_image_original_sha256": "e8d4d7122222b13d4845ca6f53f6bf091943401387f572f38406e64f7c6321e6",
+    "next_held_image_mobile_sha256": "5cd71ea0f37f837c794314e4751e6e5340c2aecb0786d4ead056a32e4272e2a6",
+    "next_held_image_caption_sha256": "e54019c5830c07cae24d1977845e33a00b8ebd60caea9e69108a04ab7729d39b",
+    "next_held_image_rights": "PENDING_INDEPENDENT_REVIEW",
+    "next_held_image_visual": "ASSISTANT_DIAGNOSTIC_FOOTER_P1_REFINEMENT",
+    "next_held_image_release_authorized": false
   },
   "approved_artifacts_sha": {
     "batch_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
@@ -126,7 +140,8 @@
     "PR61 MERGED: exact Meta username and timestamp required; no made-up published_at",
     "PR62 MERGED: real authenticated Meta-only GET of 18/11 exact remote receipt; no Meta POST/DELETE",
     "Checkpoint now distinguishes remotely reconciled 18/11 historical post from visually unapproved next draft and unreconciled earlier ledger entries.",
-    "PR63-66 MERGED: SHA-pinned CC0-declared real notebook in notes topics for review only, stricter semantic gate, anti-reuse, safe same-date revision, professional credit, no Meta writes."
+    "PR63-66 MERGED: SHA-pinned CC0-declared real notebook in notes topics for review only, stricter semantic gate, anti-reuse, safe same-date revision, professional credit, no Meta writes.",
+    "PR67 MERGED: read-only SHA-bound offline review packet for 21-Nov held IMAGE; no rights or aesthetic approval is implied."
   ],
   "tests_with_evidence": [
     {
@@ -337,6 +352,15 @@
       "production_publisher": "SKIPPED",
       "artifact_id": 14618903628,
       "artifact_sha256": "a4f4795e1ba514b00025ce70ee41fa1c6454aa19440a399135965e0509fabf96"
+    },
+    {
+      "run_id": "44717476260",
+      "type": "pull_request",
+      "head": "ccd964ddf1df2431c6c146cd8d2c1332fc7b218a",
+      "result": "success",
+      "unit_tests": 278,
+      "publication": "SKIPPED",
+      "scope": "held candidate offline review packet with exact hashes and negative release assertions"
     }
   ],
   "external_effects_confirmed": {
@@ -363,7 +387,7 @@
     "meta_numeric_id_source": "GitHub Actions main push #44667467260 2026-11-20T03:24Z: identity_only GET, @metodocaptapronto, 17841428090324231; not a media permalink GET",
     "meta_numeric_id_secret": false
   },
-  "next_single_action": "Review independent rights and obtain explicit human approval for exact 21-Nov private IMAGE JPEG SHA e8d4d712... and exact caption SHA; do not sign or publish while PUBLISH_HOLD remains. Acquire more six distinct relevant licensed photos before attempting carousel.",
+  "next_single_action": "Refine only the small black-stroked footer on the 21-Nov IMAGE candidate, rerender as a new SHA-pinned review-only proposal, compare 2160x2700 and 360x450, obtain exact independent rights/visual approval before release. PUBLISH_HOLD remains.",
   "policy": {
     "automatic_release_state": "PUBLISH_HOLD",
     "manual_historical_approval_preserved": true,

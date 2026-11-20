@@ -93,11 +93,13 @@ class CuratedCandidateTests(unittest.TestCase):
             "headline":"Diferente do tema de hoje",
             "topic_id":"historical-other",
             "source_photo_ids":[
-                "curated-wp-54687c82e4","curated-wp-75966e418e"
+                "curated-wp-54687c82e4","curated-wp-75966e418e",
+                "curated-wp-2226a1fcdb"
             ],
             "source_pages":[
                 "https://wordpress.org/photos/photo/54687c82e4/",
-                "https://wordpress.org/photos/photo/75966e418e/"
+                "https://wordpress.org/photos/photo/75966e418e/",
+                "https://wordpress.org/photos/photo/2226a1fcdb/"
             ],
             "photo_dhash64":[],
         }]
@@ -112,6 +114,29 @@ class CuratedCandidateTests(unittest.TestCase):
                          "CURATED_LIBRARY_NO_FRESH_MATCHING_TOPIC_NO_PREVIEW")
         self.assertFalse(report["can_publish"])
         self.assertFalse((self.root/"reports/daily_creative_preview/2026-11-20").exists())
+
+    def test_new_office_preview_available_after_old_office_used_on_other_day(self):
+        # Prior review uses one office source; exact ID and canonical page block
+        # that old photo, while the genuinely distinct SHA-pin remains eligible.
+        previous = [{
+            "post_id": "captapronto-2026-11-19-001",
+            "topic_id": "unrelated",
+            "headline": "Another topic unrelated to notes",
+            "source_photo_ids": ["curated-wp-54687c82e4"],
+            "source_pages": ["https://wordpress.org/photos/photo/54687c82e4/"],
+            "photo_dhash64": [],
+        }]
+        with patch("scripts.daily_creative_preview.make_brief", return_value=brief()):
+            report = prepare_candidate(
+                root=self.root, current=NOW, candidate_history=previous,
+                search=self.no_search, curated_downloader=mock_photo,
+            )
+        self.assertEqual(report["status"], STATUS)
+        self.assertEqual(report["source_photo_ids"], ["curated-wp-2226a1fcdb"])
+        self.assertEqual(report["source_selection"],
+                         "PINNED_CURATED_SOURCE_SHA256_REVIEW_ONLY")
+        self.assertFalse(report["can_publish"])
+        self.assertFalse(report["can_stage"])
 
     def test_pinned_office_photo_selected_for_note_taking_and_remains_unapproved(self):
         with patch("scripts.daily_creative_preview.make_brief",return_value=brief()):

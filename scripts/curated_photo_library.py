@@ -70,7 +70,10 @@ def load_inventory(root: Path = ROOT) -> dict:
                 or url.scheme != "https" or url.hostname != "pd.w.org"
                 or url.username is not None or url.password is not None
                 or url.port is not None or url.query or url.fragment
-                or not re.fullmatch(r"/20[0-9]{2}/(?:0[1-9]|1[0-2])/[a-f0-9]{10}[a-zA-Z0-9.\-]*\.(?:jpg|jpeg)", url.path)
+                or not re.fullmatch(
+                    r"/20[0-9]{2}/(?:0[1-9]|1[0-2])/" + re.escape(slug)
+                    + r"[a-zA-Z0-9.\-]*\.(?:jpg|jpeg)", url.path
+                )
                 or e.get("provider") != "WordPress Photo Directory"
                 or e.get("license_name") != "CC0" or e.get("license_url") != CC0):
             raise CuratedPhotoError("CURATED_SOURCE_ID_URL_OR_LICENSE_INVALID")

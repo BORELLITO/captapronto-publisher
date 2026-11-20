@@ -176,6 +176,42 @@
       "six_slide_carousel_with_distinct_photo_sources_ready": false,
       "diagnostic": "python scripts/curated_photo_library.py --check",
       "preview_only_no_meta": true
+    },
+    "photo_prospect_scout": {
+      "mode": "PRIVATE_SOURCE_SCOUT_READ_ONLY_NEVER_RELEASE",
+      "module": "scripts/photo_prospect_scout.py",
+      "run_condition": "only isolated push-main chore(creative): kickoff review candidate [no-post]",
+      "max_topic_count_per_run": 4,
+      "default_topics": [
+        "primeira-observacao",
+        "portao-fechado",
+        "rota-ineficiente"
+      ],
+      "source_provider": "WordPress Photo Directory via existing Openverse CC0 verifier",
+      "output": "reports/daily_creative_preview/prospect_scout/",
+      "validation": [
+        "canonical page and JPEG URL slug",
+        "exact HTTPS host",
+        "source provider CC0 claim",
+        "topic scene veto",
+        "JPEG bytes and SHA256",
+        "perceptual dhash",
+        "no duplicates with existing catalog or diagnostic quarantine"
+      ],
+      "confirmed_real_runs": [
+        44660896126,
+        44661662729
+      ],
+      "first_run_result": "one SHA-verified sunrise street source, visually unsuitable, quarantined as assistant-only diagnostic",
+      "second_run_result": "zero new eligible source, prior source blocked before download",
+      "promoted_to_catalog": 0,
+      "human_approved_artwork": 0,
+      "independent_rights_clearance": false,
+      "can_publish": false,
+      "can_stage": false,
+      "can_sign_visual_release": false,
+      "auto_publication_enabled": false,
+      "release_state": "PUBLISH_HOLD"
     }
   }
 }

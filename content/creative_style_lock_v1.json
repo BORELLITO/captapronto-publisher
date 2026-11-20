@@ -87,6 +87,20 @@
       "publication": "NOT_PUBLISHED",
       "reason": "Run 44606638682: remote generic residential street photo in Wemindji used for note-taking message 'Anotar não basta'; passes professional geographic keywords but fails specific story context; pending user aesthetic judgment",
       "reference_use": "DIAGNOSTIC_QUARANTINE_NOT_USER_LABEL"
+    },
+    {
+      "post_id": "captapronto-2026-11-20-001",
+      "source_page": "https://wordpress.org/photos/photo/1466205ba9/",
+      "source_id": "wp-1466205ba9",
+      "original_sha256": "2be0a7fe9ed38a9a8feb495b8799b3e870c7c1a9941827a07c905c368261f40f",
+      "status": "ASSISTANT_VISUAL_DIAGNOSTIC_ONLY",
+      "publication": "NOT_PUBLISHED",
+      "reason": "2026-11-19 run 44660896126 scout artifact 14595352534: photo sun rising over suburban street; 360x450 inspection shows glare, sky, poles/wires/trees dominating and only tiny buildings, poor contextual fit for first observation in professional urban real-estate capture. Source declares CC0; NOT human rejection or rights approval.",
+      "reference_use": "DIAGNOSTIC_QUARANTINE_NOT_USER_LABEL",
+      "audit_run_id": 44660896126,
+      "audit_artifact_id": 14595352534,
+      "observed_dhash64": "0f07078787070707",
+      "reviewed_rights": false
     }
   ]
 }

@@ -137,3 +137,32 @@
 - **Proteções reconfirmadas em main:** `@metodocaptapronto`; `auto_publication.enabled=false`; `release_state=PUBLISH_HOLD`; `production_approval_gate=human_approved_only`; `state/published.json` conserva 47 registros e `content/queue.json` tem zero posts habilitados; três fontes continuam pinadas para revisão e duas da biblioteca original seguem não pinadas.
 - **Próximo passo prioritário:** buscar **cenas verificáveis de portões residenciais, observação de campo e documentação sem dados identificáveis**; conferir originalidade/licença, adequação visual, SHA-256 e diferença perceptual antes de adicionar ao motor. Não inflar cobertura nem relaxar o filtro para cumprir carrosséis.
 
+
+## 13. Triagem real de fontes e veto estético — 19/11/2026 (PRs #57–#58)
+
+**Escopo:** apenas `@metodocaptapronto`. O motor mantém 3 fotografias SHA-pinadas para prévias, 47 registros canônicos de publicação histórica e zero posts habilitados na fila. `auto_publication.enabled=false`, `human_approved_only` e `PUBLISH_HOLD` seguem inalterados. Os resultados abaixo são **pesquisa/QA privado**, não autorização de uso comercial definitivo nem publicação.
+
+### PR #57 — módulo sustentável de pesquisa por tema
+
+- PR [#57](https://github.com/BORELLITO/captapronto-publisher/pull/57) merged, SHA `71217a41fe427da6af41c4790587bbb68f1b16b1`; [CI #44660631515](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44660631515) com **244 testes OK**, job `publish` skipped.
+- Arquivo `scripts/photo_prospect_scout.py` usa o verificador WordPress CC0/Openverse já existente, restringe consultas a 3 termos de busca e no máximo 4 pautas/rodada. Compara página e JPEG por slug, domínio HTTPS, título-contexto, tamanho/decodificação, SHA-256 e dHash perceptual. Grava `reports/daily_creative_preview/prospect_scout/report.json`, thumbnails privados 360×450 e contact sheet, **sem editar catálogo ou publicar**.
+- Workflow `.github/workflows/publish.yml` invoca scout apenas em `push main` com prefixo `chore(creative): kickoff review candidate [no-post]` dentro do job isolado sem Meta. Falha de rede/provedor é diagnóstico e não liberação; `--check` sem rede integrado ao CI.
+
+### Primeira execução real e julgamento da imagem
+
+- Run [#44660896126](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44660896126), preview SUCCESS e `publish` SKIPPED, artifact `14595352534`, ZIP SHA-256 `f1707a50eb00ba60def07002f0d8342521687b467321a19c1dfabf8a1f6c371f`, 14 membros.
+- O scout pesquisou `primeira-observacao`, `portao-fechado` e `rota-ineficiente`. **1** prospect com JPEG real foi encontrado: [WordPress Photo 1466205ba9](https://wordpress.org/photos/photo/1466205ba9/), Josh Pollock, cena do sol nascente na rua, 1536×2048, SHA-256 `2be0a7fe9ed38a9a8feb495b8799b3e870c7c1a9941827a07c905c368261f40f`, dHash `0f07078787070707`. A página afirma CC0; cadeia de direitos e privacidade não foram independentemente liberadas.
+- **Diagnóstico visual do assistente:** miniatura real 360×450 mostra sol forte, céu, árvores, postes e cabos dominantes, com casas minúsculas; não transmite com qualidade premium uma primeira observação imobiliária. **NÃO promover.** O usuário não avaliou/rejeitou essa foto; o julgamento é `ASSISTANT_VISUAL_DIAGNOSTIC_ONLY`.
+- A outra foto identificada pela busca (porta com sapateira) foi barrada por `SCENE_METADATA_VETO` antes de download. A foto da rua apareceu também na pauta rota e foi bloqueada por duplicação no mesmo scout.
+
+### PR #58 — aprendizagem negativa comprovada
+
+- PR [#58](https://github.com/BORELLITO/captapronto-publisher/pull/58) merged SHA `69d3d29c0ad0e4700c671b8ded4c40450f71ccda`; [CI #44661376140](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44661376140) **246 testes OK**, `publish` skipped.
+- `content/creative_style_lock_v1.json` recebeu veto assistente do JPEG exato pela **página canônica** + SHA, não por opinião do usuário; `scripts/photo_prospect_scout.py` reporta `SOURCE_DIAGNOSTIC_QUARANTINED` antes de baixar, mesmo com foto renomeada. Dois testes novos verificam anti-reentrada e classificação correta.
+- **Reexecução real** [#44661662729](https://github.com/BORELLITO/captapronto-publisher/actions/runs/44661662729), job de prévia SUCCESS e `publish` SKIPPED; artifact `14595388405`, ZIP SHA-256 `a8090e13431db9e2a215d5cd41a25d14e0383131f4d6d07844a6c49260fb25f0`, **12 membros CRC válido**. `prospect_scout/report.json` mostra `new_source_count=0` e veto explícito `SOURCE_DIAGNOSTIC_QUARANTINED` tanto na primeira observação como na rota, com zero novas fontes promovidas.
+- `2026-11-20/candidate.json` ainda é `REVIEW_PENDING_NOT_APPROVED`, `can_publish=false`, `can_stage=false`, `can_sign_visual_release=false`; conteúdo anterior `observacao-e-fato`/`curated-wp-75966e418e` mantido, sem publicar ou recriar material em fila.
+
+### Recomendação para próxima etapa
+
+A triagem funciona e não mente sobre o acervo, mas a busca WordPress/Openverse é restrita e trouxe **nenhuma foto nova que atingisse o padrão**. Priorizar expansão controlada de termos/fonte com **prova de bytes, estética 360px e verificação de direitos**; não confundir aumento de candidatos com aumento de fotografias de qualidade. Faltam fotos contextuais para 18 de 24 temas e todos os carrosséis completos exigem seis fontes diferentes. Antes de ampliar provedores/licenças, revisar direito de uso comercial e modelos de atribuição. Conservar `PUBLISH_HOLD` até gates de release completos e autorização da arte final exata.
+

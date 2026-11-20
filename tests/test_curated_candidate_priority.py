@@ -82,7 +82,7 @@ class CuratedCandidateTests(unittest.TestCase):
         self.assertEqual(report["status"],STATUS)
         self.assertEqual(report["topic_id"],"caderno-desorganizado")
         self.assertEqual(report["topic_selection"],"CURATED_PINNED_SCENE_FIRST")
-        self.assertEqual(report["source_photo_ids"],["curated-wp-54687c82e4"])
+        self.assertEqual(report["source_photo_ids"],["curated-wp-2664712340"])
         self.assertEqual(calls[0],set())
         self.assertIn("horario-abordagem",calls[1])
         self.assertFalse(report["can_publish"])
@@ -93,13 +93,14 @@ class CuratedCandidateTests(unittest.TestCase):
             "headline":"Diferente do tema de hoje",
             "topic_id":"historical-other",
             "source_photo_ids":[
-                "curated-wp-54687c82e4","curated-wp-75966e418e",
-                "curated-wp-2226a1fcdb"
+                "curated-wp-2664712340","curated-wp-75966e418e",
+                "curated-wp-2226a1fcdb", "curated-wp-54687c82e4"
             ],
             "source_pages":[
-                "https://wordpress.org/photos/photo/54687c82e4/",
+                "https://wordpress.org/photos/photo/2664712340/",
                 "https://wordpress.org/photos/photo/75966e418e/",
-                "https://wordpress.org/photos/photo/2226a1fcdb/"
+                "https://wordpress.org/photos/photo/2226a1fcdb/",
+                "https://wordpress.org/photos/photo/54687c82e4/"
             ],
             "photo_dhash64":[],
         }]
@@ -115,7 +116,7 @@ class CuratedCandidateTests(unittest.TestCase):
         self.assertFalse(report["can_publish"])
         self.assertFalse((self.root/"reports/daily_creative_preview/2026-11-20").exists())
 
-    def test_new_office_preview_available_after_old_office_used_on_other_day(self):
+    def test_notebook_source_selected_when_old_office_source_was_used(self):
         # Prior review uses one office source; exact ID and canonical page block
         # that old photo, while the genuinely distinct SHA-pin remains eligible.
         previous = [{
@@ -132,13 +133,13 @@ class CuratedCandidateTests(unittest.TestCase):
                 search=self.no_search, curated_downloader=mock_photo,
             )
         self.assertEqual(report["status"], STATUS)
-        self.assertEqual(report["source_photo_ids"], ["curated-wp-2226a1fcdb"])
+        self.assertEqual(report["source_photo_ids"], ["curated-wp-2664712340"])
         self.assertEqual(report["source_selection"],
                          "PINNED_CURATED_SOURCE_SHA256_REVIEW_ONLY")
         self.assertFalse(report["can_publish"])
         self.assertFalse(report["can_stage"])
 
-    def test_pinned_office_photo_selected_for_note_taking_and_remains_unapproved(self):
+    def test_pinned_notebook_selected_for_note_taking_and_remains_unapproved(self):
         with patch("scripts.daily_creative_preview.make_brief",return_value=brief()):
             report=prepare_candidate(
                 root=self.root,current=NOW,candidate_history=[],
@@ -147,7 +148,7 @@ class CuratedCandidateTests(unittest.TestCase):
         self.assertEqual(report["status"],STATUS)
         self.assertEqual(report["source_selection"],
                          "PINNED_CURATED_SOURCE_SHA256_REVIEW_ONLY")
-        self.assertEqual(report["source_photo_ids"],["curated-wp-54687c82e4"])
+        self.assertEqual(report["source_photo_ids"],["curated-wp-2664712340"])
         self.assertEqual(report["source_photo_dhash64"].__len__(),1)
         self.assertEqual(len(report["media"]),1)
         self.assertFalse(report["can_publish"])
@@ -190,8 +191,8 @@ class CuratedCandidateTests(unittest.TestCase):
             "post_id": "captapronto-2026-11-20-001", "date": "2026-11-20",
             "topic_id": "caderno-desorganizado", "layout_id": "documental-close",
             "headline": "Anotar não basta",
-            "source_photo_ids": ["curated-wp-54687c82e4"],
-            "source_pages": ["https://wordpress.org/photos/photo/54687c82e4/"],
+            "source_photo_ids": ["curated-wp-2664712340"],
+            "source_pages": ["https://wordpress.org/photos/photo/2664712340/"],
             "photo_dhash64": [],
         }
         older = {**newer, "topic_id": "observacao-e-fato",
@@ -229,8 +230,8 @@ class CuratedCandidateTests(unittest.TestCase):
             "post_id": "captapronto-2026-11-20-001", "date": "2026-11-20",
             "topic_id": "caderno-desorganizado", "layout_id": "documental-close",
             "headline": "Anotar não basta",
-            "source_photo_ids": ["curated-wp-54687c82e4"],
-            "source_pages": ["https://wordpress.org/photos/photo/54687c82e4/"],
+            "source_photo_ids": ["curated-wp-2664712340"],
+            "source_pages": ["https://wordpress.org/photos/photo/2664712340/"],
             "photo_dhash64": [],
         }
         different_day = {**same, "post_id": "captapronto-2026-11-19-001",
@@ -252,7 +253,7 @@ class CuratedCandidateTests(unittest.TestCase):
             "post_id": "captapronto-2026-11-20-001", "date": "2026-11-19",
             "topic_id": "caderno-desorganizado", "layout_id": "documental-close",
             "headline": "Anotar não basta",
-            "source_photo_ids": ["curated-wp-54687c82e4"],
+            "source_photo_ids": ["curated-wp-2664712340"],
             "source_pages": [], "photo_dhash64": [],
         }
         report = prepare_candidate(root=self.root, current=NOW,

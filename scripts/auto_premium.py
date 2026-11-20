@@ -76,10 +76,16 @@ def create_caption(brief: dict, sources: list[dict]) -> str:
     providers = set()
     for source in sources:
         providers.add(str(source["provider"]))
+        # A truncated source title previously ended in the middle of a word
+        # ("... in focus, t") on the real notebook post. Attribution needs
+        # artist, exact source page and license, never a chopped English title.
+        # Long or malformed metadata must fail the 2050-character caption gate
+        # rather than silently inventing shortened author names/URLs.
         license_credits.append(
-            source["title"][:42] + " — " + source["artist"][:55] +
-            " (" + source["license_name"][:25] + ") " +
-            source["source_page"] + " " + source["license_url"]
+            str(source["artist"]).strip() + " (" +
+            str(source["license_name"]).strip() + ") — " +
+            str(source["source_page"]).strip() + " | " +
+            str(source["license_url"]).strip()
         )
     credit = "; ".join(license_credits)
     source_label = ", ".join(sorted(providers))
@@ -89,8 +95,12 @@ def create_caption(brief: dict, sources: list[dict]) -> str:
         method + " " + next_step,
         "Conheça o CAPTAPRONTO. Link na bio ✅\n"
         "#captaçãodeimóveis #metodocaptapronto",
-        "Fotografias ilustrativas, recortadas/editadas para esta arte; não representam imóveis anunciados. "
-        "Fontes: " + source_label + ". Créditos e licenças: " + credit,
+        ("Fotografia ilustrativa, recortada e editada para esta arte; "
+         if len(sources) == 1 else
+         "Fotografias ilustrativas, recortadas e editadas para esta arte; ")
+        + ("não representa um imóvel anunciado. " if len(sources) == 1 else
+           "não representam imóveis anunciados. ")
+        + "Fontes: " + source_label + ". Créditos e licenças: " + credit,
     ])
     # The CTA/hashtags deliberately belong to the same paragraph for <=5 blocks.
     # Avoid more than 5 blank-line-separated caption blocks in Meta publishing.

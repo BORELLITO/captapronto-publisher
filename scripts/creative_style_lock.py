@@ -61,6 +61,10 @@ PROFESSIONAL_SCENE_PHRASES = (
     "residential neighborhood", "street intersection",
     "vacant property exterior", "closed storefront",
     "for sale sign", "property sale notice",
+    # Photographic evidence for NOTETAKING topics; never permit an empty
+    # office or meeting room to stand in for an actual note-taking object.
+    "pen lying on a notebook", "pen on a notebook", "notebook with pen",
+    "notebook and pen", "open notebook", "notes on paper",
 )
 # Verification checkpoint: 2026-11-19 run scene-veto against real external sources.
 RURAL_TOURISM_CONTEXT = (
@@ -95,14 +99,12 @@ TOPIC_SCENE_REQUIREMENTS = {
         "for sale sign", "property sale notice",
     ),
     "caderno-desorganizado": (
-        "office desk", "work desk", "office interior", "modern workplace",
-        "office meeting", "professional meeting", "real estate office",
-        "meeting table", "office workspace", "modern office space",
+        "pen lying on a notebook", "pen on a notebook", "notebook with pen",
+        "notebook and pen", "open notebook", "notes on paper",
     ),
     "processo-sem-notas": (
-        "office desk", "work desk", "office interior", "office meeting",
-        "modern workplace", "real estate office", "meeting table",
-        "modern office space",
+        "pen lying on a notebook", "pen on a notebook", "notebook with pen",
+        "notebook and pen", "open notebook", "notes on paper",
     ),
     "preparo-documental": (
         "office desk", "work desk", "office interior", "real estate office",

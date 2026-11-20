@@ -128,6 +128,30 @@ class StyleLockTests(unittest.TestCase):
         self.assertTrue(all(r["status"]=="ASSISTANT_VISUAL_DIAGNOSTIC_ONLY"
                             for r in lock["diagnostic_source_quarantine"]))
 
+    def test_notebook_topics_veto_generic_open_plan_offices(self):
+        lock = load_style_lock()
+        examples = [
+            ("processo-sem-notas",
+             "Modern office space featuring rows of desks with computers", False),
+            ("caderno-desorganizado",
+             "Modern office space featuring rows of desks with computers", False),
+            ("processo-sem-notas",
+             "Copper pen lying on a notebook in focus, the rest blurry.", True),
+            ("caderno-desorganizado",
+             "Copper pen lying on a notebook in focus, the rest blurry.", True),
+            ("processo-sem-notas",
+             "Modern office with two large monitors", False),
+            ("preparo-documental",
+             "Modern office desk with documentation", True),
+        ]
+        for i, (topic, title, expected) in enumerate(examples, 220):
+            with self.subTest(topic=topic, title=title):
+                found = eligible_sources(
+                    [src(i, title=title)], {"history": []}, lock,
+                    brief={"topic_id": topic},
+                )
+                self.assertEqual(bool(found), expected)
+
     def test_sensitive_topics_require_contextual_scene_not_generic_building(self):
         lock = load_style_lock()
         checks = [

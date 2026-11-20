@@ -84,8 +84,8 @@ class SpecificSceneGateTests(unittest.TestCase):
         choices = [
             src(121, "Residential street near building entrance"),
             src(122, "Modern residential facade with trees"),
-            src(123, "Professional meeting around office desk"),
-            src(124, "Modern office interior and workplace desk"),
+            src(123, "Notebook and pen on a wooden desk"),
+            src(124, "Copper pen lying on a notebook in focus, the rest blurry."),
         ]
         kept = eligible_sources(choices, {"history": []}, lock,
                                 brief={"topic_id": "caderno-desorganizado"})

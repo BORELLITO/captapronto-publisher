@@ -76,15 +76,15 @@ class CuratedPhotoTests(unittest.TestCase):
         self.assertIn("CURATED_LIBRARY_CHECK:", proc.stdout)
         self.assertIn('"can_publish": false', proc.stdout)
 
-    def test_six_official_source_pages_have_three_review_pins_only(self):
+    def test_six_official_source_pages_have_four_review_pins_only(self):
         self.assertEqual(len(self.data["entries"]), 6)
         self.assertEqual({e["provider"] for e in self.data["entries"]},
                          {"WordPress Photo Directory"})
         pinned=[e for e in self.data["entries"] if e["status"]==PREVIEW_ONLY]
         pending=[e for e in self.data["entries"] if e["status"]=="SOURCE_SHORTLIST_NOT_APPROVED"]
         self.assertEqual({e["id"] for e in pinned},
-                         {"wp-2226a1fcdb","wp-54687c82e4","wp-75966e418e"})
-        self.assertEqual(len(pending),3)
+                         {"wp-2226a1fcdb","wp-54687c82e4","wp-75966e418e","wp-2664712340"})
+        self.assertEqual(len(pending),2)
         self.assertTrue(all(e["expected_download_sha256"] is None
                             for e in pending))
         self.assertTrue(all(len(e["expected_download_sha256"]) == 64
@@ -93,20 +93,24 @@ class CuratedPhotoTests(unittest.TestCase):
         self.assertTrue(all(e["license_name"]=="CC0" for e in self.data["entries"]))
         self.assertFalse(self.data["policy"]["source_page_checked"] == "SIGNED_RIGHTS_GRANT")
 
-    def test_notebook_source_is_public_page_only_and_cannot_be_selected(self):
+    def test_notebook_source_real_sha_pin_remains_preview_only(self):
         source = next(e for e in self.data["entries"] if e["id"] == "wp-2664712340")
         self.assertEqual(source["dimension"], [2160, 2700])
         self.assertEqual(source["artist"], "soycelycruz")
         self.assertEqual(source["source_page"],
                          "https://wordpress.org/photos/photo/2664712340/")
-        self.assertEqual(source["status"], "SOURCE_SHORTLIST_NOT_APPROVED")
-        self.assertIsNone(source["expected_download_sha256"])
-        self.assertFalse(source["visual_assessment"]["approved_artwork"])
+        self.assertEqual(source["status"], PREVIEW_ONLY)
+        self.assertEqual(source["expected_download_sha256"],
+                         "a4be8281687aaac1b0e3d65d1ddb75e5875c43059cf1ac88121706bb80ed056a")
+        self.assertEqual(source["byte_audit"]["run_id"], 44711707816)
+        self.assertEqual(source["byte_audit"]["dhash64"], "b2b6d47c313f0707")
+        self.assertFalse(source["byte_audit"]["independently_approved_visual"])
+        self.assertFalse(source["byte_audit"]["independent_rights_clearance"])
         selected = select_pinned(
             self.data, {"account": "@metodocaptapronto", "topic_id": "processo-sem-notas"},
             {"history": []}, load_style_lock(), "2026-11-21",
         )
-        self.assertNotIn("wp-2664712340", [e["curation_id"] for e in selected])
+        self.assertEqual([e["curation_id"] for e in selected], ["wp-2664712340"])
 
     def test_real_byte_audit_provenance_for_third_photo(self):
         third = self.data["entries"][0]
@@ -127,7 +131,7 @@ class CuratedPhotoTests(unittest.TestCase):
 
     def test_scene_coverage_is_diagnostic_not_release(self):
         coverage = inventory_topic_coverage(self.data, load_style_lock())
-        self.assertEqual(coverage["pinned_review_sources"], 3)
+        self.assertEqual(coverage["pinned_review_sources"], 4)
         self.assertEqual(coverage["editorial_topics"], 24)
         self.assertGreaterEqual(coverage["topics_with_at_least_one_preview_scene"], 2)
         self.assertEqual(coverage["topics_with_six_distinct_preview_scenes"], 0)
@@ -230,7 +234,7 @@ class CuratedPhotoTests(unittest.TestCase):
             "account":"@metodocaptapronto","topic_id":"caderno-desorganizado"
         },{"history":[]},lock,"2026-11-20")
         self.assertEqual(set(e["curation_id"] for e in returned),
-                         {"wp-54687c82e4", "wp-2226a1fcdb"})
+                         {"wp-2664712340"})
         self.assertNotIn("wp-11168f480a",
                          [e["curation_id"] for e in returned])
         disabled=copy.deepcopy(self.data)
@@ -255,6 +259,8 @@ class CuratedPhotoTests(unittest.TestCase):
             e["expected_download_sha256"]=None
         data["entries"][0].update(
             status=PREVIEW_ONLY,
+            title="Modern office interior with desk and documents",
+            topics=["preparo-documental"],
             verification="BYTES_VERIFIED_AND_VISUALLY_SHORTLISTED",
             expected_download_sha256=hashlib.sha256(raw).hexdigest()
         )
@@ -262,7 +268,7 @@ class CuratedPhotoTests(unittest.TestCase):
         d=load_inventory(self.root)
         lock=load_style_lock()
         sources=select_pinned(d,{"account":"@metodocaptapronto",
-                                 "topic_id":"caderno-desorganizado"},
+                                 "topic_id":"preparo-documental"},
                               {"history":[]},lock,"2026-11-20")
         self.assertEqual(len(sources),1)
         photo=download_pinned(sources[0],opener=lambda req,timeout:Response(

@@ -225,6 +225,69 @@ class CuratedCandidateTests(unittest.TestCase):
         self.assertFalse(revised["can_stage"])
         self.assertFalse(revised["can_sign_visual_release"])
 
+    def test_same_date_invalid_office_scene_replaced_with_real_notebook_review_only(self):
+        # A historical preview may have correct copy but the WRONG photograph.
+        # Replacing that photo is permitted only in PUBLISH_HOLD and only
+        # when the old source now fails the explicit topic scene gate.
+        old = {
+            "post_id": "captapronto-2026-11-20-001",
+            "date": "2026-11-20",
+            "topic_id": "processo-sem-notas",
+            "layout_id": "documental-close",
+            "headline": "Memória não é método",
+            "source_photo_ids": ["curated-wp-2226a1fcdb"],
+            "source_pages": ["https://wordpress.org/photos/photo/2226a1fcdb/"],
+            "photo_dhash64": [],
+        }
+        fixed_brief = {**brief(topic="processo-sem-notas"),
+                       "hook_draft": "Memória não é método"}
+        with patch("scripts.daily_creative_preview.make_brief",
+                   return_value=fixed_brief):
+            result = prepare_candidate(
+                root=self.root, current=NOW,
+                candidate_history=[old], same_day_revision=True,
+                search=self.no_search, curated_downloader=mock_photo,
+            )
+        self.assertEqual(result["status"], STATUS)
+        self.assertEqual(result["post_id"], old["post_id"])
+        self.assertEqual(result["topic_id"], old["topic_id"])
+        self.assertEqual(result["brief"]["hook_draft"], old["headline"])
+        self.assertEqual(result["source_photo_ids"], ["curated-wp-2664712340"])
+        self.assertEqual(
+            result["review_revision"]["mode"],
+            "SAME_DATE_INVALID_SCENE_SOURCE_REPLACED_REVIEW_ONLY",
+        )
+        self.assertEqual(
+            result["review_revision"]["replacement_reason"],
+            "OLD_SOURCE_FAILS_EXPLICIT_TOPIC_SCENE_GATE",
+        )
+        self.assertFalse(result["can_publish"])
+        self.assertFalse(result["can_stage"])
+        self.assertFalse(result["can_sign_visual_release"])
+        self.assertFalse((self.root/"content/approved_batches").exists())
+
+    def test_same_date_replacement_never_silently_changes_headline_or_fakes_missing_pin(self):
+        old = {
+            "post_id": "captapronto-2026-11-20-001", "date": "2026-11-20",
+            "topic_id": "processo-sem-notas",
+            "layout_id": "documental-close", "headline": "Memória não é método",
+            "source_photo_ids": ["curated-wp-2226a1fcdb"],
+            "source_pages": ["https://wordpress.org/photos/photo/2226a1fcdb/"],
+            "photo_dhash64": [],
+        }
+        mismatched_brief = {**brief(topic="processo-sem-notas"),
+                            "hook_draft": "Mudou o assunto sem aprovação"}
+        with patch("scripts.daily_creative_preview.make_brief",
+                   return_value=mismatched_brief):
+            result = prepare_candidate(
+                root=self.root, current=NOW, candidate_history=[old],
+                same_day_revision=True, search=self.no_search,
+                curated_downloader=lambda _: self.fail("Cannot download changed copy"),
+            )
+        self.assertEqual(result["status"], "REVISION_SOURCE_UNAVAILABLE_NO_PREVIEW")
+        self.assertFalse(result["can_publish"])
+        self.assertFalse((self.root/"reports/daily_creative_preview/2026-11-20").exists())
+
     def test_same_day_revision_never_bypasses_older_day_source_veto(self):
         same = {
             "post_id": "captapronto-2026-11-20-001", "date": "2026-11-20",

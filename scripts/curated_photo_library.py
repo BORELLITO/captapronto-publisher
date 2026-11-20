@@ -62,10 +62,18 @@ def load_inventory(root: Path = ROOT) -> dict:
         slug = str(key)[3:]
         page = "https://wordpress.org/photos/photo/" + slug + "/"
         url = urlsplit(str(e.get("download_url") or ""))
+        # A canonical source identity cannot be changed by renaming a JPEG.
+        # Reject URL userinfo/ports/query/fragment to prevent hidden aliases
+        # that could undermine source reuse and rights audit.
         if (e.get("source_page") != page
+                or e.get("source_id") != "curated-" + key
                 or url.scheme != "https" or url.hostname != "pd.w.org"
-                or not url.path.startswith("/") or slug not in url.path
-                or not url.path.lower().endswith((".jpg", ".jpeg"))
+                or url.username is not None or url.password is not None
+                or url.port is not None or url.query or url.fragment
+                or not re.fullmatch(
+                    r"/20[0-9]{2}/(?:0[1-9]|1[0-2])/" + re.escape(slug)
+                    + r"[a-zA-Z0-9.\-]*\.(?:jpg|jpeg)", url.path
+                )
                 or e.get("provider") != "WordPress Photo Directory"
                 or e.get("license_name") != "CC0" or e.get("license_url") != CC0):
             raise CuratedPhotoError("CURATED_SOURCE_ID_URL_OR_LICENSE_INVALID")
@@ -73,6 +81,8 @@ def load_inventory(root: Path = ROOT) -> dict:
                    for k in ("title", "artist", "category", "scene_variation", "source_id")):
             raise CuratedPhotoError("CURATED_SOURCE_ATTRIBUTION_MISSING")
         if (not isinstance(e.get("topics"), list) or not e["topics"]
+                or any(not isinstance(t, str) for t in e["topics"])
+                or len(set(e["topics"])) != len(e["topics"])
                 or any(t not in topics for t in e["topics"])):
             raise CuratedPhotoError("CURATED_SOURCE_TOPIC_INVALID")
         dim = e.get("dimension")

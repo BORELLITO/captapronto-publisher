@@ -56,7 +56,11 @@ PROFESSIONAL_SCENE_PHRASES = (
     "contemporary residential", "modern architecture",
     "contemporary architecture", "modern office", "modern workplace",
     "professional meeting", "client meeting", "workplace meeting",
-    "modern apartment building",
+    "modern apartment building", "closed residential gate",
+    "real estate camera", "camera near property",
+    "residential neighborhood", "street intersection",
+    "vacant property exterior", "closed storefront",
+    "for sale sign", "property sale notice",
 )
 # Verification checkpoint: 2026-11-19 run scene-veto against real external sources.
 RURAL_TOURISM_CONTEXT = (
@@ -69,6 +73,27 @@ RURAL_TOURISM_CONTEXT = (
 # whether a photograph looks vaguely related to real estate. A generic
 # residential street is not a suitable visual for "Anotar não basta".
 TOPIC_SCENE_REQUIREMENTS = {
+    # Absence of scene evidence must veto these sensitive editorial topics.
+    # This is a conservative text-metadata filter, not visual/rights approval.
+    "primeira-observacao": (
+        "residential street", "residential facade", "building entrance",
+        "house exterior", "property exterior", "modern apartment building",
+    ),
+    "portao-fechado": (
+        "closed residential gate", "building entrance", "house exterior",
+    ),
+    "rota-ineficiente": (
+        "residential street", "residential neighborhood", "street intersection",
+    ),
+    "foto-sem-consentimento": (
+        "real estate camera", "camera near property",
+    ),
+    "sinal-sem-prova": (
+        "vacant property exterior", "closed storefront",
+    ),
+    "placa-desatualizada": (
+        "for sale sign", "property sale notice",
+    ),
     "caderno-desorganizado": (
         "office desk", "work desk", "office interior", "modern workplace",
         "office meeting", "professional meeting", "real estate office",

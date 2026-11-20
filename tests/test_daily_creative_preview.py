@@ -143,7 +143,16 @@ class CandidateTests(unittest.TestCase):
 
         result = prepare_candidate(
             root=self.root, current=NOW,
-            search=lambda _t, _b, need, _d: [source(i) for i in range(1, need + 2)],
+            # Fixture isolates multi-slide rendering from semantic discovery.
+            # Deliberately rich metadata supports each of the new scene gates;
+            # no invented real-world licensing or aesthetic approval is implied.
+            search=lambda _t, _b, need, _d: [
+                {**source(i), "title": (
+                    "Modern residential building entrance on residential street; "
+                    "real estate camera, vacant property exterior, for sale sign, "
+                    "professional office meeting and work desk"
+                )} for i in range(1, need + 2)
+            ],
             download=unique_scene,
         )
         self.assertEqual(result["status"], STATUS)

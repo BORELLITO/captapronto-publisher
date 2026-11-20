@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 
 from scripts.curated_photo_library import (
     PREVIEW_ONLY, CuratedPhotoError, PATH, audit_inventory,
-    download_pinned, load_inventory, select_pinned,
+    download_pinned, load_inventory, select_pinned, inventory_topic_coverage,
 )
 from scripts.creative_style_lock import load_style_lock
 
@@ -58,7 +58,7 @@ class CuratedPhotoTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix="cp-curation-test-")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.one = copy.deepcopy(self.data["entries"][0])
+        self.one = copy.deepcopy(next(e for e in self.data["entries"] if e["status"] == "SOURCE_SHORTLIST_NOT_APPROVED"))
 
     def persist(self, data):
         file = self.root/PATH
@@ -83,8 +83,8 @@ class CuratedPhotoTests(unittest.TestCase):
         pinned=[e for e in self.data["entries"] if e["status"]==PREVIEW_ONLY]
         pending=[e for e in self.data["entries"] if e["status"]=="SOURCE_SHORTLIST_NOT_APPROVED"]
         self.assertEqual({e["id"] for e in pinned},
-                         {"wp-54687c82e4","wp-75966e418e"})
-        self.assertEqual(len(pending),3)
+                         {"wp-2226a1fcdb","wp-54687c82e4","wp-75966e418e"})
+        self.assertEqual(len(pending),2)
         self.assertTrue(all(e["expected_download_sha256"] is None
                             for e in pending))
         self.assertTrue(all(len(e["expected_download_sha256"]) == 64
@@ -92,6 +92,34 @@ class CuratedPhotoTests(unittest.TestCase):
         self.assertEqual(len({e["scene_variation"] for e in self.data["entries"]}),5)
         self.assertTrue(all(e["license_name"]=="CC0" for e in self.data["entries"]))
         self.assertFalse(self.data["policy"]["source_page_checked"] == "SIGNED_RIGHTS_GRANT")
+
+    def test_real_byte_audit_provenance_for_third_photo(self):
+        third = self.data["entries"][0]
+        self.assertEqual(third["id"], "wp-2226a1fcdb")
+        self.assertEqual(third["status"], PREVIEW_ONLY)
+        self.assertEqual(third["expected_download_sha256"],
+                         "add89b25ae47f56df16972d9483fbca6dd3a5c3805772a6fbab0ed97b96f0e5d")
+        self.assertEqual(third["byte_audit"]["run_id"], 44613051753)
+        self.assertEqual(third["byte_audit"]["artifact_id"], 14571564419)
+        self.assertEqual(third["byte_audit"]["dhash64"], "1f8f8caec2d8feff")
+        self.assertFalse(third["byte_audit"]["independently_approved_visual"])
+        for row in self.data["entries"]:
+            if row["id"] in ("wp-11168f480a", "wp-1986a8c7c3"):
+                self.assertEqual(row["status"], "SOURCE_SHORTLIST_NOT_APPROVED")
+                self.assertEqual(row["visual_assessment"]["status"],
+                                 "ASSISTANT_DIAGNOSTIC_SHORTLIST_NOT_PINNED")
+                self.assertIsNone(row["expected_download_sha256"])
+
+    def test_scene_coverage_is_diagnostic_not_release(self):
+        coverage = inventory_topic_coverage(self.data, load_style_lock())
+        self.assertEqual(coverage["pinned_review_sources"], 3)
+        self.assertEqual(coverage["editorial_topics"], 24)
+        self.assertGreaterEqual(coverage["topics_with_at_least_one_preview_scene"], 2)
+        self.assertEqual(coverage["topics_with_six_distinct_preview_scenes"], 0)
+        self.assertEqual(coverage["publication_ready_topics"], 0)
+        self.assertFalse(coverage["can_publish"])
+        self.assertFalse(coverage["rights_independently_cleared"])
+        self.assertIn("foto-sem-consentimento", coverage["topics_missing_scene"])
 
     def test_source_page_and_image_hosts_fail_closed(self):
         for update in (
@@ -149,8 +177,9 @@ class CuratedPhotoTests(unittest.TestCase):
         returned=select_pinned(self.data, {
             "account":"@metodocaptapronto","topic_id":"caderno-desorganizado"
         },{"history":[]},lock,"2026-11-20")
-        self.assertEqual([e["curation_id"] for e in returned],["wp-54687c82e4"])
-        self.assertNotIn("wp-2226a1fcdb",
+        self.assertEqual(set(e["curation_id"] for e in returned),
+                         {"wp-54687c82e4", "wp-2226a1fcdb"})
+        self.assertNotIn("wp-11168f480a",
                          [e["curation_id"] for e in returned])
         disabled=copy.deepcopy(self.data)
         for e in disabled["entries"]:

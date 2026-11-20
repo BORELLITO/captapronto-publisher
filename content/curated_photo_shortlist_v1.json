@@ -186,6 +186,39 @@
         "sha256_observed": "0c3df9c2cef60991af0ba8b621cda9a5ba36745fd566215565511dcc5632211b",
         "reason": "Generic beige apartment facade with rooftop antennas; does not reach the newer premium editorial reference. Pixels available for audit but NOT promoted."
       }
+    },
+    {
+      "id": "wp-2664712340",
+      "source_id": "curated-wp-2664712340",
+      "title": "Copper pen lying on a notebook in focus, the rest blurry.",
+      "source_page": "https://wordpress.org/photos/photo/2664712340/",
+      "download_url": "https://pd.w.org/2023/05/2664712340852336.00132118.jpg",
+      "artist": "soycelycruz",
+      "dimension": [
+        2160,
+        2700
+      ],
+      "category": "field-notes-object",
+      "topics": [
+        "processo-sem-notas",
+        "caderno-desorganizado",
+        "preparo-documental"
+      ],
+      "scene_variation": "copper-pen-spiral-notebook-close-up",
+      "provider": "WordPress Photo Directory",
+      "license_name": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "expected_download_sha256": null,
+      "verification": "BYTES_PENDING_ACTIONS_SCOUT",
+      "status": "SOURCE_SHORTLIST_NOT_APPROVED",
+      "visual_assessment": {
+        "status": "PUBLIC_PAGE_SCENE_REVIEW_ONLY_BYTES_NOT_AUDITED",
+        "reviewed_by": "assistant_diagnostic_only",
+        "source_page_verification": "WordPress original photo page declares CC0, soycelycruz, portrait 2160x2700; verify actual downloadable bytes and third-party rights before promotion.",
+        "independent_rights_clearance": false,
+        "approved_artwork": false,
+        "publication_authorized": false
+      }
     }
   ]
 }

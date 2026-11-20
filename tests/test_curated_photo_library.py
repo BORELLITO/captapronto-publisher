@@ -76,22 +76,37 @@ class CuratedPhotoTests(unittest.TestCase):
         self.assertIn("CURATED_LIBRARY_CHECK:", proc.stdout)
         self.assertIn('"can_publish": false', proc.stdout)
 
-    def test_actual_five_official_source_pages_are_shown_only_as_candidates(self):
-        self.assertEqual(len(self.data["entries"]), 5)
+    def test_six_official_source_pages_have_three_review_pins_only(self):
+        self.assertEqual(len(self.data["entries"]), 6)
         self.assertEqual({e["provider"] for e in self.data["entries"]},
                          {"WordPress Photo Directory"})
         pinned=[e for e in self.data["entries"] if e["status"]==PREVIEW_ONLY]
         pending=[e for e in self.data["entries"] if e["status"]=="SOURCE_SHORTLIST_NOT_APPROVED"]
         self.assertEqual({e["id"] for e in pinned},
                          {"wp-2226a1fcdb","wp-54687c82e4","wp-75966e418e"})
-        self.assertEqual(len(pending),2)
+        self.assertEqual(len(pending),3)
         self.assertTrue(all(e["expected_download_sha256"] is None
                             for e in pending))
         self.assertTrue(all(len(e["expected_download_sha256"]) == 64
                             for e in pinned))
-        self.assertEqual(len({e["scene_variation"] for e in self.data["entries"]}),5)
+        self.assertEqual(len({e["scene_variation"] for e in self.data["entries"]}),6)
         self.assertTrue(all(e["license_name"]=="CC0" for e in self.data["entries"]))
         self.assertFalse(self.data["policy"]["source_page_checked"] == "SIGNED_RIGHTS_GRANT")
+
+    def test_notebook_source_is_public_page_only_and_cannot_be_selected(self):
+        source = next(e for e in self.data["entries"] if e["id"] == "wp-2664712340")
+        self.assertEqual(source["dimension"], [2160, 2700])
+        self.assertEqual(source["artist"], "soycelycruz")
+        self.assertEqual(source["source_page"],
+                         "https://wordpress.org/photos/photo/2664712340/")
+        self.assertEqual(source["status"], "SOURCE_SHORTLIST_NOT_APPROVED")
+        self.assertIsNone(source["expected_download_sha256"])
+        self.assertFalse(source["visual_assessment"]["approved_artwork"])
+        selected = select_pinned(
+            self.data, {"account": "@metodocaptapronto", "topic_id": "processo-sem-notas"},
+            {"history": []}, load_style_lock(), "2026-11-21",
+        )
+        self.assertNotIn("wp-2664712340", [e["curation_id"] for e in selected])
 
     def test_real_byte_audit_provenance_for_third_photo(self):
         third = self.data["entries"][0]

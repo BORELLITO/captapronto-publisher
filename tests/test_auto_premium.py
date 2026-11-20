@@ -128,6 +128,48 @@ class AutomatedPremiumTests(unittest.TestCase):
         self.assertLess(len(caption), 2200)
         self.assertEqual(caption.count("#"), 2)
 
+    def test_real_notebook_source_credit_has_whole_author_url_and_license(self):
+        # Real 21-Nov preview previously exposed a 42-char cut:
+        # "Copper pen lying on a notebook in focus, t".
+        brief = {
+            "topic_id": "processo-sem-notas",
+            "hook_draft": "Memória não é método",
+            "factual_boundary": "Uma nota objetiva permite retomar o contato com contexto",
+        }
+        source = {
+            "title": "Copper pen lying on a notebook in focus, the rest blurry.",
+            "artist": "soycelycruz",
+            "license_name": "CC0",
+            "provider": "WordPress Photo Directory",
+            "source_page": "https://wordpress.org/photos/photo/2664712340/",
+            "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        }
+        caption = create_caption(brief, [source])
+        self.assertIn(
+            "soycelycruz (CC0) — https://wordpress.org/photos/photo/2664712340/ "
+            "| https://creativecommons.org/publicdomain/zero/1.0/", caption
+        )
+        self.assertNotIn("in focus, t —", caption)
+        self.assertNotIn("Copper pen lying", caption)
+        self.assertIn("Fotografia ilustrativa, recortada e editada", caption)
+        self.assertNotIn("Fotografias ilustrativas", caption)
+        self.assertEqual(len(caption.split("\\n\\n")), 5)
+        self.assertLess(len(caption), 2051)
+
+    def test_multi_source_caption_has_plural_photo_note_without_chopped_title(self):
+        brief = simple_brief("2026-11-19", 49, "CAROUSEL")
+        source = fake_source(1)
+        source["title"] = "A very long image description that should never be cut midword"
+        sources = [{**source, "artist": f"Attribution Holder {n}",
+                    "source_page": f"https://wordpress.org/photos/photo/123456789{n}/"}
+                   for n in range(2)]
+        caption = create_caption(brief, sources)
+        self.assertIn("Fotografias ilustrativas, recortadas e editadas", caption)
+        self.assertNotIn("description that should", caption)
+        self.assertIn("Attribution Holder 0", caption)
+        self.assertIn("Attribution Holder 1", caption)
+        self.assertEqual(len(caption.split("\\n\\n")), 5)
+
     def test_question_caption_keeps_question_without_double_punctuation(self):
         from scripts.editorial_brief import ANGLES
         item = next(a for a in ANGLES if a[0] == "preparo-documental")

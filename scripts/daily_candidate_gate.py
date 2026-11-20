@@ -88,7 +88,9 @@ def decide(fetch_rows, now: datetime | None = None) -> tuple[bool, str]:
     return True, f"NOT_YET_PREPARED_{today.isoformat()}"
 
 
-def _fetch_index(token: str, repository: str, requester=_request) -> list:
+def _fetch_index(token: str, repository: str, requester=None) -> list:
+    # Resolved at call time so tests (and only tests) can substitute the transport.
+    requester = requester or _request
     rows: list = []
     base = f"https://api.github.com/repos/{repository}/actions/artifacts"
     for page in range(1, MAX_PAGES + 1):

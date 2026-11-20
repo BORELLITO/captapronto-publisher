@@ -78,6 +78,7 @@ def load_inventory(root: Path = ROOT) -> dict:
                    for k in ("title", "artist", "category", "scene_variation", "source_id")):
             raise CuratedPhotoError("CURATED_SOURCE_ATTRIBUTION_MISSING")
         if (not isinstance(e.get("topics"), list) or not e["topics"]
+                or any(not isinstance(t, str) for t in e["topics"])
                 or len(set(e["topics"])) != len(e["topics"])
                 or any(t not in topics for t in e["topics"])):
             raise CuratedPhotoError("CURATED_SOURCE_TOPIC_INVALID")

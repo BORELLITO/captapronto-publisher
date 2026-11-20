@@ -155,20 +155,27 @@
       }
     },
     "curated_library": {
-      "phase": "TWO_SHA_PINNED_SCENE_CANDIDATES_FOR_PREVIEW_ONLY",
+      "phase": "THREE_SHA_PINNED_REVIEW_ONLY_CANDIDATES_WITH_SCENE_CAPACITY_DIAGNOSTIC",
       "catalog": "content/curated_photo_shortlist_v1.json",
       "module": "scripts/curated_photo_library.py",
       "out": "reports/daily_creative_preview/library_scout/",
       "release": "NO_META_NO_APPROVAL_NO_HMAC",
       "selection_requires_sha256_pin": true,
-      "verified_source_count": 2,
+      "verified_source_count": 3,
       "audit_run_id": 44613051753,
       "no_independent_art_review": true,
       "preferred_over_dynamic_discovery_only_for_matching_topic": true,
       "fallback_on_corrupt_bytes": false,
       "topic_planning": "UNUSED_PINNED_SCENE_FIRST_FOR_IMAGE",
       "no_random_replacement_when_pinned_topics_exhausted": true,
-      "no_auto_approval_from_topic_match": true
+      "no_auto_approval_from_topic_match": true,
+      "audit_artifact_id": 14571564419,
+      "source_pages_verified_from_provider": true,
+      "independent_rights_clearance": false,
+      "human_approved_visuals": 0,
+      "six_slide_carousel_with_distinct_photo_sources_ready": false,
+      "diagnostic": "python scripts/curated_photo_library.py --check",
+      "preview_only_no_meta": true
     }
   }
 }

@@ -47,6 +47,20 @@ class PublisherError(RuntimeError):
     pass
 
 
+def assert_authoritative_state_present() -> None:
+    """No Meta write if a fresh runner silently lost the authoritative ledger.
+
+    An empty valid inflight file is different from a missing file. A crash
+    after media_publish must not become a blank default on another executor.
+    """
+    for path, code in (
+        (STATE_PATH, "PUBLISHED_LEDGER_MISSING"),
+        (INFLIGHT_PATH, "INFLIGHT_RECOVERY_MISSING"),
+    ):
+        if not path.is_file():
+            raise PublisherError("PUBLISH_HOLD: " + code)
+
+
 def load_json(path: Path, default: Any) -> Any:
     if not path.exists():
         return default
@@ -503,8 +517,10 @@ def verify_public_permalink(remote_id: str, username: str) -> dict[str, Any]:
             provider_user = str(data.get('username') or '').lstrip('@').strip().lower()
             if provider_id != remote_id:
                 raise PublisherError('Readback retornou mídia diferente do ID publicado.')
-            if provider_user and provider_user != username:
-                raise PublisherError('Readback pertence a outro Instagram; publicação não confirmada.')
+            if provider_user != str(username).lstrip('@').strip().lower():
+                raise PublisherError('Readback sem username exato da conta vinculada; publicação não confirmada.')
+            if parse_time(str(data.get('timestamp') or '')) is None:
+                raise PublisherError('Readback sem timestamp remoto verificável; publicação não confirmada.')
             if not (public_url.startswith('https://www.instagram.com/p/')
                     or public_url.startswith('https://www.instagram.com/reel/')
                     or public_url.startswith('https://www.instagram.com/tv/')):
@@ -525,7 +541,16 @@ def finalize_verified_publication(
     post_id = str(post['id'])
     remote_id = str(data['id'])
     public_url = str(data['permalink'])
-    published_at = str(data.get('timestamp') or datetime.now(timezone.utc).isoformat())
+    published_at = str(data.get('timestamp') or '')
+    if (str(data.get('username') or '').lstrip('@').strip().lower()
+            != str(username).lstrip('@').strip().lower()
+            or parse_time(published_at) is None):
+        raise PublisherError('REMOTE_RECEIPT_INCOMPLETE: não gravar recibo sem username e timestamp Meta.')
+    if (not remote_id or str(data.get('permalink') or '') != public_url
+            or not public_url.startswith(('https://www.instagram.com/p/',
+                                          'https://www.instagram.com/reel/',
+                                          'https://www.instagram.com/tv/'))):
+        raise PublisherError('REMOTE_RECEIPT_INVALID: mídia sem permalink público rastreável.')
     state['published'][post_id] = {
         'remote_id': remote_id,
         'published_at': published_at,
@@ -588,11 +613,17 @@ def main() -> int:
             print('REFRESH_ONLY: publicação remota deliberadamente desativada nesta execução.')
             return 0
         lock = acquire_lock()
+        if not DRY_RUN:
+            assert_authoritative_state_present()
         queue = load_json(QUEUE_PATH, {'posts': []})
         state = load_json(STATE_PATH, {'published': {}})
         state.setdefault('published', {})
         inflight_state = load_json(INFLIGHT_PATH, {'inflight': {}})
-        inflight = inflight_state.setdefault('inflight', {})
+        if not isinstance(inflight_state, dict) or not isinstance(inflight_state.get('inflight'), dict):
+            raise PublisherError('PUBLISH_HOLD: INFLIGHT_SCHEMA_INVALID — nunca assumir ausência de POST.')
+        if not isinstance(state, dict) or not isinstance(state.get('published'), dict):
+            raise PublisherError('PUBLISH_HOLD: LEDGER_SCHEMA_INVALID.')
+        inflight = inflight_state['inflight']
         assets = approved_assets()
         media_registry = approved_media_registry()
         validate_queue(queue, assets, media_registry, set(state.get('published', {})))

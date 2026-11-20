@@ -207,6 +207,7 @@ class PipelineInvariants(TestCase):
                               "layout_id": "material-macro",
                               "visual_fingerprint": "approved-art-sha256:test"}}
         proof = {"id": "180000000000", "permalink": "https://www.instagram.com/p/mock/",
+                 "username": "metodocaptapronto",
                  "timestamp": "2026-11-19T19:00:42-03:00"}
         saved = []
         def load_fixture(path, default):

@@ -229,8 +229,16 @@ class StyleLockTests(unittest.TestCase):
                 self.assertEqual(q["text_metrics"][0]["font_family"],"serif")
                 # Mobile contrast is a renderer obligation, not aesthetic approval.
                 self.assertGreaterEqual(q["text_metrics"][1]["contrast_stroke_px"],4)
-                self.assertGreaterEqual(q["footer_metrics"]["font_px"],56)
-                self.assertGreaterEqual(q["footer_metrics"]["contrast_stroke_px"],3)
+                # Mobile-first IMAGE footer is a two-line optical group,
+                # fully legible at 360px with no dominant dark outline.
+                footer = q["footer_metrics"]
+                self.assertEqual(footer["layout"], "TWO_LINE_MOBILE_FIRST_IMAGE_ONLY")
+                self.assertGreaterEqual(footer["font_px"] / 6, 12)
+                self.assertGreaterEqual(footer["note_font_px"] / 6, 10)
+                self.assertGreaterEqual(footer["official_avatar_icon_px"] / 6, 16)
+                self.assertEqual(footer["contrast_stroke_px"], 1)
+                self.assertLess(footer["brand_y"], footer["note_y"])
+                self.assertEqual(footer["logo_source"], "OFFICIAL_AVATAR")
                 self.assertIs(q["release_approved"],False)
                 self.assertTrue(Path(outputs[0]["path"]).exists())
                 with Image.open(outputs[0]["path"]) as render:
@@ -279,8 +287,11 @@ class StyleLockTests(unittest.TestCase):
                 self.assertGreaterEqual(d["text_metrics"][1]["font_px"], 110)
                 self.assertEqual(d["art_direction"]["overlay"],
                                  "SMOOTH_LOCAL_PETROL_VIGNETTE")
-                self.assertEqual(d["footer_metrics"]["official_avatar_icon_px"], 76)
-                self.assertGreaterEqual(d["footer_metrics"]["font_px"], 58)
+                self.assertEqual(d["footer_metrics"]["official_avatar_icon_px"], 100)
+                self.assertEqual(d["footer_metrics"]["font_px"], 76)
+                self.assertEqual(d["footer_metrics"]["note_font_px"], 64)
+                self.assertEqual(d["footer_metrics"]["contrast_stroke_px"], 1)
+                self.assertEqual(d["footer_metrics"]["layout"], "TWO_LINE_MOBILE_FIRST_IMAGE_ONLY")
                 self.assertFalse(d["art_direction"]["publication_approved"])
                 self.assertFalse(d["release_approved"])
                 self.assertFalse(d["pixel_audit"]["aesthetic_approved"])
@@ -311,6 +322,13 @@ class StyleLockTests(unittest.TestCase):
                 self.assertEqual(len(frames),6)
                 self.assertEqual([x["source_photo_index"] for x in checks],list(range(6)))
                 self.assertTrue(all(x["full_bleed_photo"] for x in checks))
+                # Approved 18-Nov carousel reference layout must not drift.
+                self.assertTrue(all(q["footer_metrics"]["layout"] == "LEGACY_SINGLE_ROW_CAROUSEL"
+                                    and q["footer_metrics"]["font_px"] == 58
+                                    and q["footer_metrics"]["note_font_px"] == 52
+                                    and q["footer_metrics"]["contrast_stroke_px"] == 3
+                                    and q["footer_metrics"]["official_avatar_icon_px"] == 76
+                                    for q in checks))
                 self.assertEqual(len({x["git_blob_sha"] for x in frames}),6)
             with self.assertRaisesRegex(StyleLockError,"distinct"):
                 render_style_locked_preview(sample_brief(typ="CAROUSEL"),pics[:3],Path(temp),lock=lock)

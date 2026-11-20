@@ -486,28 +486,66 @@ def render_style_locked_preview(
                                radius=5, fill=ORANGE)
         body_y = accent_y + 75
         support_meta = _draw_support(draw, frame["body"], x, body_y, width)
-        # The small CP icon comes from the ORIGINAL approved avatar asset.
-        # Never regenerate a brand icon from a model or use a slide counter.
+        # The CP icon always comes from the approved canonical avatar asset.
+        # Improve ONLY the held IMAGE footer; preserve CAROUSEL visual geometry.
         from carousel_renderer import _official_brand_icon
-        icon = _official_brand_icon().resize((76, 76), Image.Resampling.LANCZOS)
         footer = "CAPTAPRONTO"
         note = "E-book para captadores imobiliários"
-        brand_font = _sans(58)
-        note_font = _sans(52)
-        footer_y = 2498
         icon_x = 160
-        canvas.paste(icon, (icon_x, footer_y - 4), icon)
-        icon.close()
-        word_x = icon_x + 95
-        draw.text((word_x, footer_y), footer, font=brand_font, fill=OFFWHITE,
-                  stroke_width=3, stroke_fill=(8, 14, 15))
-        dot_x = word_x + draw.textlength(footer, font=brand_font) + 25
-        draw.ellipse((dot_x, footer_y + 24, dot_x + 16, footer_y + 40), fill=ORANGE)
-        note_x = dot_x + 39
-        if note_x + draw.textlength(note, font=note_font) >= W - 155:
-            raise StyleLockError("Brand footer too wide for approved safe area.")
-        draw.text((note_x, footer_y + 3), note, font=note_font, fill=OFFWHITE,
-                  stroke_width=3, stroke_fill=(8, 14, 15))
+        if typ == "IMAGE":
+            # At 360px mobile: 100px icon -> 16.7px; brand 76px -> 12.7px;
+            # note 64px -> 10.7px. Two optical lines, no heavy black outline.
+            icon_px, brand_px, note_px, stroke_px = 100, 76, 64, 1
+            footer_y, note_y = 2418, 2502
+            word_x = icon_x + icon_px + 24
+            brand_font, note_font = _sans(brand_px), _sans(note_px)
+            if (draw.textbbox((word_x, footer_y), footer, font=brand_font)[2] >= W-155
+                    or draw.textbbox((word_x, note_y), note, font=note_font)[2] >= W-155
+                    or draw.textbbox((word_x, note_y), note, font=note_font)[3] >= H-120):
+                raise StyleLockError("Mobile-first brand footer exceeds approved safe area.")
+            icon = _official_brand_icon().resize(
+                (icon_px, icon_px), Image.Resampling.LANCZOS
+            )
+            canvas.paste(icon, (icon_x, footer_y + 22), icon)
+            icon.close()
+            draw.text((word_x, footer_y), footer, font=brand_font, fill=OFFWHITE,
+                      stroke_width=stroke_px, stroke_fill=(8, 14, 15))
+            dot_x = word_x + draw.textlength(footer, font=brand_font) + 24
+            draw.ellipse((dot_x, footer_y + 31, dot_x + 16, footer_y + 47),
+                         fill=ORANGE)
+            draw.text((word_x, note_y), note, font=note_font, fill=OFFWHITE,
+                      stroke_width=stroke_px, stroke_fill=(8, 14, 15))
+            footer_meta = {
+                "layout": "TWO_LINE_MOBILE_FIRST_IMAGE_ONLY",
+                "font_px": brand_px, "note_font_px": note_px,
+                "contrast_stroke_px": stroke_px, "official_avatar_icon_px": icon_px,
+                "brand_y": footer_y, "note_y": note_y, "logo_source": "OFFICIAL_AVATAR",
+                "reference_only": True,
+            }
+        else:
+            # Avoid changing the carousel's approved-reference composition.
+            icon = _official_brand_icon().resize((76, 76), Image.Resampling.LANCZOS)
+            brand_font, note_font = _sans(58), _sans(52)
+            footer_y = 2498
+            canvas.paste(icon, (icon_x, footer_y - 4), icon)
+            icon.close()
+            word_x = icon_x + 95
+            draw.text((word_x, footer_y), footer, font=brand_font, fill=OFFWHITE,
+                      stroke_width=3, stroke_fill=(8, 14, 15))
+            dot_x = word_x + draw.textlength(footer, font=brand_font) + 25
+            draw.ellipse((dot_x, footer_y + 24, dot_x + 16, footer_y + 40),
+                         fill=ORANGE)
+            note_x = dot_x + 39
+            if note_x + draw.textlength(note, font=note_font) >= W - 155:
+                raise StyleLockError("Brand footer too wide for approved safe area.")
+            draw.text((note_x, footer_y + 3), note, font=note_font, fill=OFFWHITE,
+                      stroke_width=3, stroke_fill=(8, 14, 15))
+            footer_meta = {
+                "layout": "LEGACY_SINGLE_ROW_CAROUSEL",
+                "font_px": 58, "note_font_px": 52,
+                "contrast_stroke_px": 3, "official_avatar_icon_px": 76,
+                "logo_source": "OFFICIAL_AVATAR", "reference_only": True,
+            }
         path = out / f"slide_{i:02d}.jpg"
         canvas.save(path, format="JPEG", quality=92, subsampling=0, optimize=True)
         canvas.close()
@@ -530,10 +568,7 @@ def render_style_locked_preview(
             "release_approved": False,
             "pixel_audit": pixel_audit,
             "text_metrics": [title_meta, support_meta],
-            "footer_metrics": {
-                "font_px": 58, "note_font_px": 52,
-                "contrast_stroke_px": 3, "official_avatar_icon_px": 76,
-            },
+            "footer_metrics": footer_meta,
             "art_direction": {
                 "reference": "USER_APPROVED_2026_11_19_REFINED_DIRECTION_ONLY",
                 "overlay": "SMOOTH_LOCAL_PETROL_VIGNETTE",

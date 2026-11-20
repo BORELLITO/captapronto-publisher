@@ -91,11 +91,6 @@ class ProfileCtaProbeTests(unittest.TestCase):
             with self.subTest(website=website):
                 fetch, calls = api_fixture(website=website)
                 result = probe(fetch=fetch, expected_pin=EXPECTED_PIN)
-                if website == "https://127.0.0.1/app":
-                    # IP literals are routable strings but should not be
-                    # presented as verified public link-in-bio destinations.
-                    self.assertFalse(result["caption_link_in_bio_claim_cleared"])
-                    continue
                 self.assertEqual(result["status"], "CTA_PROFILE_UNVERIFIED")
                 self.assertFalse(result["website_present"])
                 self.assertFalse(result["caption_link_in_bio_claim_cleared"])

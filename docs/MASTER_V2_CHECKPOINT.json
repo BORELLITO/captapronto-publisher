@@ -3,7 +3,7 @@
   "project_id": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
   "account": "@metodocaptapronto",
   "motor_id": "captapronto-one-engine-v1",
-  "timestamp_iso_tz": "2026-11-20T07:50:00-03:00",
+  "timestamp_iso_tz": "2026-11-20T08:37:55-03:00",
   "source_snapshot": {
     "prompt_original": "docs/PROMPT_MASTER_V2_ORIGINAL.txt",
     "observed_main_before_hold": "6ce39fc426cdfa6f480263210fe59ae3e51bf962",
@@ -34,7 +34,11 @@
     "latest_review_tool": "scripts/held_candidate_review.py",
     "previous_held_candidate_artifact_id": "14618903628",
     "previous_held_candidate_master_sha256": "e8d4d7122222b13d4845ca6f53f6bf091943401387f572f38406e64f7c6321e6",
-    "latest_image_footer_variant": "TWO_LINE_MOBILE_FIRST_IMAGE_ONLY"
+    "latest_image_footer_variant": "TWO_LINE_MOBILE_FIRST_IMAGE_ONLY",
+    "last_source_rights_audit": "docs/ARTE_2026-11-21_ORIGEM_DIREITOS_CTA_AUDIT.md",
+    "last_profile_cta_probe_run_id": "44729093817",
+    "last_profile_cta_artifact_id": "14624653568",
+    "last_profile_cta_zip_sha256": "6f8bee8ca5429c310067ba04d8c6e5d1acfb5a60f3c4f6cc6c494574cad5f87d"
   },
   "repository": {
     "full_name": "BORELLITO/captapronto-publisher",
@@ -43,10 +47,10 @@
     "working_branch": "main",
     "pr": 61,
     "head_at_checkpoint": "4258c7ebdc0af014bf99770aee3ce05a64f2f35f",
-    "runtime_change_sha": "7b0ede46b978af000f8284b806bf1fa946bbe818",
-    "latest_pr": 68
+    "runtime_change_sha": "c0052126db6eb3e3acd8edc710a4ff7b8e4802f9",
+    "latest_pr": 69
   },
-  "current_phase": "HELD_21NOV_IMAGE_FOOTER_V2_RENDERED_HASH_VERIFIED_AWAITING_HUMAN_REVIEW",
+  "current_phase": "HELD_21NOV_IMAGE_CC0_CONFIRMED_PROFILE_SITE_PRESENT_PRODUCT_AND_HUMAN_REVIEW_PENDING",
   "last_verified_output": {
     "post_id": "captapronto-2026-11-18-001",
     "remote_id": "18155161003555138",
@@ -68,7 +72,17 @@
     "next_held_image_rights": "PENDING_INDEPENDENT_REVIEW",
     "next_held_image_visual": "ASSISTANT_QA_FOOTER_V2_MOBILE_READABLE_NOT_HUMAN_APPROVED",
     "next_held_image_release_authorized": false,
-    "upper_85pct_original_and_mobile_pixels_identical_to_v1": true
+    "upper_85pct_original_and_mobile_pixels_identical_to_v1": true,
+    "latest_source_official_cc0_claim_verified": true,
+    "latest_image_personality_rights_independently_cleared": false,
+    "latest_image_visual_human_approved": false,
+    "ig_profile_website_present": true,
+    "ig_profile_website_host": "pay.kiwify.com.br",
+    "ig_profile_numeric_target_verified": true,
+    "ebook_destination_verified": false,
+    "ebook_landing_reachable_verified": false,
+    "caption_link_in_bio_claim_cleared": false,
+    "cta_probe_status": "PROFILE_WEBSITE_PRESENT_TARGET_NOT_VERIFIED"
   },
   "approved_artifacts_sha": {
     "batch_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
@@ -146,7 +160,8 @@
     "Checkpoint now distinguishes remotely reconciled 18/11 historical post from visually unapproved next draft and unreconciled earlier ledger entries.",
     "PR63-66 MERGED: SHA-pinned CC0-declared real notebook in notes topics for review only, stricter semantic gate, anti-reuse, safe same-date revision, professional credit, no Meta writes.",
     "PR67 MERGED: read-only SHA-bound offline review packet for 21-Nov held IMAGE; no rights or aesthetic approval is implied.",
-    "PR68 MERGED: IMAGE-only footer legibility improvement, CAROUSEL unchanged; 278 CI tests, real same-date held preview hashed; no Meta writes or release."
+    "PR68 MERGED: IMAGE-only footer legibility improvement, CAROUSEL unchanged; 278 CI tests, real same-date held preview hashed; no Meta writes or release.",
+    "PR69 MERGED: official WP 2664712340 source CC0 and CC0 legal limits audited; real Meta profile GET found website host pay.kiwify.com.br; no product/link destination clearance, no release."
   ],
   "tests_with_evidence": [
     {
@@ -388,6 +403,27 @@
       "caption_unchanged": true,
       "source_ids_unchanged": true,
       "pixels_above_85pct_identical": true
+    },
+    {
+      "run_id": "44728560338",
+      "type": "pull_request",
+      "head": "faa5ef346431436d8d2cf6b1179bb5fcde246f81",
+      "result": "success",
+      "unit_tests": 284,
+      "publication": "SKIPPED",
+      "scope": "read-only exact account/profile website check, IP/local/private URL rejection, no release assertions"
+    },
+    {
+      "run_id": "44729093817",
+      "type": "push",
+      "head": "c0052126db6eb3e3acd8edc710a4ff7b8e4802f9",
+      "result": "success",
+      "unit_tests": 284,
+      "production_publisher": "NO_APPROVED_BATCH_NO_POST",
+      "real_meta_profile_get": "PROFILE_WEBSITE_PRESENT_TARGET_NOT_VERIFIED",
+      "observed_website_host": "pay.kiwify.com.br",
+      "artifact_id": "14624653568",
+      "rights_provenance": "WORDPRESS_OFFICIAL_CC0_DECLARED_NOT_INDEPENDENT_RIGHTS_CLEARANCE"
     }
   ],
   "external_effects_confirmed": {
@@ -414,7 +450,7 @@
     "meta_numeric_id_source": "GitHub Actions main push #44667467260 2026-11-20T03:24Z: identity_only GET, @metodocaptapronto, 17841428090324231; not a media permalink GET",
     "meta_numeric_id_secret": false
   },
-  "next_single_action": "Present 21-Nov IMAGE footer V2 exact 2160x2700/360x450 JPEG and unchanged caption for a genuinely independent human visual/right clearance decision; until explicit approval of these exact hashes, remain PUBLISH_HOLD and do not publish.",
+  "next_single_action": "Review exact 21-Nov IMAGE V2 and unchanged caption with a human; before final posting validate the full bio Kiwify destination actually opens the CAPTAPRONTO ebook. The Meta website host is present but product destination remains UNKNOWN. No POST, PUBLISH_HOLD.",
   "policy": {
     "automatic_release_state": "PUBLISH_HOLD",
     "manual_historical_approval_preserved": true,

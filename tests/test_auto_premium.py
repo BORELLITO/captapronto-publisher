@@ -153,7 +153,7 @@ class AutomatedPremiumTests(unittest.TestCase):
         self.assertNotIn("Copper pen lying", caption)
         self.assertIn("Fotografia ilustrativa, recortada e editada", caption)
         self.assertNotIn("Fotografias ilustrativas", caption)
-        self.assertEqual(len(caption.split("\\n\\n")), 5)
+        self.assertEqual(len(caption.split("\n\n")), 5)
         self.assertLess(len(caption), 2051)
 
     def test_multi_source_caption_has_plural_photo_note_without_chopped_title(self):
@@ -168,7 +168,7 @@ class AutomatedPremiumTests(unittest.TestCase):
         self.assertNotIn("description that should", caption)
         self.assertIn("Attribution Holder 0", caption)
         self.assertIn("Attribution Holder 1", caption)
-        self.assertEqual(len(caption.split("\\n\\n")), 5)
+        self.assertEqual(len(caption.split("\n\n")), 5)
 
     def test_question_caption_keeps_question_without_double_punctuation(self):
         from scripts.editorial_brief import ANGLES

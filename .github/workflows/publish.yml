@@ -324,6 +324,19 @@ jobs:
           path: reports/meta_remote_receipt_2026-11-18.json
           retention-days: 30
           if-no-files-found: warn
+      - name: Verificar link público do perfil sem alterar a Meta (somente GET)
+        if: github.event_name == 'push'
+        # Presença de website não é validação da página do e-book nem aprovação.
+        continue-on-error: true
+        run: python scripts/meta_profile_cta_probe.py
+      - name: Arquivar diagnóstico privado de CTA da bio
+        if: github.event_name == 'push' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-profile-cta-readonly-${{ github.run_id }}
+          path: reports/meta_profile_cta_2026-11-20.json
+          retention-days: 30
+          if-no-files-found: warn
       - name: Pesquisar e selecionar horário diário
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true')
         run: |

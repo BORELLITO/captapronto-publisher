@@ -172,6 +172,43 @@ class CuratedPhotoTests(unittest.TestCase):
                 with self.assertRaises(CuratedPhotoError):
                     load_inventory(self.root)
 
+    def test_photo_id_and_download_url_are_canonical_fail_closed(self):
+        base = self.data["entries"][0]
+        invalid = [
+            {"source_id": "curated-wp-0000000000"},
+            {"source_id": base["source_id"].replace("curated-", "")},
+            {"download_url": base["download_url"] + "?download=original"},
+            {"download_url": base["download_url"] + "#new-photo"},
+            {"download_url": base["download_url"].replace(
+                "https://pd.w.org/", "https://attacker@pd.w.org/")},
+            {"download_url": base["download_url"].replace(
+                "https://pd.w.org/", "https://pd.w.org:8443/")},
+            {"download_url": base["download_url"].replace(
+                "/2026/06/", "/2026/13/")},
+            {"download_url": base["download_url"].replace(
+                base["id"][3:], "aaaaaaaaaa")},
+        ]
+        for mutation in invalid:
+            with self.subTest(mutation=mutation):
+                doc = copy.deepcopy(self.data)
+                doc["entries"][0].update(mutation)
+                self.persist(doc)
+                with self.assertRaises(CuratedPhotoError):
+                    load_inventory(self.root)
+
+    def test_duplicate_or_malformed_topic_never_enters_catalog(self):
+        for bad_topics in (
+            ["caderno-desorganizado", "caderno-desorganizado"],
+            [["caderno-desorganizado"]],
+            ["wrong-project"],
+        ):
+            with self.subTest(bad_topics=bad_topics):
+                doc = copy.deepcopy(self.data)
+                doc["entries"][0]["topics"] = bad_topics
+                self.persist(doc)
+                with self.assertRaises(CuratedPhotoError):
+                    load_inventory(self.root)
+
     def test_shortlisted_unpinned_source_cannot_get_selected(self):
         lock=load_style_lock()
         returned=select_pinned(self.data, {

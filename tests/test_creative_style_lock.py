@@ -128,6 +128,31 @@ class StyleLockTests(unittest.TestCase):
         self.assertTrue(all(r["status"]=="ASSISTANT_VISUAL_DIAGNOSTIC_ONLY"
                             for r in lock["diagnostic_source_quarantine"]))
 
+    def test_sensitive_topics_require_contextual_scene_not_generic_building(self):
+        lock = load_style_lock()
+        checks = [
+            ("foto-sem-consentimento", "Modern apartment building exterior", False),
+            ("foto-sem-consentimento", "Camera near property with architectural detail", True),
+            ("rota-ineficiente", "Modern office meeting", False),
+            ("rota-ineficiente", "Residential street in a modern neighborhood", True),
+            ("placa-desatualizada", "Modern residential facade", False),
+            ("placa-desatualizada", "For sale sign near an apartment building", True),
+            ("primeira-observacao", "Modern apartment building with balconies", True),
+            ("portao-fechado", "Professional office meeting", False),
+            ("portao-fechado", "Building entrance in a modern residential property", True),
+            ("sinal-sem-prova", "Modern apartment building with balconies", False),
+            ("sinal-sem-prova", "Vacant property exterior of a modern building", True),
+        ]
+        for i, (topic, title, eligible) in enumerate(checks, 101):
+            with self.subTest(topic=topic, title=title):
+                found = eligible_sources(
+                    [src(i, title=title)], {"history": []}, lock,
+                    brief={"topic_id": topic},
+                )
+                self.assertEqual(bool(found), eligible)
+        self.assertTrue(all(row.get("status") != "HUMAN_APPROVED"
+                            for row in lock["diagnostic_source_quarantine"]))
+
     def test_source_renaming_does_not_bypass_visual_repeat(self):
         im=scene(1)
         with self.assertRaisesRegex(StyleLockError,"Visually repeated"):

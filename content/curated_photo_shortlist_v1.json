@@ -16,8 +16,8 @@
     "alternate_images_and_backgrounds_no_reuse": true,
     "no_publication_or_hmac": true,
     "verified_shortlist_is_not_final_visual_approval": true,
-    "latest_verified_artifact_run_id": 44613051753,
-    "latest_verified_artifact_id": 14571564419,
+    "latest_verified_artifact_run_id": 44711707816,
+    "latest_verified_artifact_id": 14616713546,
     "pinned_visuals_are_preview_only": true,
     "not_enough_distinct_scenes_for_six_slide_carousel": true
   },
@@ -201,23 +201,28 @@
       "category": "field-notes-object",
       "topics": [
         "processo-sem-notas",
-        "caderno-desorganizado",
-        "preparo-documental"
+        "caderno-desorganizado"
       ],
       "scene_variation": "copper-pen-spiral-notebook-close-up",
       "provider": "WordPress Photo Directory",
       "license_name": "CC0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "expected_download_sha256": null,
-      "verification": "BYTES_PENDING_ACTIONS_SCOUT",
-      "status": "SOURCE_SHORTLIST_NOT_APPROVED",
-      "visual_assessment": {
-        "status": "PUBLIC_PAGE_SCENE_REVIEW_ONLY_BYTES_NOT_AUDITED",
+      "expected_download_sha256": "a4be8281687aaac1b0e3d65d1ddb75e5875c43059cf1ac88121706bb80ed056a",
+      "verification": "BYTES_VERIFIED_AND_VISUALLY_SHORTLISTED",
+      "status": "PINNED_SOURCE_FOR_REVIEW_ONLY",
+      "byte_audit": {
+        "run_id": 44711707816,
+        "artifact_id": 14616713546,
+        "dhash64": "b2b6d47c313f0707",
+        "original_geometry": [
+          2160,
+          2700
+        ],
+        "raw_sha256": "a4be8281687aaac1b0e3d65d1ddb75e5875c43059cf1ac88121706bb80ed056a",
         "reviewed_by": "assistant_diagnostic_only",
-        "source_page_verification": "WordPress original photo page declares CC0, soycelycruz, portrait 2160x2700; verify actual downloadable bytes and third-party rights before promotion.",
+        "independently_approved_visual": false,
         "independent_rights_clearance": false,
-        "approved_artwork": false,
-        "publication_authorized": false
+        "reason": "Real photograph of copper pen resting on spiral-bound notebook, dark blurred upper field suitable for premium headline, observed in the actual 360x450 preview. WordPress page declares CC0; no model/personally identifying content obvious in pixels, but rights/visual/art/caption release require independent review."
       }
     }
   ]

@@ -153,6 +153,29 @@ class StyleLockTests(unittest.TestCase):
         self.assertTrue(all(row.get("status") != "HUMAN_APPROVED"
                             for row in lock["diagnostic_source_quarantine"]))
 
+    def test_real_first_scout_rejection_is_assistant_diagnostic_only(self):
+        lock = load_style_lock()
+        page = "https://wordpress.org/photos/photo/1466205ba9/"
+        self.assertIn(page, lock["_blocked_pages"])
+        record = next(x for x in lock["diagnostic_source_quarantine"]
+                      if x["source_page"] == page)
+        self.assertEqual(record["status"], "ASSISTANT_VISUAL_DIAGNOSTIC_ONLY")
+        self.assertEqual(record["publication"], "NOT_PUBLISHED")
+        self.assertEqual(record["reference_use"],
+                         "DIAGNOSTIC_QUARANTINE_NOT_USER_LABEL")
+        self.assertEqual(record["audit_run_id"], 44660896126)
+        self.assertEqual(record["original_sha256"],
+                         "2be0a7fe9ed38a9a8feb495b8799b3e870c7c1a9941827a07c905c368261f40f")
+        copied = {**src(200, title="Modern residential street of houses"),
+                  "source_page": page, "id": "renamed-external-photo"}
+        self.assertEqual(
+            eligible_sources([copied], {"history": []}, lock,
+                             brief={"topic_id": "primeira-observacao"}),
+            [],
+        )
+        self.assertTrue(all(x.get("publication") == "NOT_PUBLISHED"
+                            for x in lock["diagnostic_source_quarantine"]))
+
     def test_source_renaming_does_not_bypass_visual_repeat(self):
         im=scene(1)
         with self.assertRaisesRegex(StyleLockError,"Visually repeated"):

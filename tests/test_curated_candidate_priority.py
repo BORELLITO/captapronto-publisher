@@ -244,7 +244,7 @@ class CuratedCandidateTests(unittest.TestCase):
                 curated_downloader=lambda _: self.fail("Cross-day photo veto"),
             )
         self.assertEqual(report["status"],
-                         "CURATED_LIBRARY_NO_FRESH_MATCHING_TOPIC_NO_PREVIEW")
+                         "REVISION_SOURCE_UNAVAILABLE_NO_PREVIEW")
         self.assertFalse(report["can_publish"])
 
     def test_same_day_revision_rejects_corrupt_date_or_unpinned_source(self):

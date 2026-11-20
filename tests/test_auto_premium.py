@@ -152,6 +152,7 @@ class AutomatedPremiumTests(unittest.TestCase):
         self.assertNotIn("in focus, t —", caption)
         self.assertNotIn("Copper pen lying", caption)
         self.assertIn("Fotografia ilustrativa, recortada e editada", caption)
+        self.assertIn("não representa um imóvel anunciado.", caption)
         self.assertNotIn("Fotografias ilustrativas", caption)
         self.assertEqual(len(caption.split("\n\n")), 5)
         self.assertLess(len(caption), 2051)
@@ -165,6 +166,7 @@ class AutomatedPremiumTests(unittest.TestCase):
                    for n in range(2)]
         caption = create_caption(brief, sources)
         self.assertIn("Fotografias ilustrativas, recortadas e editadas", caption)
+        self.assertIn("não representam imóveis anunciados.", caption)
         self.assertNotIn("description that should", caption)
         self.assertIn("Attribution Holder 0", caption)
         self.assertIn("Attribution Holder 1", caption)

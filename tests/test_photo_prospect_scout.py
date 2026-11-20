@@ -161,6 +161,22 @@ class PrivateProspectTests(unittest.TestCase):
         self.assertEqual(result["topics"][0]["results"][0]["veto"],
                          "SOURCE_ALREADY_IN_CATALOG_OR_SCOUT")
 
+    def test_known_bad_sunrise_street_is_quarantined_before_byte_download(self):
+        blocked = source("1466205ba9")
+        blocked["title"] = "The sun rising at the bottom of a residential street"
+        blocked["download_url"] = (
+            "https://pd.w.org/2022/02/1466205ba95b9afd8.18708029-1536x2048.jpg"
+        )
+        result = scout(
+            self.out, topics=("primeira-observacao",),
+            discover=lambda *_: [blocked],
+            download=lambda _: self.fail("Quarantined sunrise JPEG must never be downloaded"),
+        )
+        self.assertEqual(result["new_source_count"], 0)
+        self.assertEqual(result["topics"][0]["results"][0]["veto"],
+                         "SOURCE_DIAGNOSTIC_QUARANTINED")
+        self.assertFalse(result["can_publish"])
+
     def test_reject_unbounded_topics_and_unknown_pillar(self):
         for topics in (
             (),

@@ -163,6 +163,9 @@ def scout(
                 source_id = canonical_photo_id(candidate)
                 if source_id in seen_ids or candidate["source_page"] in seen_pages:
                     raise ProspectError("SOURCE_ALREADY_IN_CATALOG_OR_SCOUT")
+                if (candidate["source_page"] in lock["_blocked_pages"]
+                        or candidate.get("id") in lock["_blocked_ids"]):
+                    raise ProspectError("SOURCE_DIAGNOSTIC_QUARANTINED")
                 if not eligible_sources([candidate], {"history": []}, lock,
                                         brief={"topic_id": topic}):
                     raise ProspectError("SCENE_METADATA_VETO")

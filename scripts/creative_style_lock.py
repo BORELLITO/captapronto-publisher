@@ -223,6 +223,18 @@ def load_style_lock(root: Path = ROOT) -> dict:
     return config
 
 
+
+def has_topic_scene_evidence(title: str, topic_id: str | None) -> bool:
+    """Conservative text-only veto, NEVER final aesthetic or rights approval.
+
+    Used identically by the source selector and a held same-date correction
+    so a source replacement cannot bypass the current editorial scene rules.
+    """
+    required = TOPIC_SCENE_REQUIREMENTS.get(topic_id)
+    return (not required or
+            any(phrase in _normalize(title) for phrase in required))
+
+
 def eligible_sources(candidates: list[dict], state: dict, lock: dict,
                      brief: dict | None = None) -> list[dict]:
     """Reject obvious scene mismatches; no model declares visual or rights approval."""
@@ -264,8 +276,7 @@ def eligible_sources(candidates: list[dict], state: dict, lock: dict,
         # Conservative evidence-only semantic gate for known failure topics.
         # Unlisted topics still need manual visual review; metadata can be wrong.
         topic = brief.get("topic_id") if isinstance(brief, dict) else None
-        allowed_for_topic = TOPIC_SCENE_REQUIREMENTS.get(topic)
-        if allowed_for_topic and not any(phrase in title for phrase in allowed_for_topic):
+        if not has_topic_scene_evidence(item.get("title") or "", topic):
             continue
         found_ids.add(sid)
         found_pages.add(url)

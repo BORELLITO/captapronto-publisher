@@ -30,7 +30,7 @@ from scripts.creative_style_lock import _dhash
 from scripts.auto_premium_design import DesignQualityError
 from scripts.creative_style_lock import (
     StyleLockError, VERSION as STYLE_VERSION, eligible_sources, load_style_lock,
-    render_style_locked_preview,
+    has_topic_scene_evidence, TOPIC_SCENE_REQUIREMENTS, render_style_locked_preview,
 )
 from scripts.auto_premium_sources import (
     AssetSourceError, SEARCH_TERMS, DEFAULT_TERMS, download_photograph,
@@ -246,15 +246,43 @@ def prepare_candidate(
             status_path.write_text(json.dumps(result, indent=2) + "\n")
             return result
         source_selection = "DYNAMIC_UNCURATED_REVIEW_ONLY"
+        replaced_scene_source_ids = None
         if anchor:
             pinned_by_id = {item["id"]: item for item in curated}
             source_ids = anchor["source_photo_ids"]
-            if not all(source_id in pinned_by_id for source_id in source_ids):
-                result = _diagnostic(day, "REVISION_SOURCE_UNAVAILABLE_NO_PREVIEW",
-                                     "Same-date source must remain SHA-pinned and topic-valid")
-                status_path.write_text(json.dumps(result, indent=2) + "\n")
-                return result
-            curated = [pinned_by_id[source_id] for source_id in source_ids]
+            if all(source_id in pinned_by_id for source_id in source_ids):
+                curated = [pinned_by_id[source_id] for source_id in source_ids]
+            else:
+                # Exception limited to held, unpublished single-image revisions:
+                # if a PREVIOUSLY CHOSEN source now fails an explicit topic-scene
+                # rule, replace the SOURCE ONLY with a newly SHA-pinned and
+                # topic-valid source. Preserve date, topic, copy and layout.
+                # All other absent sources (revoked pin, quarantine, wrong
+                # account or cross-day reuse) must remain blocked.
+                existing_by_id = {
+                    e["source_id"]: e for e in (catalog["entries"] if catalog else [])
+                }
+                original = existing_by_id.get(source_ids[0]) if len(source_ids) == 1 else None
+                can_replace = (
+                    count == 1
+                    and original is not None
+                    and original["status"] == "PINNED_SOURCE_FOR_REVIEW_ONLY"
+                    and brief["topic_id"] in TOPIC_SCENE_REQUIREMENTS
+                    and brief.get("hook_draft") == anchor.get("headline")
+                    and anchor.get("source_pages") == [original["source_page"]]
+                    and not has_topic_scene_evidence(
+                        original["title"], brief["topic_id"]
+                    )
+                    and bool(curated)
+                    and all(row["id"] != source_ids[0] for row in curated)
+                )
+                if not can_replace:
+                    result = _diagnostic(day, "REVISION_SOURCE_UNAVAILABLE_NO_PREVIEW",
+                                         "Same-date source cannot be substituted safely")
+                    status_path.write_text(json.dumps(result, indent=2) + "\n")
+                    return result
+                replaced_scene_source_ids = list(source_ids)
+                curated = curated[:1]
         if curated:
             if len(curated) < count:
                 result = _diagnostic(day, "CURATED_LIBRARY_NEEDS_MORE_DISTINCT_SCENES_NO_PREVIEW",
@@ -361,10 +389,17 @@ def prepare_candidate(
                 "source_photo_dhash64": current_photo_hashes,
                 "prior_candidate_artifacts_seen": len(prior),
                 "review_revision": ({
-                    "mode": "SAME_DATE_SOURCE_AND_TOPIC_LOCKED_REVIEW_ONLY",
+                    "mode": ("SAME_DATE_INVALID_SCENE_SOURCE_REPLACED_REVIEW_ONLY"
+                             if replaced_scene_source_ids is not None
+                             else "SAME_DATE_SOURCE_AND_TOPIC_LOCKED_REVIEW_ONLY"),
                     "previous_post_id": anchor["post_id"],
                     "previous_topic_id": anchor["topic_id"],
                     "previous_source_photo_ids": anchor["source_photo_ids"],
+                    "replacement_reason": (
+                        "OLD_SOURCE_FAILS_EXPLICIT_TOPIC_SCENE_GATE"
+                        if replaced_scene_source_ids is not None else None
+                    ),
+                    "previous_art_remains_unapproved": True,
                     "cannot_publish": True,
                 } if anchor else None),
                 "sources_unverified_for_release": [

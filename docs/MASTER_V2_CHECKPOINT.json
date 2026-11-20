@@ -3,7 +3,7 @@
   "project_id": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
   "account": "@metodocaptapronto",
   "motor_id": "captapronto-one-engine-v1",
-  "timestamp_iso_tz": "2026-11-20T00:24:46-03:00",
+  "timestamp_iso_tz": "2026-11-20T00:48:10-03:00",
   "source_snapshot": {
     "prompt_original": "docs/PROMPT_MASTER_V2_ORIGINAL.txt",
     "observed_main_before_hold": "6ce39fc426cdfa6f480263210fe59ae3e51bf962",
@@ -11,14 +11,18 @@
     "ledger": "state/published.json",
     "approval": "content/approved_batches/2026-11-18.json",
     "editorial": "content/editorial_state.json",
-    "last_runtime_main_sha": "d2c36dc6680365d1506dfec08c9381652943853c",
+    "last_runtime_main_sha": "1c10c6682271868c2bd50b1df82835670b53af62",
     "docs_main_before_checkpoint_sha": "43a804f87cd38238fefccc79086cfd071dad486a",
     "protocol_attachment_sha256": "ce1d3a1f7a7141477300cf5fbebec5ae71fbf563298e64c98a9bd4ef2201b79a",
     "protocol_exact_content_git_blob_without_trailing_lf": "9c9ec503f879f75e7ac2bfaa8186b01d21058baa",
     "publisher_source": "publisher.py",
     "reconciliation_audit": "docs/MASTER_V2_AUDIT_2026-11-20.md",
     "state_source": "ESTADO_ATUAL.md",
-    "meta_identity_get_job": "44667467260"
+    "meta_identity_get_job": "44670091694",
+    "meta_remote_receipt_get_job": "44670091694",
+    "meta_remote_receipt_report": "docs/REMOTE_META_RECEIPT_2026-11-20.md",
+    "meta_remote_receipt_artifact_id": "14599473490",
+    "meta_remote_receipt_zip_sha256": "6fbc554c78f29a0f1898186f3ef54106d6e7fb244deb534620fcb8e7e89d4a9f"
   },
   "repository": {
     "full_name": "BORELLITO/captapronto-publisher",
@@ -26,18 +30,24 @@
     "default_branch": "main",
     "working_branch": "main",
     "pr": 61,
-    "head_at_checkpoint": "43a804f87cd38238fefccc79086cfd071dad486a",
-    "runtime_change_sha": "d2c36dc6680365d1506dfec08c9381652943853c"
+    "head_at_checkpoint": "613ce08eff3564b26cbf2fcca3b301249d64793d",
+    "runtime_change_sha": "1c10c6682271868c2bd50b1df82835670b53af62",
+    "latest_pr": 62
   },
-  "current_phase": "PUBLISH_HOLD_P0_RECOVERY_AND_REMOTE_RECEIPT_FAILCLOSED_MERGED",
+  "current_phase": "HISTORICAL_META_RECEIPT_EXACT_GET_MATCH_PUBLISH_HOLD",
   "last_verified_output": {
     "post_id": "captapronto-2026-11-18-001",
     "remote_id": "18155161003555138",
     "permalink": "https://www.instagram.com/p/Df5HVD-GpQm/",
     "ledger_verified": true,
-    "live_meta_get_rechecked_in_this_audit": false,
+    "live_meta_get_rechecked_in_this_audit": true,
     "published_at_utc": "2026-11-18T18:08:48+00:00",
-    "ig_post_receipt_origin": "GITHUB_LEDGER_AND_APPROVED_MANIFEST_NOT_LIVE_META_READBACK"
+    "ig_post_receipt_origin": "AUTHENTICATED_META_GET_2026-11-20T03:48:10Z",
+    "media_type": "CAROUSEL_ALBUM",
+    "account": "@metodocaptapronto",
+    "remote_media_timestamp_utc": "2026-11-18T18:08:48+00:00",
+    "live_receipt_verdict": "REMOTE_RECEIPT_MATCH",
+    "media_get_run_id": 44670091694
   },
   "approved_artifacts_sha": {
     "batch_id": "CAPTAPRONTO-PREMIUM-2026-11-18-V1",
@@ -110,7 +120,9 @@
     "CLIP risk alert margin 0.04 from four archived rejected cases, diagnostic only; false-positive rate unknown",
     "PR CI verifies immutable six human-approved JPEG bytes and authenticated remote receipt; does not treat six slides as six independent approvals",
     "PR61 MERGED: never interpret missing published/inflight files as empty production state",
-    "PR61 MERGED: exact Meta username and timestamp required; no made-up published_at"
+    "PR61 MERGED: exact Meta username and timestamp required; no made-up published_at",
+    "PR62 MERGED: real authenticated Meta-only GET of 18/11 exact remote receipt; no Meta POST/DELETE",
+    "Checkpoint now distinguishes remotely reconciled 18/11 historical post from visually unapproved next draft and unreconciled earlier ledger entries."
   ],
   "tests_with_evidence": [
     {
@@ -267,6 +279,26 @@
       "publication": "NO_APPROVED_BATCH_NO_META_POST",
       "meta_identity_get": "PASS_USERNAME_AND_PIN_ID",
       "remote_media_get": "NOT_RECHECKED"
+    },
+    {
+      "run_id": "44669841131",
+      "type": "pull_request",
+      "head": "e9263681675d093099286916dec86abe6403115a",
+      "result": "success",
+      "unit_tests": 267,
+      "publication": "SKIPPED",
+      "scope": "historic Meta receipt reconcile offline: 2 GET positive/negative, no POST"
+    },
+    {
+      "run_id": "44670091694",
+      "type": "push",
+      "head": "1c10c6682271868c2bd50b1df82835670b53af62",
+      "result": "success",
+      "unit_tests": 267,
+      "production_publisher": "NO_APPROVED_BATCH_NO_POST",
+      "real_meta_get": "REMOTE_RECEIPT_MATCH",
+      "artifact_id": "14599473490",
+      "artifact_zip_sha256": "6fbc554c78f29a0f1898186f3ef54106d6e7fb244deb534620fcb8e7e89d4a9f"
     }
   ],
   "external_effects_confirmed": {
@@ -278,7 +310,10 @@
     "current_cycle_meta_new_post": false,
     "current_cycle_meta_delete": false,
     "authenticated_meta_identity_only_get": true,
-    "remote_media_receipt_current_get": false
+    "remote_media_receipt_current_get": true,
+    "remote_receipt_match_verified": true,
+    "remote_receipt_checked_at_utc": "2026-11-20T03:48:10.087786+00:00",
+    "remote_receipt_scope": "HISTORICAL_POST_2026_11_18_ONLY"
   },
   "permissions": {
     "github_private_repository_write": true,
@@ -290,7 +325,7 @@
     "meta_numeric_id_source": "GitHub Actions main push #44667467260 2026-11-20T03:24Z: identity_only GET, @metodocaptapronto, 17841428090324231; not a media permalink GET",
     "meta_numeric_id_secret": false
   },
-  "next_single_action": "Reconcile the historical 18-Nov post by exact authenticated Meta media GET in an authorized read-only workflow; if unavailable, keep remote state UNKNOWN and PUBLISH_HOLD. No POST.",
+  "next_single_action": "Curate one specific brand-aligned, copyright/personality-safe real photograph and review exact new IMAGE JPEG 2160x2700 and mobile 360x450, then seek human approval of exact art/caption SHA; keep PUBLISH_HOLD and do not publish.",
   "policy": {
     "automatic_release_state": "PUBLISH_HOLD",
     "manual_historical_approval_preserved": true,
@@ -329,8 +364,8 @@
     },
     {
       "id": "CP-P1-21",
-      "status": "REMOTE_MEDIA_NOT_RECHECKED",
-      "evidence": "Authenticated numeric IG identity GET on main; no specific 18/11 media GET"
+      "status": "RESOLVED_FOR_EXACT_HISTORICAL_POST_BY_REAL_GET",
+      "evidence": "GitHub Actions run 44670091694, artifact 14599473490, exact pin/remote_id/username/permalink/media_type/timestamp; no POST"
     },
     {
       "id": "CP-P1-22",

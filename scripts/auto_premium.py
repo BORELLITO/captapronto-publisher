@@ -98,7 +98,8 @@ def create_caption(brief: dict, sources: list[dict]) -> str:
         ("Fotografia ilustrativa, recortada e editada para esta arte; "
          if len(sources) == 1 else
          "Fotografias ilustrativas, recortadas e editadas para esta arte; ")
-        + "não representam imóveis anunciados. "
+        + ("não representa um imóvel anunciado. " if len(sources) == 1 else
+           "não representam imóveis anunciados. ")
         + "Fontes: " + source_label + ". Créditos e licenças: " + credit,
     ])
     # The CTA/hashtags deliberately belong to the same paragraph for <=5 blocks.

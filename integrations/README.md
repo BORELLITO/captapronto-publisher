@@ -16,7 +16,7 @@ python -m unittest discover -s tests -p 'test_agent_stack_probe.py' -v
 ## Smoke local opcional do navegador, apenas em ambiente isolado
 python -m venv .venv-agent-stack
 # Ativar o ambiente conforme seu sistema operacional.
-python -m pip install "playwright>=1.56,<2"
+python -m pip install "playwright==1.65.2"
 python -m playwright install chromium
 python integrations/agent_stack_probe.py --playwright-smoke
 

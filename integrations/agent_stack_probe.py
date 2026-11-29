@@ -6,6 +6,7 @@ import argparse
 import importlib.util
 import json
 import os
+import shutil
 from pathlib import Path
 import sys
 from urllib import request
@@ -65,18 +66,30 @@ def check_n8n_health() -> dict:
 
 
 def offline_playwright_smoke() -> dict:
-    from playwright.sync_api import sync_playwright
+    """Test a real browser using only inline HTML; never fetch an external URL."""
+    from playwright.sync_api import Error as PlaywrightError, sync_playwright
+
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        system_browser = shutil.which("chromium") or shutil.which("google-chrome")
+        try:
+            browser = p.chromium.launch(headless=True)
+            source = "playwright-managed-chromium"
+        except PlaywrightError:
+            if not system_browser:
+                raise RuntimeError("No Playwright Chromium or system browser available")
+            browser = p.chromium.launch(executable_path=system_browser, headless=True)
+            source = "system-chromium"
+
         try:
             page = browser.new_page()
+            page.route("**/*", lambda route: route.abort())
             page.set_content("<!doctype html><title>Smoke</title><h1>Agent Stack Smoke</h1>")
-            ok = page.locator("h1").inner_text() == "Agent Stack Smoke"
-            if not ok:
+            if page.title() != "Smoke" or page.locator("h1").inner_text() != "Agent Stack Smoke":
                 raise RuntimeError("local browser assertion failed")
         finally:
             browser.close()
-    return {"playwright_local_smoke": "PASS", "external_network_used": False}
+    return {"playwright_local_smoke": "PASS", "browser_source": source,
+            "external_network_used": False}
 
 
 def main() -> int:

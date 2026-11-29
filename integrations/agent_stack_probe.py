@@ -61,7 +61,7 @@ def check_n8n_health() -> dict:
             return None
     opener = request.build_opener(NoRedirect)
     with opener.open(request.Request(url, method="GET"), timeout=5) as response:
-        return {"n8n_health_http_status": response.status, "healthy": response.status == 200}
+        return {"n8n_health_http_status": response.status, "healthy": response.status == 200, "external_network_used": True}
 
 
 def offline_playwright_smoke() -> dict:

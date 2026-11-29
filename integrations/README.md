@@ -11,7 +11,7 @@
 
 ## Verificação sem custos e sem internet
 python integrations/agent_stack_probe.py
-python -m unittest tests.test_agent_stack_probe -v
+python -m unittest discover -s tests -p 'test_agent_stack_probe.py' -v
 
 ## Smoke local opcional do navegador, apenas em ambiente isolado
 python -m venv .venv-agent-stack

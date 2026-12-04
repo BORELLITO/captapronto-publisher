@@ -248,3 +248,12 @@ A triagem funciona e não mente sobre o acervo, mas a busca WordPress/Openverse 
 - **Estado do motor:** `@metodocaptapronto` exclusivo, `auto_publication.enabled=false`, `PUBLISH_HOLD`, `human_approved_only`, ledger 47 registros, fila com zero habilitados, master V2 de 21/11 e legenda sem mudanças. Direitos independentes, aprovação visual específica, URL/destino final permanecem pendentes.
 - **Próxima ação única:** revisar com humano a arte V2/legenda exatas e confirmar que o link completo da bio abre o produto CAPTAPRONTO. Não inventar que o domínio Kiwify comprova o destino. Sem publicação, assinatura ou stage, mesmo que a página da foto declare CC0.
 
+## 20. Candidata diária confiável e isolada de credenciais — 20/11/2026
+
+- **Evidência (GitHub API):** nos agendamentos atuais o cron das 08:10 BRT (`10 11 * * *`) **não disparou em 19/11 nem em 20/11**; os runs `schedule` chegam 1–3 vezes por dia, atrasados e fora das janelas. A geração da candidata só ocorria se o run viesse exatamente desse cron (`github.event.schedule == '10 11 * * *'`), portanto as candidatas existentes vieram de kickoffs manuais, não do agendamento.
+- **Achado de segurança:** a geração rodava dentro do job `publish`, que carrega `META_ACCESS_TOKEN` no ambiente, contradizendo a regra de prévia sem credenciais do `preview_manual`.
+- **Mudança (branch `feat/scheduled-candidate-isolated-job-20261120`):** novo job `scheduled_candidate` (somente `contents: read` e `actions: read`, sem Meta/Cloudinary/HMAC), disparado por **qualquer** run `schedule`; `scripts/daily_candidate_gate.py` (apenas biblioteca padrão, lê só metadados de artifacts) permite **uma tentativa por dia de São Paulo** e, se o índice estiver indisponível, permite uma tentativa (o gerador continua fail-closed). A geração e o upload saíram do job `publish`. **Os 7 horários de cron, o publicador, `PUBLISH_HOLD`, fila, ledger e aprovações não foram alterados.**
+- **Validação:** 299 testes OK localmente (284 anteriores + 15 novos), `motor_guard.py` OK, `compileall` OK; gate executado contra o índice real do repo: `run_candidate=false reason=ALREADY_PREPARED_2026-11-20`.
+- **Limite honesto:** o job novo só será provado em produção no primeiro run `schedule` após o merge; cron do GitHub continua best effort. Não é aprovação estética, de direitos nem de CTA.
+- **Pendências inalteradas:** revisão visual humana da V2 de 21/11, direitos finais, destino real do CTA, autorização específica. Acervo: 4 fontes pinadas, 0 temas com seis cenas distintas, 18 temas sem cena.
+

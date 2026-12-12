@@ -30,12 +30,12 @@
       "decision_rule": "Pesquisar diariamente pela manhã os dados de presença da própria conta; escolher a melhor janela candidata; usar 19:00 somente como fallback documentado quando não houver dados.",
       "daily_research_required": true,
       "selection_source": "fallback_sem_dados",
-      "selected_for_date": "2026-12-11",
+      "selected_for_date": "2026-12-12",
       "selection_confidence": "low",
       "selection_evidence": [
         "Pesquisa de audiência indisponível: HTTPError; fallback aplicado."
       ],
-      "last_researched_at": "2026-12-11T01:19:30.503380-03:00",
+      "last_researched_at": "2026-12-12T01:06:39.307304-03:00",
       "timezone": "America/Sao_Paulo",
       "selection_algorithm": "online_followers_hourly_or_documented_fallback",
       "data_quality_rule": "Não declarar melhor horário comprovado sem amostras válidas da própria conta; registrar origem, confiança e fallback."

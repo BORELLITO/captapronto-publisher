@@ -33,7 +33,8 @@
     "scripts/creative_style_lock.py",
     "scripts/candidate_memory.py",
     "scripts/persist_runtime_state.sh",
-    "scripts/curated_photo_library.py"
+    "scripts/curated_photo_library.py",
+    "scripts/daily_candidate_gate.py"
   ],
   "canonical_config": [
     "content/editorial_config.json",
@@ -124,7 +125,7 @@
   "protocol_scope": "CAPTAPRONTO_ONE_ENGINE_EXCLUSIVO",
   "review_candidate_pipeline": {
     "enabled": true,
-    "trigger": "08:10 America/Sao_Paulo GitHub Actions schedule; best effort",
+    "trigger": "any scheduled run via isolated no-secret job scheduled_candidate; one attempt per America/Sao_Paulo day (scripts/daily_candidate_gate.py); cron is best effort and 08:10 is no longer a single point of failure",
     "output": "reports/daily_creative_preview/",
     "mode": "PREVIEW_ONLY_NO_META_NO_APPROVAL",
     "producer": "scripts/daily_creative_preview.py",

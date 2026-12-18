@@ -142,6 +142,52 @@ jobs:
           path: reports/daily_creative_preview/
           retention-days: 30
           if-no-files-found: warn
+  scheduled_candidate:
+    name: Candidata diária privada (agenda, sem Meta)
+    # GitHub cron is best effort (runs arrive late or not at all), so ANY scheduled
+    # run may attempt the candidate; the gate allows one attempt per America/Sao_Paulo day.
+    # This job owns NO Meta/Cloudinary/HMAC secret and cannot stage or publish.
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Baixar motor canônico
+        uses: actions/checkout@v5
+      - name: Configurar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Decidir se a candidata de hoje já foi preparada
+        id: gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/daily_candidate_gate.py
+      - name: Instalar apenas dependências da renderização
+        if: steps.gate.outputs.run_candidate == 'true'
+        run: python -m pip install -r requirements.txt
+      - name: Validar identidade e políticas de segurança
+        if: steps.gate.outputs.run_candidate == 'true'
+        run: python motor_guard.py
+      - name: Confirmar HOLD e impedir saída para publicação
+        if: steps.gate.outputs.run_candidate == 'true'
+        run: python scripts/daily_creative_preview.py --check
+      - name: Gerar candidata para amanhã (nenhum POST ou staging)
+        if: steps.gate.outputs.run_candidate == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CAPTAPRONTO_REQUIRE_CANDIDATE_MEMORY: "1"
+        run: python scripts/daily_creative_preview.py --days-ahead 1
+      - name: Guardar arte candidata sem aprovação
+        if: always() && steps.gate.outputs.run_candidate == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: captapronto-candidate-${{ github.run_id }}
+          path: reports/daily_creative_preview/
+          retention-days: 30
+          if-no-files-found: warn
   verify_pr:
     name: Verificar alterações sem acesso à Meta
     if: github.event_name == 'pull_request'
@@ -574,20 +620,6 @@ jobs:
         with:
           name: captapronto-editorial-brief
           path: reports/editorial_brief.json
-          if-no-files-found: error
-      - name: Gerar arte e legenda de amanhã para revisão (nunca publicar)
-        if: github.event_name == 'schedule' && github.event.schedule == '10 11 * * *'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          CAPTAPRONTO_REQUIRE_CANDIDATE_MEMORY: "1"
-        run: python scripts/daily_creative_preview.py
-      - name: Guardar arte candidata sem aprovação
-        if: github.event_name == 'schedule' && github.event.schedule == '10 11 * * *'
-        uses: actions/upload-artifact@v4
-        with:
-          name: captapronto-candidate-${{ github.run_id }}
-          path: reports/daily_creative_preview/
-          retention-days: 30
           if-no-files-found: error
       - name: Revisar arte pendente antes da publicação (solicitação única)
         if: github.event_name == 'schedule'
